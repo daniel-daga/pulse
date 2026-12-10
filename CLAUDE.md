@@ -30,6 +30,10 @@ the code.
 
 - Daily seed: date as `YYYYMMDD` into mulberry32; Daily #1 = 2026-12-09 (`DAY` in `index.html`).
   Changing `spec()`, `rad()` or the RNG call order changes every past and future Daily.
+- Salvo (`type:'salvo'`, Endless only, from ring 12, 22 %): 3–4 shrinking rings in a row, offsets
+  in `at` (s), radius via `sr()`, `k` = next ring to tap, `sub` = its grades. Counts as one ring in
+  `res`/score: Miss if more than half its taps missed, else the rounded mean. Never in the Daily
+  pool without a `DAY >= N` gate.
 - Grade windows (`GR`): radius error < 0.008 / 0.02 / 0.04 of the short screen side.
 - Storage: `localStorage` keys `pulse_best`, `pulse_d<N>` (`{s,r}`; written after every ring, so
   fewer than 10 entries in `r` = a Daily left halfway, which the menu offers to continue — the RNG

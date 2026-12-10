@@ -139,7 +139,7 @@ const $=id=>document.getElementById(id);
 const cv=$('c'),x=cv.getContext('2d'),root=document.documentElement;
 const PAL=[['#ff5b35','#5e1606'],['#2a52e0','#0c1a57'],['#0f9d8a','#04392f'],['#e8305f','#550a20'],['#ec7410','#572700'],['#5b3fd6','#1c0f5a'],['#12a150','#043a1b'],['#1e2536','#05070c']];
 const GR=[[.008,'Perfect',100,'#8af5a8','🟩'],[.02,'Great',60,'#ffe066','🟨'],[.04,'Okay',30,'#ffa94d','🟧'],[9,'Miss',0,'#ff6b6b','🟥']];
-const NAMES={out:'Reverse',wob:'Wobble',ghost:'Blind'};
+const NAMES={out:'Reverse',wob:'Wobble',ghost:'Blind',salvo:'Salvo'};
 const INK='#fff8ee';
 // Tutorial: four slow practice rings, one per ring type. A miss repeats the step.
 const TUT=[
@@ -169,7 +169,8 @@ function setPal(i){pi=i;pal=PAL[((i%PAL.length)+PAL.length)%PAL.length];root.sty
 /* ---------- audio + haptics ---------- */
 function audio(){if(!ac){try{const A=window.AudioContext||window.webkitAudioContext;if(A)ac=new A()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
 function tone(f,d,type,vol,slide,delay){if(!ac)return;try{const t=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(vol||.18,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.03)}catch(e){}}
-function sfx(g){const k=2**(Math.min(G.combo,12)/12);if(g===0){tone(660*k,.18,'sine',.2);tone(990*k,.24,'sine',.14,0,.07)}else if(g===1)tone(523,.16,'triangle',.18);else if(g===2)tone(392,.16,'triangle',.16);else tone(150,.42,'sawtooth',.1,.45)}
+// step: index of the ring inside a Salvo; its hits climb a major arpeggio instead of the combo pitch
+function sfx(g,step){const m=step==null?1:2**([0,4,7,12][step]/12),k=step==null?2**(Math.min(G.combo,12)/12):m;if(g===0){tone(660*k,.18,'sine',.2);tone(990*k,.24,'sine',.14,0,.07)}else if(g===1)tone(523*m,.16,'triangle',.18);else if(g===2)tone(392*m,.16,'triangle',.16);else tone(150,.42,'sawtooth',.1,.45)}
 function buzz(g){try{navigator.vibrate&&navigator.vibrate(g===3?[40,30,80]:g===0?18:8)}catch(e){}}
 
 /* ---------- rings ---------- */
@@ -178,9 +179,18 @@ function spec(n,rnd,kind){
   let type='in';
   if(kind==='daily'){if(n===2)type='out';else if(n>=3){const pool=n>=6?['in','out','wob','ghost']:['in','out','wob'];type=pool[Math.floor(rnd()*pool.length)]}}
   else if(n>=4){const q=rnd();type=q<.45?'in':q<.65?'out':q<.85?'wob':(n>=8?'ghost':'in')}
+  // Salvo (Endless only, from ring 12): 3-4 shrinking rings in a row, all visible from the start, so
+  // the gaps between them show the rhythm. at = start offsets in s; from ring 18 also long-short-short.
+  if(kind==='endless'&&n>=11&&rnd()<.22){
+    const gap=.42,cnt=n>=19&&rnd()<.5?4:3,odd=n>=17&&rnd()<.4,at=[0];
+    for(let i=1;i<cnt;i++)at.push(at[i-1]+gap*(odd?(i===1?1.5:.75):1));
+    return{type:'salvo',rt:.12+rnd()*.08,r0:.62,v:v*.8,n:cnt,at,k:0,sub:[]};
+  }
   const rt=.1+rnd()*.1;
   return{type,rt,r0:.62,v:type==='out'?v*.55:v};
 }
+// radius of ring i of a Salvo; the later rings start further out, beyond r0
+function sr(R,i,t){return R.r0-R.v*(t-R.at[i])}
 function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.type==='wob')return R.r0-R.v*(t-.7*Math.sin(5*t)/5);return R.r0-R.v*t}
 
 /* Game time is a virtual clock vt(): it stops while paused and stays frozen for HOLD ms after
@@ -224,15 +234,22 @@ function next(first){
 function tap(){
   const n=performance.now();
   if(G.mode!=='play'||G.paused||G.phase!=='play'||n<G.resumeAt)return;
-  const t=(vt(n)-G.t0)/1000;if(t<0)return;judge(rad(G.ring,t));
+  const t=(vt(n)-G.t0)/1000;if(t<0)return;judge(G.ring.type==='salvo'?sr(G.ring,G.ring.k,t):rad(G.ring,t));
 }
 function judge(r){
-  const R=G.ring,e=Math.abs(r-R.rt),g=GR.findIndex(q=>e<q[0]),now=performance.now(),v=vt(now);
-  G.phase='hit';G.hitR=r;G.hitT=v;G.grade=g;G.res.push(g);
-  G.combo=g===0?G.combo+1:0;
-  if(G.kind==='daily')G.score+=GR[g][2];else if(G.kind==='endless'&&g<3)G.score++;
+  const R=G.ring,e=Math.abs(r-R.rt),now=performance.now(),v=vt(now);
+  let g=GR.findIndex(q=>e<q[0]);
+  G.hitR=r;G.hitT=v;G.grade=g;G.combo=g===0?G.combo+1:0;
   rip.push({t:now,r:R.rt});if(g===0)burst(R.rt,now);if(g===3)G.shakeT=now;
-  sfx(g);buzz(g);
+  buzz(g);
+  if(R.type==='salvo'){
+    sfx(g,R.k);R.sub.push(g);R.k++;G.labelT=-1e9;
+    if(R.k<R.n)return;   // more rings to come in this Salvo
+    // the Salvo counts as one ring: Miss if more than half its taps missed, else their rounded mean
+    g=G.grade=R.sub.filter(q=>q===3).length*2>R.n?3:Math.round(R.sub.reduce((a,b)=>a+b,0)/R.n);
+  }else sfx(g);
+  G.phase='hit';G.res.push(g);
+  if(G.kind==='daily')G.score+=GR[g][2];else if(G.kind==='endless'&&g<3)G.score++;
   if(G.kind==='tut'){
     G.retry=g===3;if(g<3)G.step++;hud();
     if(G.step>=TUT.length){store.set('pulse_tut',1);hint('');$('banT').textContent="You're ready";$('banS').textContent=G.after==='daily'?'Here comes Daily #'+DAY:G.after==='endless'?'Here comes Endless':'Pick a mode in the menu';G.pend={at:v+1200,fn:endTutorial}}
@@ -380,13 +397,18 @@ function frame(now){
   }
   else if(G.mode==='play'&&G.ring){
     const v=vt(now),R=G.ring,t=(v-G.t0)/1000;
-    disc(X,Y,R.rt*S,G.phase==='hit'?Math.max(0,1-(now-G.hitT)/220):0);
-    if(G.phase==='play'&&t>=0){
+    const sub=R.type==='salvo'&&R.k>0&&v-G.hitT<560;   // flash of a hit inside a running Salvo
+    disc(X,Y,R.rt*S,G.phase==='hit'||sub?Math.max(0,1-(v-G.hitT)/220):0);
+    if(G.phase==='play'&&t>=0&&R.type==='salvo'){
+      const r=sr(R,R.k,t);if(r<R.rt-.04)judge(r);
+      if(G.phase==='play'){const a=Math.min(1,t/.15);for(let i=R.k;i<R.n;i++)ring(X,Y,sr(R,i,t)*S,a,INK)}
+    }
+    else if(G.phase==='play'&&t>=0){
       const r=rad(R,t);
       if(R.type==='out'?r>R.rt+.04:r<R.rt-.04)judge(r);
       else{let a=Math.min(1,t/.15);if(R.type==='ghost')a*=Math.max(0,Math.min(1,(r-R.rt-.07)/.1));ring(X,Y,r*S,a,INK)}
     }
-    if(G.phase==='hit'){
+    if(G.phase==='hit'||sub){
       const k=(v-G.hitT)/560;ring(X,Y,G.hitR*S,1-k*.6,GR[G.grade][3]);
       const word=G.grade===0&&G.combo>1?`Perfect ×${G.combo}`:GR[G.grade][1];
       const pk=Math.min(1,(v-G.hitT)/180);

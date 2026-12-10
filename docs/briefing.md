@@ -27,7 +27,8 @@ Geste, etwa 15 Sekunden pro Runde.
 | Miss | darüber oder verpasst | 0 | Rot |
 
 Ringtypen: Normal (schrumpft), Reverse (wächst aus der Mitte), Wobble (Tempo schwankt), Blind
-(verschwindet kurz vor dem Ziel).
+(verschwindet kurz vor dem Ziel), Salvo (nur Endless ab Ring 12: 3–4 Ringe im Takt, seit
+2026-12-10).
 
 Modi:
 - **Daily #N:** 10 Ringe, für alle gleich, ein Versuch pro Tag, maximal 1000 Punkte. Ring 3 ist
@@ -68,7 +69,7 @@ weltweiter Live-Wert (braucht einen kleinen Server, also nur mit Zustimmung).
 
 ## Ideen: Rhythmuspassagen und mehrere Kreise (Stand 2026-12-10)
 
-Noch nichts davon gebaut. Empfohlene Reihenfolge: zuerst Salve in Endless, dann Doppelring.
+Gebaut: Salve in Endless (2026-12-10). Empfohlene Reihenfolge: zuerst Salve in Endless, dann Doppelring.
 
 | Idee | Was passiert | In 1 Sekunde verstanden? |
 | --- | --- | --- |
@@ -105,7 +106,13 @@ Ringen bzw. im Warm-up, später ohne. Im Daily ändert das nur die Darstellung, 
 
 ## Spielfluss: wo die Ideen hinpassen (Vorschlag, Stand 2026-12-10)
 
-Fasst die beiden Ideen-Abschnitte oben zusammen. Nichts davon ist gebaut.
+Fasst die beiden Ideen-Abschnitte oben zusammen. Gebaut ist bisher nur die Salve in Endless
+(2026-12-10): ab Ring 12 mit 22 % Wahrscheinlichkeit, 3 Ringe im Abstand 0,42 s bei 80 % des
+Tempos; ab Ring 18 auch lang-kurz-kurz, ab Ring 20 auch 4 Ringe. Jeder Treffer spielt den
+nächsten Ton eines Dur-Akkords. Die Salve zählt als ein Ring (ein Quadrat, ein Punkt): Miss,
+wenn mehr als die Hälfte der Tipps Miss sind, sonst der gerundete Durchschnitt der Noten.
+Noch offen: Bei hohem Tempo oder im Querformat liegen die hinteren Ringe anfangs außerhalb des
+Bildschirms, man sieht den Rhythmus also nicht ganz von Anfang an. Am Handy prüfen.
 
 **Endless als Eskalationsleiter.** Neues kommt zuerst in Endless (kein geteilter Seed, keine
 Rücksicht auf vergangene Dailies). Die Ideen werden nicht zu eigenen Modi, sondern zu Stufen:
@@ -138,7 +145,7 @@ Endless-Ringen; ganz oben in Endless auch keine Farbe mehr.
 
 | Idee | Wo | Priorität |
 | --- | --- | --- |
-| Salve | Endless ab ~12, später Daily-Twist | 1 |
+| Salve | Endless ab 12 (gebaut), später Daily-Twist | 1 |
 | Beschriftung nur beim ersten Mal | überall | 2 (billig, testet „schwerer“) |
 | Doppelring | Endless ab ~16, später Daily-Twist | 3 |
 | Farbe pro Typ | überall, falls 2 sich als zu schwer zeigt | 4 |
@@ -169,8 +176,8 @@ Reihenfolge: Salve in Endless bauen, am Handy testen, erst dann über den Daily-
 - Ist das Timing zu leicht oder zu schwer?
 - Bleibt der Name Pulse? Domain verfügbar?
 - Duell-Link, Rhythmus oder Live-Wert als Haupt-Twist?
-- Salve: Note der Passage = schlechteste Einzelnote oder Durchschnitt?
-- Endless-Punkte bei einer Salve: zählt jeder Tipp oder die Salve als ein Ring?
+- Salve, vorläufig entschieden: Note = gerundeter Durchschnitt (Miss bei mehr als der Hälfte
+  Fehltipps), zählt als ein Ring. Nach Handy-Test bestätigen oder ändern.
 - Englische Oberfläche beibehalten oder zusätzlich Deutsch?
 - GitHub Pages braucht bei einem privaten Repo einen bezahlten Plan, sonst Netlify oder ein
   eigenes öffentliches Pages-Repo.
