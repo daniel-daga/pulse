@@ -485,7 +485,7 @@ function result(kind,score,res){
   G.mode='over';G.kind=kind;
   const em=res.map(g=>GR[g][4]),perf=res.filter(g=>g===0).length;
   const best=store.get('pulse_best',0),shown=kind==='daily'?res:res.slice(-10);
-  G.share=kind==='daily'?`PULSE #${DAY}  ${score}/1000\n${em.slice(0,5).join('')}\n${em.slice(5).join('')}`:`PULSE ∞  ${score} rings · ${perf} perfect\n${em.slice(-10).join('')}`;
+  G.share=kind==='daily'?`PULSE #${DAY}  ${score}/1000 · can you beat it?\n${em.slice(0,5).join('')}\n${em.slice(5).join('')}`:`PULSE ∞  ${score} rings · ${perf} perfect · can you beat it?\n${em.slice(-10).join('')}`;
   G.card={kind,score,res:shown,perf,sub:kind==='daily'?'out of 1000':'rings'};
   $('eLab').textContent=kind==='daily'?'Daily #'+DAY:'Endless';
   $('eScore').textContent=score;
