@@ -42,6 +42,8 @@ the code.
   exactly at the target (`ang()`), optional tint shift (`tint()`). Look only: grading stays on the
   radius (circumradius). Daily shapes use their own RNG per ring index (`mulberry(SEED*64+n+7)`),
   never the ring RNG. Warm-up and first rings (Daily 2, Endless 4) are plain circles.
+  Between rings the target morphs (300 ms, `G.morph`, `morphPath()`) from the old shape and size
+  into the new one, during the gap before the ring starts.
 - Grade windows (`GR`): radius error < 0.008 / 0.02 / 0.04 of the short screen side.
 - Endless score: points per grade as in the Daily (`GR`), plus `G.rings` (rings hit). The run ends
   at the first Miss.
