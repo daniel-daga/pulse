@@ -62,7 +62,9 @@ the code.
   a new run moves on to the next song, Resume replays the one cut off; `over` is one-shot; `null` =
   silence (pause). Own mulberry seed per song, never the Daily RNG. Scheduler runs on
   `ac.currentTime`, not `vt()`. Mute: note icon top right (`#bMus`) on menu, pause and end screens,
-  stored as `pulse_mute`. Starts only after the first tap (browser autoplay rules).
+  stored as `pulse_mute`. `audio()` runs at load (plays at once where autoplay is allowed) and on
+  every gesture kind (pointerup, touchend, click, keydown), since on phones pointerdown does not unlock
+  audio. On iPhone the silent switch mutes Web Audio.
 
 ## Next step
 

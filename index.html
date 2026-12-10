@@ -628,6 +628,11 @@ $('bCopy').onclick=()=>{
 };
 
 menu();requestAnimationFrame(frame);
+// Audio unlock. Browsers only let sound start inside a user gesture, and on phones pointerdown does not
+// count (touchend/pointerup/click do), so the first tap on Daily/Endless used to stay silent. Try on
+// every gesture kind; also try once at load, which plays at once where the browser allows autoplay.
+for(const ev of ['pointerup','touchend','click','keydown'])addEventListener(ev,audio,{capture:true,passive:true});
+audio();
 }
 </script>
 </body>
