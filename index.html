@@ -627,15 +627,16 @@ const URL_='https://daniel-daga.github.io/pulse/';
 function card(){
   const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d'),d=G.card;
   x.fillStyle=pal[0];x.fillRect(0,0,1080,1350);
-  x.strokeStyle=pal[1];x.globalAlpha=.25;x.lineWidth=28;x.beginPath();x.arc(540,430,300,0,7);x.stroke();x.globalAlpha=1;
+  x.strokeStyle=pal[1];x.globalAlpha=.25;x.lineWidth=20;x.beginPath();x.arc(540,420,215,0,7);x.stroke();x.globalAlpha=1;
   x.fillStyle='#fff8ee';x.textAlign='center';const f=(w,z)=>x.font=`${w} ${z}px "DM Sans",system-ui,sans-serif`;
-  f(700,64);x.fillText(d.kind==='daily'?'PULSE · DAILY #'+DAY:'PULSE · ENDLESS',540,150);
-  f(800,230);x.fillText(d.score,540,500);f(500,52);x.fillText(d.sub,540,580);
-  const n=d.res.length,per=5,sz=120,gap=26,rows=Math.ceil(n/per);
+  f(700,54);x.fillText(d.kind==='daily'?'PULSE · DAILY #'+DAY:'PULSE · ENDLESS',540,130);
+  f(800,190);x.fillText(d.score,540,470);f(500,44);x.fillText(d.sub,540,535);
+  const n=d.res.length,per=5,sz=118,gap=24,rows=Math.ceil(n/per),y0=710;
   d.res.forEach((g,i)=>{const r=i/per|0,k=i%per,cnt=Math.min(per,n-r*per),x0=540-(cnt*sz+(cnt-1)*gap)/2;
-    x.fillStyle=GR[g][3];x.beginPath();x.roundRect(x0+k*(sz+gap),700+r*(sz+gap),sz,sz,26);x.fill()});
-  x.fillStyle='#fff8ee';f(500,44);x.fillText(d.perf+' perfect',540,700+rows*(sz+gap)+60);
-  f(700,48);x.fillText('Play: daniel-daga.github.io/pulse',540,1260);
+    x.fillStyle=GR[g][3];x.beginPath();x.roundRect(x0+k*(sz+gap),y0+r*(sz+gap),sz,sz,24);x.fill()});
+  const cs=[0,1,2,3].map(i=>d.res.filter(g=>g===i).length);
+  x.fillStyle='#fff8ee';f(500,38);x.fillText(`${cs[0]} perfect · ${cs[1]} great · ${cs[2]} okay · ${cs[3]} miss`,540,y0+rows*(sz+gap)+50);
+  x.globalAlpha=.85;f(600,42);x.fillText('daniel-daga.github.io/pulse',540,1250);x.globalAlpha=1;
   return new Promise(r=>c.toBlob(r,'image/png'));
 }
 $('bCopy').onclick=async()=>{
