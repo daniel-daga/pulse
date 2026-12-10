@@ -95,9 +95,10 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 @supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){
   #pause{background:color-mix(in srgb,var(--deep) 58%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}
   #end{background:color-mix(in srgb,var(--deep) 45%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}}
-/* pause opens as a circle growing out of the pause button (JS sets --ox/--oy/--or) */
-#pause.iris{animation:iris .38s cubic-bezier(.3,.7,.3,1)}
-@keyframes iris{from{clip-path:circle(0px at var(--ox) var(--oy))}to{clip-path:circle(var(--or) at var(--ox) var(--oy))}}
+/* every screen change is a circle growing out of where it was triggered: go() in JS runs it as a
+   View Transition and animates the new view's clip-path; the old view stays put underneath */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+.vt body{transition:none}   /* the circle brings the new colour; no fade inside it */
 .pt{font:800 clamp(40px,13vw,60px)/1.05 Unbounded,system-ui,sans-serif;letter-spacing:-.02em;margin-top:4px}
 </style>
 <section class="ov hide" id="pause">
@@ -228,7 +229,24 @@ function judge(r){
   const over=G.kind==='daily'?G.res.length>=10:g===3;
   G.pend={at:v+(over?950:560),fn:over?finish:next};
 }
-function endTutorial(){store.set('pulse_tut',1);G.after?start(G.after):menu()}
+function endTutorial(){store.set('pulse_tut',1);go(()=>G.after?start(G.after):menu())}
+
+/* ---------- screen transitions ---------- */
+// Run fn (which swaps screens) as a circle growing from point o (default: screen centre, where the
+// disc sits). Nested calls, hidden pages, reduced motion and browsers without View Transitions
+// just run fn.
+let going=false;
+function centre(el){const R=el.getBoundingClientRect();return{x:R.left+R.width/2,y:R.top+R.height/2}}
+function go(fn,o){
+  if(going||!document.startViewTransition||CALM.matches||document.hidden){fn();return}
+  going=true;o=o||{x:W/2,y:H/2};root.classList.add('vt');
+  const r=Math.ceil(Math.hypot(Math.max(o.x,W-o.x),Math.max(o.y,H-o.y)));
+  const t=document.startViewTransition(()=>{try{fn()}finally{going=false}});
+  t.finished.finally(()=>root.classList.remove('vt'));
+  t.ready.then(()=>document.documentElement.animate(
+    {clipPath:[`circle(0px at ${o.x}px ${o.y}px)`,`circle(${r}px at ${o.x}px ${o.y}px)`]},
+    {duration:380,easing:'cubic-bezier(.3,.7,.3,1)',pseudoElement:'::view-transition-new(root)'})).catch(()=>{});
+}
 
 /* ---------- pause ---------- */
 function pause(){
@@ -239,14 +257,11 @@ function pause(){
   $('pSub').textContent=k==='daily'?'Progress is saved. Come back any time today.':k==='tut'?'':G.score+(G.score===1?' ring':' rings')+' so far';
   $('bRestart').classList.toggle('hide',k==='daily');
   $('rT').textContent=k==='tut'?'Skip tutorial':'Restart';
-  const B=$('bPause').getBoundingClientRect(),ox=B.left+B.width/2,oy=B.top+B.height/2,P=$('pause');
-  P.style.cssText=`--ox:${ox}px;--oy:${oy}px;--or:${Math.ceil(Math.hypot(Math.max(ox,W-ox),Math.max(oy,H-oy)))}px`;
-  P.classList.remove('iris');void P.offsetWidth;P.classList.add('iris');
-  show('pause');
+  go(()=>show('pause'),centre($('bPause')));
 }
-function resume(){
+function resume(o){
   if(!G.paused)return;
-  const n=performance.now();G.off+=n-G.pauseReal+HOLD;G.resumeAt=n+HOLD;G.paused=false;show(null);
+  go(()=>{if(!G.paused)return;const n=performance.now();G.off+=n-G.pauseReal+HOLD;G.resumeAt=n+HOLD;G.paused=false;show(null)},o||centre($('bPause')));
 }
 function quit(){
   if(G.kind==='endless'&&G.score>store.get('pulse_best',0))store.set('pulse_best',G.score);
@@ -256,10 +271,10 @@ function burst(rt,now){for(let i=0;i<26;i++){const a=Math.random()*Math.PI*2;par
 
 /* ---------- results ---------- */
 function finish(){
-  G.mode='over';G.pend=null;$('hud').classList.add('hide');hint('');
+  G.mode='over';G.pend=null;
   if(G.kind==='daily')store.set('pulse_d'+DAY,{s:G.score,r:G.res});
   else{const old=store.get('pulse_best',0);G.newBest=G.score>old;if(G.newBest)store.set('pulse_best',G.score)}
-  result(G.kind,G.score,G.res);
+  go(()=>{$('hud').classList.add('hide');hint('');result(G.kind,G.score,G.res)});   // grows out of the disc
 }
 function result(kind,score,res){
   G.mode='over';G.kind=kind;
@@ -372,7 +387,7 @@ addEventListener('pointerdown',e=>{audio();if(G.mode==='play'&&!G.paused&&!e.tar
   else if(G.mode==='menu'&&!e.target.closest('button')){const m=$('menu');m.classList.remove('nudge');void m.offsetWidth;m.classList.add('nudge')}},{passive:false});
 addEventListener('keydown',e=>{
   if(G.mode!=='play')return;
-  if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();G.paused?resume():pause();return}
+  if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();G.paused?resume():pause();return}   // both from the pause button
   if(!G.paused&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();audio();tap()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});   // phone locked, app switched
 const tutDone=()=>store.get('pulse_tut',0);
@@ -386,16 +401,19 @@ function ripple(b,cx,cy){
 }
 document.querySelectorAll('.b1,.b2').forEach(b=>b.addEventListener('pointerdown',e=>ripple(b,e.clientX,e.clientY)));
 let busy=false;
-function act(id,fn){$(id).onclick=e=>{if(busy)return;if(!e.detail)ripple($(id));busy=true;setTimeout(()=>{busy=false;fn()},CALM.matches?0:220)}}
+let lastPt={x:0,y:0};addEventListener('pointerdown',e=>{lastPt={x:e.clientX,y:e.clientY}},true);
+const from=(e,id)=>e.detail?lastPt:centre($(id));   // tap point, or button centre for keyboard
+function act(id,fn){$(id).onclick=e=>{if(busy)return;if(!e.detail)ripple($(id));const o=from(e,id);busy=true;setTimeout(()=>{busy=false;go(fn,o)},CALM.matches?0:160)}}
+function nav(id,fn){$(id).onclick=e=>go(fn,from(e,id))}
 act('bDaily',()=>{const d=store.get('pulse_d'+DAY,null);if(d&&d.r.length>=10){G.newBest=false;G.ring=null;result('daily',d.s,d.r)}else if(!tutDone()&&!d)tutorial('daily');else start('daily')});
 act('bEndless',()=>tutDone()?start('endless'):tutorial('endless'));
-$('bHow').onclick=()=>tutorial(null);
+nav('bHow',()=>tutorial(null));
 $('bPause').onclick=pause;
-act('bResume',resume);
+act('bResume',()=>resume());
 act('bRestart',()=>G.kind==='tut'?endTutorial():start(G.kind));
-$('bQuit').onclick=quit;
+nav('bQuit',quit);
 act('bAgain',()=>start('endless'));
-$('bHome').onclick=menu;
+nav('bHome',menu);
 $('bCopy').onclick=()=>{
   const txt=G.share;
   const fail=()=>{const ta=$('eTxt');ta.value=txt;ta.classList.remove('hide');ta.focus();ta.select();$('cT').textContent='Select and copy below'};
