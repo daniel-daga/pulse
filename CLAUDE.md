@@ -29,7 +29,17 @@ the code.
 - Daily seed: date as `YYYYMMDD` into mulberry32; Daily #1 = 2026-12-09 (`DAY` in `index.html`).
   Changing `spec()`, `rad()` or the RNG call order changes every past and future Daily.
 - Grade windows (`GR`): radius error < 0.008 / 0.02 / 0.04 of the short screen side.
-- Storage: `localStorage` keys `pulse_best`, `pulse_d<N>`.
+- Storage: `localStorage` keys `pulse_best`, `pulse_d<N>` (`{s,r}`; written after every ring, so
+  fewer than 10 entries in `r` = a Daily left halfway, which the menu offers to continue — the RNG
+  is restored by replaying `spec()` for the rings already played), `pulse_tut` (tutorial done).
+- Game time runs on a virtual clock `vt()` that stops while paused and stays frozen `HOLD` ms after
+  Resume. All game timers (`t0`, `hitT`, `labelT`, `G.pend`) use it; never schedule game steps with
+  `setTimeout` (it keeps running during pause). `G.pend` runs at the top of `frame()`, before the
+  ring is drawn or auto-missed.
+- Pause: button top-left, Esc/P, and automatically when the page is hidden. Daily has no Restart
+  (that would allow rerolling the shared score), only Resume and Menu (progress kept).
+- Tutorial (`TUT`): four slow rings (normal, Reverse, Wobble, Blind); a miss repeats the step. Runs
+  before the first Daily/Endless, or from "How to play" in the menu; skippable in the pause menu.
 
 ## Next step
 

@@ -31,11 +31,15 @@ canvas{position:fixed;inset:0;display:block}
 <style>
 .hud{position:fixed;top:0;left:0;right:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;padding:calc(env(safe-area-inset-top) + 16px) 20px 0;pointer-events:none;font-weight:600;font-size:14px}
 .hud #score{font:800 clamp(40px,12vw,56px)/1 Unbounded,system-ui,sans-serif;text-align:center}
+.hud{align-items:center}
 .hud #hr{text-align:right}
+.hl{display:flex;align-items:center;gap:10px}
+#bPause{pointer-events:auto;min-height:0;width:44px;height:44px;padding:0;flex:none;flex-direction:row;gap:5px;border-radius:14px;background:rgba(0,0,0,.18)}
+#bPause i{display:block;width:5px;height:16px;border-radius:2px;background:var(--ink)}
 .hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 40px);text-align:center;font-weight:600;font-size:16px;opacity:.9;pointer-events:none;padding:0 24px;animation:breathe 1.6s ease-in-out infinite}
 @keyframes breathe{50%{opacity:.45}}
 </style>
-<header class="hud hide" id="hud"><div id="hl">Daily</div><div id="score">0</div><div id="hr">1 / 10</div></header>
+<header class="hud hide" id="hud"><div class="hl"><button id="bPause" aria-label="Pause"><i></i><i></i></button><span id="hl">Daily</span></div><div id="score">0</div><div id="hr">1 / 10</div></header>
 <p class="hint hide" id="hint">Tap anywhere when the ring meets the circle</p>
 
 <style>
@@ -68,6 +72,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
   <div class="btns">
     <button class="b1" id="bDaily"><span id="dT">Daily</span><small id="dS">10 rings · same for everyone</small></button>
     <button class="b2" id="bEndless"><span>Endless</span><small id="bestTxt">Best 0</small></button>
+    <button class="b3" id="bHow">How to play</button>
     <p class="tiny">Prototype · no ads · no login</p>
   </div>
 </section>
@@ -80,6 +85,19 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .grid i{display:block;width:34px;height:34px;border-radius:9px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
 textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,sans-serif;background:var(--deep);color:var(--ink);border:0;border-radius:14px;padding:10px 12px;resize:none;user-select:text;-webkit-user-select:text}
 </style>
+<style>
+#pause{justify-content:center;gap:32px;background:color-mix(in srgb,var(--deep) 84%,transparent)}
+.pt{font:800 clamp(40px,13vw,60px)/1.05 Unbounded,system-ui,sans-serif;letter-spacing:-.02em;margin-top:4px}
+</style>
+<section class="ov hide" id="pause">
+  <div><p class="lab" id="pLab">Daily</p><h2 class="pt">Paused</h2><p class="sub" id="pSub"></p></div>
+  <div class="btns">
+    <button class="b1" id="bResume"><span>Resume</span></button>
+    <button class="b2" id="bRestart"><span id="rT">Restart</span></button>
+    <button class="b3" id="bQuit">Menu</button>
+  </div>
+</section>
+
 <section class="ov hide" id="end">
   <div><p class="lab" id="eLab">Daily</p><div class="big" id="eScore">0</div><p class="sub" id="eSub">out of 1000</p></div>
   <div class="grid" id="eGrid"></div>
@@ -101,6 +119,13 @@ const PAL=[['#ff5b35','#5e1606'],['#2a52e0','#0c1a57'],['#0f9d8a','#04392f'],['#
 const GR=[[.008,'Perfect',100,'#8af5a8','🟩'],[.02,'Great',60,'#ffe066','🟨'],[.04,'Okay',30,'#ffa94d','🟧'],[9,'Miss',0,'#ff6b6b','🟥']];
 const NAMES={out:'Reverse',wob:'Wobble',ghost:'Blind'};
 const INK='#fff8ee';
+// Tutorial: four slow practice rings, one per ring type. A miss repeats the step.
+const TUT=[
+  {type:'in',rt:.16,r0:.62,v:.2,cap:'Tap anywhere when the ring meets the circle'},
+  {type:'out',rt:.16,r0:.62,v:.13,cap:'Reverse: the ring grows from the middle'},
+  {type:'wob',rt:.14,r0:.62,v:.28,cap:'Wobble: it speeds up and slows down'},
+  {type:'ghost',rt:.16,r0:.62,v:.22,cap:'Blind: the ring fades out. Keep the rhythm'}];
+const HOLD=900;   // ms the ring stays frozen after Resume, so the player can find it again
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 const now0=new Date(),t1=new Date(now0.getFullYear(),now0.getMonth(),now0.getDate());
@@ -109,7 +134,7 @@ const SEED=t1.getFullYear()*10000+(t1.getMonth()+1)*100+t1.getDate();
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
 let W=0,H=0,S=0,DPR=1,pi=0,pal=PAL[0],ac=null;
-const G={mode:'menu',kind:'',res:[],score:0,combo:0,ring:null,phase:'',t0:0,hitR:0,hitT:0,grade:0,rng:Math.random,label:'',labelT:0,shakeT:-1e9,ac:-1,share:''};
+const G={mode:'menu',kind:'',paused:false,off:0,vfrz:0,resumeAt:0,pauseReal:0,pend:null,step:0,after:null,res:[],score:0,combo:0,ring:null,phase:'',t0:0,hitR:0,hitT:0,grade:0,rng:Math.random,label:'',labelT:0,shakeT:-1e9,ac:-1,share:''};
 const rip=[],parts=[];
 
 function size(){DPR=Math.min(devicePixelRatio||1,2.5);W=innerWidth;H=innerHeight;S=Math.min(W,H,640);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px'}
@@ -134,35 +159,88 @@ function spec(n,rnd,kind){
 }
 function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.type==='wob')return R.r0-R.v*(t-.7*Math.sin(5*t)/5);return R.r0-R.v*t}
 
-function hud(){$('hl').textContent=G.kind==='daily'?'Daily #'+DAY:'Endless';$('score').textContent=G.score;$('hr').textContent=G.kind==='daily'?Math.min(G.res.length+1,10)+' / 10':'Best '+store.get('pulse_best',0)}
-function show(id){$('menu').classList.toggle('hide',id!=='menu');$('end').classList.toggle('hide',id!=='end')}
+/* Game time is a virtual clock vt(): it stops while paused and stays frozen for HOLD ms after
+   Resume. Every game timer (t0, hitT, labelT, pend) runs on it; ripples/particles/shake on real time. */
+function vt(n){return G.paused?G.vfrz:Math.max(n-G.off,G.vfrz)}
+
+function hud(){
+  const k=G.kind;
+  $('hl').textContent=k==='daily'?'Daily #'+DAY:k==='tut'?'How to play':'Endless';
+  $('score').textContent=k==='tut'?'':G.score;
+  $('hr').textContent=k==='daily'?Math.min(G.res.length+1,10)+' / 10':k==='tut'?Math.min(G.step+1,TUT.length)+' / '+TUT.length:'Best '+store.get('pulse_best',0);
+}
+function show(id){for(const s of ['menu','end','pause'])$(s).classList.toggle('hide',id!==s)}
+function hint(txt){$('hint').textContent=txt;$('hint').classList.toggle('hide',!txt)}
 
 function start(kind){
-  G.kind=kind;G.res=[];G.score=0;G.combo=0;G.mode='play';G.rng=kind==='daily'?mulberry(SEED):Math.random;
-  show(null);$('hud').classList.remove('hide');$('hint').classList.remove('hide');
-  setPal(kind==='daily'?DAY:0);next(true);
+  G.kind=kind;G.res=[];G.score=0;G.combo=0;G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;
+  G.rng=kind==='daily'?mulberry(SEED):Math.random;
+  if(kind==='daily'){
+    // continue a daily left halfway: replay spec() for the rings already played to restore the RNG
+    const d=store.get('pulse_d'+DAY,null);
+    if(d&&d.r.length<10){G.res=d.r.slice();G.score=d.s;for(let i=0;i<G.res.length;i++)spec(i,G.rng,'daily')}
+  }
+  show(null);$('hud').classList.remove('hide');
+  hint(kind==='tut'?TUT[0].cap:G.res.length?'':'Tap anywhere when the ring meets the circle');
+  setPal((kind==='daily'?DAY:0)+G.res.length);next(true);
 }
+function tutorial(after){G.after=after;start('tut')}
 function next(first){
-  const R=spec(G.res.length,G.rng,G.kind);G.ring=R;G.phase='play';
-  G.t0=performance.now()+(first===true?650:380);if(first!==true)setPal(pi+1);
-  G.label=NAMES[R.type]||'';G.labelT=performance.now();hud();
+  const R=G.kind==='tut'?{...TUT[G.step]}:spec(G.res.length,G.rng,G.kind);G.ring=R;G.phase='play';
+  const v=vt(performance.now());
+  G.t0=v+(first===true?650:380);if(first!==true)setPal(pi+1);
+  if(G.kind==='tut')hint((G.retry?'Try again · ':'')+R.cap);
+  G.label=NAMES[R.type]||'';G.labelT=v;hud();
 }
-function tap(){if(G.mode!=='play'||G.phase!=='play')return;const t=(performance.now()-G.t0)/1000;if(t<0)return;judge(rad(G.ring,t))}
+function tap(){
+  const n=performance.now();
+  if(G.mode!=='play'||G.paused||G.phase!=='play'||n<G.resumeAt)return;
+  const t=(vt(n)-G.t0)/1000;if(t<0)return;judge(rad(G.ring,t));
+}
 function judge(r){
-  const R=G.ring,e=Math.abs(r-R.rt),g=GR.findIndex(q=>e<q[0]),now=performance.now();
-  G.phase='hit';G.hitR=r;G.hitT=now;G.grade=g;G.res.push(g);
+  const R=G.ring,e=Math.abs(r-R.rt),g=GR.findIndex(q=>e<q[0]),now=performance.now(),v=vt(now);
+  G.phase='hit';G.hitR=r;G.hitT=v;G.grade=g;G.res.push(g);
   G.combo=g===0?G.combo+1:0;
-  if(G.kind==='daily')G.score+=GR[g][2];else if(g<3)G.score++;
+  if(G.kind==='daily')G.score+=GR[g][2];else if(G.kind==='endless'&&g<3)G.score++;
   rip.push({t:now,r:R.rt});if(g===0)burst(R.rt,now);if(g===3)G.shakeT=now;
-  sfx(g);buzz(g);hud();if(G.res.length>=1)$('hint').classList.add('hide');
+  sfx(g);buzz(g);
+  if(G.kind==='tut'){
+    G.retry=g===3;if(g<3)G.step++;hud();
+    if(G.step>=TUT.length){store.set('pulse_tut',1);hint("You're ready");G.pend={at:v+1200,fn:endTutorial}}
+    else G.pend={at:v+(g===3?950:700),fn:next};
+    return;
+  }
+  hud();hint('');
+  if(G.kind==='daily')store.set('pulse_d'+DAY,{s:G.score,r:G.res});   // progress survives quit/reload
   const over=G.kind==='daily'?G.res.length>=10:g===3;
-  setTimeout(over?finish:next,over?950:560);
+  G.pend={at:v+(over?950:560),fn:over?finish:next};
+}
+function endTutorial(){store.set('pulse_tut',1);G.after?start(G.after):menu()}
+
+/* ---------- pause ---------- */
+function pause(){
+  if(G.mode!=='play'||G.paused)return;
+  const n=performance.now();G.vfrz=vt(n);G.pauseReal=n;G.paused=true;
+  const k=G.kind;
+  $('pLab').textContent=k==='daily'?'Daily #'+DAY:k==='tut'?'How to play':'Endless';
+  $('pSub').textContent=k==='daily'?'Progress is saved. Come back any time today.':k==='tut'?'':G.score+(G.score===1?' ring':' rings')+' so far';
+  $('bRestart').classList.toggle('hide',k==='daily');
+  $('rT').textContent=k==='tut'?'Skip tutorial':'Restart';
+  show('pause');
+}
+function resume(){
+  if(!G.paused)return;
+  const n=performance.now();G.off+=n-G.pauseReal+HOLD;G.resumeAt=n+HOLD;G.paused=false;show(null);
+}
+function quit(){
+  if(G.kind==='endless'&&G.score>store.get('pulse_best',0))store.set('pulse_best',G.score);
+  menu();
 }
 function burst(rt,now){for(let i=0;i<26;i++){const a=Math.random()*Math.PI*2;parts.push({a,d:rt*S,sp:140+Math.random()*260,t:now,s:2+Math.random()*4})}}
 
 /* ---------- results ---------- */
 function finish(){
-  G.mode='over';$('hud').classList.add('hide');$('hint').classList.add('hide');
+  G.mode='over';G.pend=null;$('hud').classList.add('hide');hint('');
   if(G.kind==='daily')store.set('pulse_d'+DAY,{s:G.score,r:G.res});
   else{const old=store.get('pulse_best',0);G.newBest=G.score>old;if(G.newBest)store.set('pulse_best',G.score)}
   result(G.kind,G.score,G.res);
@@ -192,10 +270,10 @@ function tick(){
 setInterval(tick,1000);
 
 function menu(){
-  G.mode='menu';G.ring=null;show('menu');$('hud').classList.add('hide');$('hint').classList.add('hide');setPal(DAY);
-  const d=store.get('pulse_d'+DAY,null);
-  $('dT').textContent='Daily #'+DAY+(d?' · '+d.s:'');
-  $('dS').textContent=d?'Done today · see your result':'10 rings · same for everyone';
+  G.mode='menu';G.ring=null;G.paused=false;G.pend=null;rip.length=0;parts.length=0;show('menu');$('hud').classList.add('hide');hint('');setPal(DAY);
+  const d=store.get('pulse_d'+DAY,null),done=d&&d.r.length>=10;
+  $('dT').textContent='Daily #'+DAY+(done?' · '+d.s:'');
+  $('dS').textContent=done?'Done today · see your result':d?'Continue · '+d.r.length+' / 10':'10 rings · same for everyone';
   $('bestTxt').textContent='Best '+store.get('pulse_best',0);
 }
 
@@ -226,6 +304,8 @@ function frame(now){
     x.strokeStyle=`rgba(255,248,238,${.4*(1-k)})`;x.lineWidth=1+(p.px?2:5)*(1-k);x.beginPath();
     if(p.px)x.arc(p.X,p.Y,p.px+k*p.sp,0,7);else x.arc(X,Y,p.r*S+k*S*.45,0,7);x.stroke()}
 
+  // run the scheduled step (next ring / finish) before drawing, so this frame sees the new ring
+  if(G.mode==='play'&&G.pend&&!G.paused&&vt(now)>=G.pend.at){const f=G.pend.fn;G.pend=null;f()}
   if(G.mode==='menu'){
     // small demo pulse inside the #logo box above the title
     const L=$('logo').getBoundingClientRect(),u=L.width/2,LX=L.left+u,LY=L.top+u;
@@ -235,7 +315,7 @@ function frame(now){
     ring(LX,LY,hit?rt:r0-(r0-rt)*(ph/tr),hit?1-(ph-tr)/.4:ph/.2,INK,Math.max(3,u*.06));
   }
   else if(G.mode==='play'&&G.ring){
-    const R=G.ring,t=(now-G.t0)/1000;
+    const v=vt(now),R=G.ring,t=(v-G.t0)/1000;
     disc(X,Y,R.rt*S,G.phase==='hit'?Math.max(0,1-(now-G.hitT)/220):0);
     if(G.phase==='play'&&t>=0){
       const r=rad(R,t);
@@ -243,13 +323,14 @@ function frame(now){
       else{let a=Math.min(1,t/.15);if(R.type==='ghost')a*=Math.max(0,Math.min(1,(r-R.rt-.07)/.1));ring(X,Y,r*S,a,INK)}
     }
     if(G.phase==='hit'){
-      const k=(now-G.hitT)/560;ring(X,Y,G.hitR*S,1-k*.6,GR[G.grade][3]);
+      const k=(v-G.hitT)/560;ring(X,Y,G.hitR*S,1-k*.6,GR[G.grade][3]);
       const word=G.grade===0&&G.combo>1?`Perfect ×${G.combo}`:GR[G.grade][1];
-      const pk=Math.min(1,(now-G.hitT)/180);
+      const pk=Math.min(1,(v-G.hitT)/180);
       text(word,X,Y-R.rt*S-S*.14,Math.min(S*.085,W/(word.length*.78)),1.4-k,1+.35*(1-pk)**3);
     }
-    const lk=(now-G.labelT)/1100;
-    if(G.label&&lk<1&&G.phase==='play')text(G.label,X,Y-R.rt*S-S*.14,S*.06,lk<.75?1:(1-lk)*4,1);
+    const lk=(v-G.labelT)/1100;
+    if(!G.paused&&now<G.resumeAt&&G.phase==='play')text('Ready',X,Y-R.rt*S-S*.14,S*.06,1,1);
+    else if(G.label&&lk<1&&G.phase==='play')text(G.label,X,Y-R.rt*S-S*.14,S*.06,lk<.75?1:(1-lk)*4,1);
   }
 
   for(let i=parts.length-1;i>=0;i--){const p=parts[i],k=(now-p.t)/650;if(k>=1){parts.splice(i,1);continue}
@@ -259,12 +340,22 @@ function frame(now){
 }
 
 /* ---------- input ---------- */
-addEventListener('pointerdown',e=>{audio();if(G.mode==='play'){e.preventDefault();tap()}
+addEventListener('pointerdown',e=>{audio();if(G.mode==='play'&&!G.paused&&!e.target.closest('button')){e.preventDefault();tap()}
   // a tap beside the buttons in the menu makes the buttons bounce: "pick one of these"
   else if(G.mode==='menu'&&!e.target.closest('button')){const m=$('menu');m.classList.remove('nudge');void m.offsetWidth;m.classList.add('nudge')}},{passive:false});
-addEventListener('keydown',e=>{if(G.mode==='play'&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();audio();tap()}});
-$('bDaily').onclick=()=>{const d=store.get('pulse_d'+DAY,null);if(d){G.newBest=false;result('daily',d.s,d.r)}else start('daily')};
-$('bEndless').onclick=()=>start('endless');
+addEventListener('keydown',e=>{
+  if(G.mode!=='play')return;
+  if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();G.paused?resume():pause();return}
+  if(!G.paused&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();audio();tap()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});   // phone locked, app switched
+const tutDone=()=>store.get('pulse_tut',0);
+$('bDaily').onclick=()=>{const d=store.get('pulse_d'+DAY,null);if(d&&d.r.length>=10){G.newBest=false;result('daily',d.s,d.r)}else if(!tutDone()&&!d)tutorial('daily');else start('daily')};
+$('bEndless').onclick=()=>tutDone()?start('endless'):tutorial('endless');
+$('bHow').onclick=()=>tutorial(null);
+$('bPause').onclick=pause;
+$('bResume').onclick=resume;
+$('bRestart').onclick=()=>G.kind==='tut'?endTutorial():start(G.kind);
+$('bQuit').onclick=quit;
 $('bAgain').onclick=()=>start('endless');
 $('bHome').onclick=menu;
 $('bCopy').onclick=()=>{
