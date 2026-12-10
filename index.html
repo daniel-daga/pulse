@@ -268,31 +268,53 @@ function jingle(){   // game over: falling phrase, one-shot
   return{N,len:32*six,loop:false};
 }
 // </music>
-const SONGS={};let M=null,MW=null,PL=null,mgain=null,noise=null,WAVE=null;
-function wave(duty){   // pulse wave with the given duty cycle (12.5 / 25 % sound like the old consoles)
-  const n=32,re=new Float32Array(n),im=new Float32Array(n);
+const SONGS={};let M=null,MW=null,PL=null,mgain=null,noise=null,WAVE=null,BUS=null;
+function wave(duty){   // pulse wave with the given duty cycle, band-limited to 24 harmonics
+  const n=24,re=new Float32Array(n),im=new Float32Array(n);
   for(let i=1;i<n;i++)re[i]=2/(i*Math.PI)*Math.sin(i*Math.PI*duty);
   return ac.createPeriodicWave(re,im);
 }
+// Soft "modern chiptune" sound: pulse waves through a low-pass, gentle attack and release, a detuned
+// second oscillator on the lead (chorus), round drums, and everything into a small reverb + compressor.
+function bus(){
+  if(BUS)return BUS;
+  const comp=ac.createDynamicsCompressor(),inp=ac.createGain(),hp=ac.createBiquadFilter(),cv=ac.createConvolver(),wet=ac.createGain();
+  comp.threshold.value=-18;comp.ratio.value=3;comp.attack.value=.01;comp.release.value=.2;
+  const L=Math.floor(ac.sampleRate*1.8),ir=ac.createBuffer(2,L,ac.sampleRate);
+  for(let c=0;c<2;c++){const a=ir.getChannelData(c);for(let i=0;i<L;i++)a[i]=(Math.random()*2-1)*(1-i/L)**3}
+  cv.buffer=ir;hp.type='highpass';hp.frequency.value=350;wet.gain.value=.28;
+  inp.connect(comp);inp.connect(hp);hp.connect(cv);cv.connect(wet);wet.connect(comp);comp.connect(ac.destination);
+  return BUS=inp;
+}
 function voice(n,t){
   const[,d,m,v,vel]=n,g=ac.createGain();g.connect(mgain);
-  if(v===4){const o=ac.createOscillator();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);
-    g.gain.setValueAtTime(.5*vel,t);g.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(g);o.start(t);o.stop(t+.16);return}
+  if(v===4){   // kick: round sine drop, no click
+    const o=ac.createOscillator();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(42,t+.16);
+    g.gain.setValueAtTime(.42*vel,t);g.gain.exponentialRampToValueAtTime(.001,t+.26);o.connect(g);o.start(t);o.stop(t+.28);return}
   if(v===3||v===5||v===6||v===9){
     if(!noise){noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const a=noise.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}
-    const b=ac.createBufferSource(),f=ac.createBiquadFilter(),L=v===5?.12:v===9?.9:.03;b.buffer=noise;
-    f.type=v===5?'bandpass':'highpass';f.frequency.value=v===5?1800:v===9?5000:7000;
-    g.gain.setValueAtTime((v===5?.3:v===3?.12:v===9?.09:.06)*vel,t);g.gain.exponentialRampToValueAtTime(.001,t+L);
-    b.connect(f);f.connect(g);b.start(t);b.stop(t+L+.02);return}
-  if(!WAVE)WAVE=[wave(.25),wave(.125)];
-  const o=ac.createOscillator();if(v===2)o.type='triangle';else o.setPeriodicWave(WAVE[v===1?1:0]);
-  o.frequency.value=440*2**((m-69)/12);
-  const vol=({0:.07,1:.03,2:.2,7:.07,8:.035})[v]*vel;
-  g.gain.setValueAtTime(vol,t);g.gain.setValueAtTime(vol,t+Math.max(d-.02,.01));g.gain.linearRampToValueAtTime(0,t+d);
+    const b=ac.createBufferSource(),f=ac.createBiquadFilter(),L=v===5?.14:v===9?1.2:.03;b.buffer=noise;
+    f.type=v===5?'lowpass':'highpass';f.frequency.value=v===5?3200:v===9?4500:7500;
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime((v===5?.13:v===3?.045:v===9?.035:.025)*vel,t+.003);
+    g.gain.exponentialRampToValueAtTime(.001,t+L);b.connect(f);f.connect(g);b.start(t);b.stop(t+L+.02);
+    if(v===5){const o=ac.createOscillator(),og=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(140,t+.08);
+      og.gain.setValueAtTime(.12*vel,t);og.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(og);og.connect(mgain);o.start(t);o.stop(t+.12)}
+    return}
+  if(!WAVE)WAVE=[wave(.25),wave(.125),wave(.5)];
+  const f=ac.createBiquadFilter();f.type='lowpass';f.Q.value=.4;f.connect(g);
+  const hz=440*2**((m-69)/12),lead=v===0||v===7||v===8,R=lead?.09:.05;
+  const os=[ac.createOscillator()];if(v===0||v===8)os.push(ac.createOscillator());
+  os.forEach((o,i)=>{if(v===2)o.type='triangle';else o.setPeriodicWave(WAVE[v===1?1:v===8?2:0]);
+    o.frequency.value=hz;o.detune.value=i?7:0;o.connect(f)});
+  f.frequency.value=v===2?900:v===1?Math.min(2400,hz*5):Math.min(3400,hz*6);
+  const vol=({0:.045,1:.03,2:.17,7:.045,8:.028})[v]*vel;
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.012);
+  if(v===1){g.gain.exponentialRampToValueAtTime(vol*.2,t+d);g.gain.linearRampToValueAtTime(0,t+d+R)}   // arp: soft pluck
+  else{g.gain.setTargetAtTime(vol*.7,t+.012,.08);g.gain.setValueAtTime(vol*.7,t+Math.max(d,.02));g.gain.linearRampToValueAtTime(0,t+d+R)}
   if((v===0||v===8)&&d>.3){   // delayed vibrato on held notes
-    const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=5.5;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(18,t+.25);
-    l.connect(lg);lg.connect(o.detune);l.start(t);l.stop(t+d+.02)}
-  o.connect(g);o.start(t);o.stop(t+d+.02);
+    const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=5;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(14,t+.3);
+    l.connect(lg);os.forEach(o=>lg.connect(o.detune));l.start(t);l.stop(t+d+R+.02)}
+  os.forEach(o=>{o.start(t);o.stop(t+d+R+.02)});
 }
 function nextSong(){   // shuffled run playlist, no song twice in a row
   if(!PL.q.length){PL.q=POOL.filter(k=>k!==PL.cur);for(let i=PL.q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[PL.q[i],PL.q[j]]=[PL.q[j],PL.q[i]]}}
@@ -306,7 +328,7 @@ function music(k,fresh){
   if(M&&M.k===k&&!fresh)return;
   if(mgain){const g=mgain;try{g.gain.setTargetAtTime(0,ac.currentTime,.04)}catch(e){}setTimeout(()=>g.disconnect(),400);mgain=null}
   M=null;if(!k||!ac||store.get('pulse_mute',0))return;
-  mgain=ac.createGain();mgain.gain.value=.5;mgain.connect(ac.destination);
+  mgain=ac.createGain();mgain.gain.value=.6;mgain.connect(bus());
   const id=PL&&PL.k===k?PL.cur:k;
   M={k,s:SONGS[id]||(SONGS[id]=compose(id)),t0:ac.currentTime+.08,i:0};
 }

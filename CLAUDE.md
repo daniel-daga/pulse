@@ -55,7 +55,9 @@ the code.
   from the tap point (pause: the pause button; end screen and tutorial end: the disc). Never call
   `show()` for a visible screen change outside `go()`. Without View Transitions it just switches.
 - Music: `SONG` table (13 songs, 32 bars each: intro, A, B, A' with harmony, break) plus the game
-  over `jingle()`. `music(k)`: `menu` loops; `daily`/`endless` play their own theme first, then a
+  over `jingle()`. Sound is deliberately soft (modern chiptune, not harsh NES): low-passed pulse
+  waves, gentle envelopes, chorus on the lead, round drums, all through `bus()` (reverb + compressor).
+  `music(k)`: `menu` loops; `daily`/`endless` play their own theme first, then a
   shuffled playlist of all other songs (`POOL`, `nextSong()`, no repeat until all have played);
   a new run moves on to the next song, Resume replays the one cut off; `over` is one-shot; `null` =
   silence (pause). Own mulberry seed per song, never the Daily RNG. Scheduler runs on
