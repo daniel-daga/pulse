@@ -92,6 +92,8 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 </style>
 <style>
 #pause{justify-content:center;gap:32px;background:color-mix(in srgb,var(--deep) 84%,transparent)}
+@supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){
+  #pause{background:color-mix(in srgb,var(--deep) 58%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}}
 .pt{font:800 clamp(40px,13vw,60px)/1.05 Unbounded,system-ui,sans-serif;letter-spacing:-.02em;margin-top:4px}
 </style>
 <section class="ov hide" id="pause">
