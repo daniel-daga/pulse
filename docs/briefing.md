@@ -87,6 +87,22 @@ Technisch zu beachten:
 - Eine Passage bleibt im Share-Text ein Quadrat (z. B. die schlechteste Note der Salve), damit das
   Ergebnis bei 10 Emojis bleibt.
 
+## Ideen: Ringtyp ankündigen oder verstecken (Stand 2026-12-10, nur Ideen)
+
+Heute steht der Typ (Reverse, Wobble, Blind) beim Start eines Rings etwa 1,1 s lang über der
+Scheibe (`NAMES`, `G.label` in `index.html`). Jeder Ring ist in `INK` gezeichnet, unabhängig vom
+Typ. Zwei Stellschrauben in entgegengesetzte Richtung:
+
+- **Schwerer: keine Beschriftung.** Der Typ zeigt sich erst an der Bewegung. Wobble und Blind
+  werden so zur Überraschung, ein mögliches Clip-Moment.
+- **Leichter: Farbe pro Typ.** Der Ring trägt die Farbe seines Typs, die Beschriftung kann dann
+  wegfallen und das Spiel kommt ohne Text aus. Achtung: Der Hintergrund wechselt pro Ring durch
+  `PAL` (8 Farben), jede Typfarbe muss auf allen gut lesbar sein. Für Farbenblinde lieber Farbe
+  plus Strichmuster (z. B. gestrichelt für Wobble).
+
+Beides lässt sich als Schwierigkeitskurve kombinieren: Beschriftung oder Farbe in den ersten
+Ringen bzw. im Warm-up, später ohne. Im Daily ändert das nur die Darstellung, nicht die Ringe.
+
 ## Parameter des Prototyps
 
 - Startradius 62 % der kurzen Bildschirmseite, Zielkreis 10 bis 20 %
