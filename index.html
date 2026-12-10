@@ -486,7 +486,7 @@ function result(kind,score,res){
   const em=res.map(g=>GR[g][4]),perf=res.filter(g=>g===0).length;
   const best=store.get('pulse_best',0),shown=kind==='daily'?res:res.slice(-10);
   G.share=kind==='daily'?`PULSE #${DAY}  ${score}/1000 · can you beat it?\n${em.slice(0,5).join('')}\n${em.slice(5).join('')}`:`PULSE ∞  ${score} rings · ${perf} perfect · can you beat it?\n${em.slice(-10).join('')}`;
-  G.card={kind,score,res:shown,perf,sub:kind==='daily'?'out of 1000':'rings'};
+  G.share+='\n'+URL_;G.card={kind,score,res:shown,perf,sub:kind==='daily'?'out of 1000':'rings'};
   $('eLab').textContent=kind==='daily'?'Daily #'+DAY:'Endless';
   $('eScore').textContent=score;
   $('eSub').textContent=kind==='daily'?'out of 1000':(G.newBest&&score>0?'rings · new best':'rings · best '+best);
@@ -623,7 +623,7 @@ $('bMus').onclick=musToggle;
 act('bAgain',()=>start('endless'));
 act('bHome',menu);
 const URL_='https://daniel-daga.github.io/pulse/';
-// Share card: a 1080x1350 PNG drawn like the end screen at 3x (same fonts, colors, grid panel), plus the link.
+// Share card: a 1080x1350 PNG drawn like the end screen at 3x (same fonts, colors, grid panel). No link: that goes in the text.
 const mix=(h1,h2,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h1.substr(i,2),16)*(1-t)+parseInt(h2.substr(i,2),16)*t).toString(16).padStart(2,'0')).join('');
 async function card(){
   try{await Promise.all([document.fonts.load('800 100px Unbounded'),document.fonts.load('600 40px "DM Sans"'),document.fonts.load('400 40px "DM Sans"')])}catch(e){}
@@ -631,7 +631,7 @@ async function card(){
   x.fillStyle=mix(pal[0],pal[1],.45);x.fillRect(0,0,1080,1350);
   x.textAlign='center';x.fillStyle=ink;
   const n=d.res.length,rows=Math.ceil(n/5),T=102,g=24,p=42,pw=5*T+4*g+2*p,ph=rows*T+(rows-1)*g+2*p;
-  const H=48+30+230+30+51+54+ph+54+51,y=(1350-120-H)/2;   // centre the block above the link
+  const H=48+30+230+30+51+54+ph+54+51,y=(1350-H)/2;
   x.font='600 48px "DM Sans",system-ui,sans-serif';x.fillText(d.kind==='daily'?'Daily #'+DAY:'Endless',540,y+40);
   x.font='800 250px Unbounded,system-ui,sans-serif';x.fillText(d.score,540,y+78+220);
   x.globalAlpha=.92;x.font='400 51px "DM Sans",system-ui,sans-serif';x.fillText(d.sub,540,y+338+42);x.globalAlpha=1;
@@ -644,20 +644,19 @@ async function card(){
   const cs=[0,1,2,3].map(i=>d.res.filter(q=>q===i).length);
   x.fillStyle=ink;x.globalAlpha=.92;x.font='400 44px "DM Sans",system-ui,sans-serif';
   x.fillText(`${cs[0]} perfect · ${cs[1]} great · ${cs[2]} okay · ${cs[3]} miss`,540,gy+ph+54+40);
-  x.globalAlpha=.8;x.font='600 40px "DM Sans",system-ui,sans-serif';x.fillText('daniel-daga.github.io/pulse',540,1270);
   return new Promise(r=>c.toBlob(r,'image/png'));
 }
 $('bCopy').onclick=async()=>{
   const txt=G.share,ok=m=>{$('cT').textContent=m;setTimeout(()=>{$('cT').textContent='Share result'},1800)};
-  const fail=()=>{const ta=$('eTxt');ta.value=txt+'\n'+URL_;ta.classList.remove('hide');ta.focus();ta.select();$('cT').textContent='Select and copy below'};
+  const fail=()=>{const ta=$('eTxt');ta.value=txt;ta.classList.remove('hide');ta.focus();ta.select();$('cT').textContent='Select and copy below'};
   // Phones: native share sheet with the image card plus the text (which carries the link).
   try{if(navigator.share&&matchMedia('(pointer:coarse)').matches){
     const b=await card(),file=b&&new File([b],'pulse.png',{type:'image/png'});
-    const data=file&&navigator.canShare&&navigator.canShare({files:[file]})?{files:[file],text:txt}:{text:txt+'\n'+URL_};
+    const data=file&&navigator.canShare&&navigator.canShare({files:[file]})?{files:[file],text:txt}:{text:txt};
     await navigator.share(data);return;
   }}catch(e){if(e&&e.name==='AbortError')return}
   // Desktop: copy the text (emoji grid + link).
-  try{navigator.clipboard.writeText(txt+'\n'+URL_).then(()=>ok('Copied · paste it anywhere'),fail)}catch(e){fail()}
+  try{navigator.clipboard.writeText(txt).then(()=>ok('Copied · paste it anywhere'),fail)}catch(e){fail()}
 };
 
 menu();requestAnimationFrame(frame);
