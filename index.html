@@ -626,8 +626,8 @@ const URL_='https://daniel-daga.github.io/pulse/';
 // Share card: a 1080x1350 PNG of the result (score, grade grid, link) for chats and stories.
 function card(){
   const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d'),d=G.card;
-  x.fillStyle=pal[0];x.fillRect(0,0,1080,1350);
-  x.strokeStyle=pal[1];x.globalAlpha=.25;x.lineWidth=20;x.beginPath();x.arc(540,420,215,0,7);x.stroke();x.globalAlpha=1;
+  x.fillStyle=pal[1];x.fillRect(0,0,1080,1350);
+  x.strokeStyle=pal[0];x.globalAlpha=.9;x.lineWidth=20;x.beginPath();x.arc(540,420,215,0,7);x.stroke();x.globalAlpha=1;
   x.fillStyle='#fff8ee';x.textAlign='center';const f=(w,z)=>x.font=`${w} ${z}px "DM Sans",system-ui,sans-serif`;
   f(700,54);x.fillText(d.kind==='daily'?'PULSE · DAILY #'+DAY:'PULSE · ENDLESS',540,130);
   f(800,190);x.fillText(d.score,540,470);f(500,44);x.fillText(d.sub,540,535);
