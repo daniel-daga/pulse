@@ -32,7 +32,7 @@ canvas{position:fixed;inset:0;display:block}
 .hud{position:fixed;top:0;left:0;right:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;padding:calc(env(safe-area-inset-top) + 16px) 20px 0;pointer-events:none;font-weight:600;font-size:14px}
 .hud #score{font:800 clamp(40px,12vw,56px)/1 Unbounded,system-ui,sans-serif;text-align:center}
 .hud{align-items:center}
-.hud #hr{text-align:right}
+.hud #hr{text-align:right;white-space:pre-line;line-height:1.35}
 .hl{display:flex;align-items:center;gap:10px}
 #bPause{pointer-events:auto;min-height:0;width:44px;height:44px;padding:0;flex:none;flex-direction:row;gap:5px;border-radius:14px;background:rgba(0,0,0,.18)}
 #bPause i{display:block;width:5px;height:16px;border-radius:2px;background:var(--ink)}
@@ -374,13 +374,22 @@ function hud(){
   const k=G.kind;
   $('hl').textContent=k==='daily'?'Daily #'+DAY:k==='tut'?'Warm-up':'Endless';
   $('score').textContent=k==='tut'?'':G.score;
-  $('hr').textContent=k==='daily'?Math.min(G.res.length+1,10)+' / 10':k==='tut'?Math.min(G.step+1,TUT.length)+' / '+TUT.length:'Best '+store.get('pulse_best',0);
+  const L=String(G.score).length;   // long scores shrink so they keep clear of the HUD label
+  $('score').style.fontSize=k==='tut'||L<3?'':L<4?'clamp(34px,10.5vw,56px)':L<5?'clamp(28px,7.5vw,48px)':'clamp(22px,6vw,40px)';
+  $('hr').textContent=k==='daily'?Math.min(G.res.length+1,10)+' / 10':k==='tut'?Math.min(G.step+1,TUT.length)+' / '+TUT.length:rings(G.rings)+'\nBest '+store.get('pulse_hi',0);
+}
+// Endless: score = points per grade as in the Daily (GR), plus the count of rings hit (G.rings).
+// Bests: pulse_hi (points), pulse_best (rings; was the only Endless best before points existed).
+function rings(n){return n+(n===1?' ring':' rings')}
+function saveBest(){
+  G.newBest=G.score>store.get('pulse_hi',0);if(G.newBest)store.set('pulse_hi',G.score);
+  if(G.rings>store.get('pulse_best',0))store.set('pulse_best',G.rings);
 }
 function show(id){for(const s of ['menu','end','pause'])$(s).classList.toggle('hide',id!==s);$('bMus').classList.toggle('hide',!id)}
 function hint(txt){$('hint').textContent=txt;$('hint').classList.toggle('hide',!txt)}
 
 function start(kind){
-  music(kind==='tut'?'menu':kind,kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.combo=0;G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;
+  music(kind==='tut'?'menu':kind,kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.combo=0;G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;
   G.rng=kind==='daily'?mulberry(SEED):Math.random;
   if(kind==='daily'){
     // continue a daily left halfway: replay spec() for the rings already played to restore the RNG
@@ -422,7 +431,7 @@ function judge(r){
     g=G.grade=R.sub.filter(q=>q===3).length*2>R.n?3:Math.round(R.sub.reduce((a,b)=>a+b,0)/R.n);
   }else sfx(g);
   G.phase='hit';G.res.push(g);
-  if(G.kind==='daily')G.score+=GR[g][2];else if(G.kind==='endless'&&g<3)G.score++;
+  if(G.kind!=='tut')G.score+=GR[g][2];if(G.kind==='endless'&&g<3)G.rings++;
   if(G.kind==='tut'){
     G.retry=g===3;if(g<3)G.step++;hud();
     if(G.step>=TUT.length){store.set('pulse_tut',1);hint('');$('banT').textContent="You're ready";$('banS').textContent=G.after==='daily'?'Here comes Daily Challenge #'+DAY:G.after==='endless'?'Here comes Endless':'Pick a mode in the menu';G.pend={at:v+1200,fn:endTutorial}}
@@ -459,7 +468,7 @@ function pause(){
   const n=performance.now();G.vfrz=vt(n);G.pauseReal=n;G.paused=true;music(null);
   const k=G.kind;
   $('pLab').textContent=k==='daily'?'Daily Challenge #'+DAY:k==='tut'?'Warm-up':'Endless';
-  $('pSub').textContent=k==='daily'?'Progress is saved. Come back any time today.':k==='tut'?'':G.score+(G.score===1?' ring':' rings')+' so far';
+  $('pSub').textContent=k==='daily'?'Progress is saved. Come back any time today.':k==='tut'?'':G.score+' points · '+rings(G.rings)+' so far';
   $('bRestart').classList.toggle('hide',k==='daily');
   $('rT').textContent=k==='tut'?'Skip warm-up':'Restart';
   go(()=>show('pause'),centre($('bPause')));
@@ -469,7 +478,7 @@ function resume(o){
   go(()=>{if(!G.paused)return;const n=performance.now();G.off+=n-G.pauseReal+HOLD;G.resumeAt=n+HOLD;G.paused=false;show(null);music(G.kind==='tut'?'menu':G.kind)},o||centre($('bPause')));
 }
 function quit(){
-  if(G.kind==='endless'&&G.score>store.get('pulse_best',0))store.set('pulse_best',G.score);
+  if(G.kind==='endless')saveBest();
   menu();
 }
 function burst(rt,now){for(let i=0;i<26;i++){const a=Math.random()*Math.PI*2;parts.push({a,d:rt*S,sp:140+Math.random()*260,t:now,s:2+Math.random()*4})}}
@@ -478,18 +487,18 @@ function burst(rt,now){for(let i=0;i<26;i++){const a=Math.random()*Math.PI*2;par
 function finish(){
   G.mode='over';G.pend=null;music('over');
   if(G.kind==='daily')store.set('pulse_d'+DAY,{s:G.score,r:G.res});
-  else{const old=store.get('pulse_best',0);G.newBest=G.score>old;if(G.newBest)store.set('pulse_best',G.score)}
+  else saveBest();
   go(()=>{$('hud').classList.add('hide');hint('');result(G.kind,G.score,G.res)});   // grows out of the disc
 }
 function result(kind,score,res){
   G.mode='over';G.kind=kind;
   const em=res.map(g=>GR[g][4]),perf=res.filter(g=>g===0).length;
-  const best=store.get('pulse_best',0),shown=kind==='daily'?res:res.slice(-10);
-  G.share=kind==='daily'?`PULSE #${DAY}  ${score}/1000 · can you beat it?\n${em.slice(0,5).join('')}\n${em.slice(5).join('')}`:`PULSE ∞  ${score} rings · ${perf} perfect · can you beat it?\n${em.slice(-10).join('')}`;
-  G.share+='\n'+URL_;G.card={kind,score,res:shown,perf,sub:kind==='daily'?'out of 1000':'rings'};
+  const best=store.get('pulse_hi',0),n=res.filter(g=>g<3).length,shown=kind==='daily'?res:res.slice(-10);
+  G.share=kind==='daily'?`PULSE #${DAY}  ${score}/1000 · can you beat it?\n${em.slice(0,5).join('')}\n${em.slice(5).join('')}`:`PULSE ∞  ${score} · ${rings(n)} · ${perf} perfect · can you beat it?\n${em.slice(-10).join('')}`;
+  G.share+='\n'+URL_;G.card={kind,score,res:shown,perf,sub:kind==='daily'?'out of 1000':rings(n)};
   $('eLab').textContent=kind==='daily'?'Daily Challenge #'+DAY:'Endless';
   $('eScore').textContent=score;
-  $('eSub').textContent=kind==='daily'?'out of 1000':(G.newBest&&score>0?'rings · new best':'rings · best '+best);
+  $('eSub').textContent=kind==='daily'?'out of 1000':rings(n)+(G.newBest&&score>0?' · new best':' · best '+best);
   $('eGrid').innerHTML=shown.map(g=>`<i style="background:${GR[g][3]}" title="${GR[g][1]}"></i>`).join('');
   const c=[0,1,2,3].map(i=>res.filter(g=>g===i).length);
   $('eStats').textContent=`${c[0]} perfect · ${c[1]} great · ${c[2]} okay · ${c[3]} miss`;
@@ -517,7 +526,7 @@ function menu(){
   $('dT').textContent=done?'✓ Daily Challenge #'+DAY+' · '+d.s:'Daily Challenge #'+DAY;
   $('dM').innerHTML=done?d.r.map(g=>`<i style="background:${GR[g][3]}"></i>`).join(''):'';
   $('dS').textContent=done?'Played today':d?'Continue · '+d.r.length+' / 10':store.get('pulse_tut',0)?'10 rings · same for everyone':'Short warm-up, then 10 rings';
-  $('bestTxt').textContent=store.get('pulse_tut',0)?'Best '+store.get('pulse_best',0):'Short warm-up first';
+  $('bestTxt').textContent=store.get('pulse_tut',0)?'Best '+store.get('pulse_hi',0):'Short warm-up first';
   tick();
 }
 

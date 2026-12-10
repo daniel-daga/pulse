@@ -157,8 +157,8 @@ Reihenfolge: Salve in Endless bauen, am Handy testen, erst dann über den Daily-
 
 ## Ideen-Dump 2026-12-10 (vom Owner)
 
-- **Endless mit Punkten:** zusätzlich zur Ringanzahl ein Score wie im Daily (Punkte pro Note aus
-  `GR`). Heute zählt `G.score` in Endless nur Ringe; Best, Share-Text und Karte anpassen.
+- **Endless mit Punkten:** gebaut. Punkte pro Note wie im Daily (`GR`), dazu die Ringanzahl
+  (HUD rechts: Ringe und Best). Best = Punkte (`pulse_hi`), Share: `PULSE ∞  290 · 4 rings · 2 perfect`.
 - **„Daily Challenge“** statt „Daily“. Gebaut: Menü, Pause, Endscreen, Warm-up-Banner, Karte. Im
   HUD bleibt „Daily #N“ (sonst dreizeilig am Handy), Share-Zeile bleibt `PULSE #N`.
 - **Ziel als dünner Ring** statt gefüllter Scheibe. Gebaut: dunkler dünner Ring (`disc()`), Innenfläche

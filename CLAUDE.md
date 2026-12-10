@@ -39,7 +39,9 @@ the code.
   `res`/score: Miss if more than half its taps missed, else the rounded mean. Never in the Daily
   pool without a `DAY >= N` gate.
 - Grade windows (`GR`): radius error < 0.008 / 0.02 / 0.04 of the short screen side.
-- Storage: `localStorage` keys `pulse_best`, `pulse_d<N>` (`{s,r}`; written after every ring, so
+- Endless score: points per grade as in the Daily (`GR`), plus `G.rings` (rings hit). The run ends
+  at the first Miss.
+- Storage: `localStorage` keys `pulse_hi` (Endless best points), `pulse_best` (Endless best rings), `pulse_d<N>` (`{s,r}`; written after every ring, so
   fewer than 10 entries in `r` = a Daily left halfway, which the menu offers to continue — the RNG
   is restored by replaying `spec()` for the rings already played), `pulse_tut` (tutorial done).
 - Game time runs on a virtual clock `vt()` that stops while paused and stays frozen `HOLD` ms after
