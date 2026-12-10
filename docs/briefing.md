@@ -63,8 +63,29 @@ Werbung.
 | Ring-Kette | Mini-Rangliste im `#`-Teil der URL, bis etwa 20 Glieder, nur für die Daily des Tages | mittel |
 | Auto-Clip | 6-Sekunden-Clip im Hochformat per Nachrendern und MediaRecorder; braucht eigene Domain, iOS Safari testen | mittel |
 
-Weitere Ideen: Rhythmus statt Reflex (Ringe im Takt eines Beats), weltweiter Live-Wert (braucht
-einen kleinen Server, also nur mit Zustimmung).
+Weitere Ideen: Rhythmus statt Reflex (Ringe im Takt eines Beats, ausgearbeitet unten),
+weltweiter Live-Wert (braucht einen kleinen Server, also nur mit Zustimmung).
+
+## Ideen: Rhythmuspassagen und mehrere Kreise (Stand 2026-12-10)
+
+Noch nichts davon gebaut. Empfohlene Reihenfolge: zuerst Salve in Endless, dann Doppelring.
+
+| Idee | Was passiert | In 1 Sekunde verstanden? |
+| --- | --- | --- |
+| **Salve** | 3–4 Ringe hintereinander im festen Abstand (z. B. 450 ms), alle von Anfang an konzentrisch sichtbar: der Abstand der Ringe zeigt den Rhythmus. Jeder Treffer ein Ton, zusammen ein Motiv. Varianten: ungleiche Abstände (lang-kurz-kurz), beschleunigende Salve | ja |
+| **Echo** | Ein Muster läuft einmal mit Ton vor, danach dasselbe Muster unsichtbar (wie Blind) aus dem Gedächtnis nachtippen | mit kurzem Moment |
+| **Metronom-Ring** | Leiser Beat im Hintergrund (pulsierender Rand), der Ring landet absichtlich auf einem Off-Beat | mit kurzem Moment |
+| **Doppelring** | Auf einer Scheibe schrumpft ein Ring von außen, einer wächst von innen. Gleichzeitig = ein Tipp, versetzt = zwei Tipps | ja |
+| **Zwei Scheiben** | Links und rechts je eine Scheibe mit eigenem Ring, ein Tipp zählt für den Ring, der seinem Ziel zeitlich am nächsten ist; Polyrhythmus 2:3 möglich. Zwei-Daumen-Variante (Bildschirmhälften) bricht Ein-Tap, höchstens für Endless | mit kurzem Moment |
+| **Köder** | Zwei Ringe, nur der in Ringfarbe zählt, Tipp auf den blassen = Miss | eher Frust als Share-Moment |
+
+Technisch zu beachten:
+- `G.ring` wird zu `G.rings[]`; `judge()` braucht pro Ring die Zeit bis zum Ziel, also die
+  Umkehrung von `rad()` (bei Wobble nur numerisch). Auto-Miss pro Ring.
+- Neue Typen nie einfach in den Daily-Pool von `spec()` aufnehmen, sonst ändern sich alle
+  vergangenen Dailies. Nur ab einem Stichtag (`DAY >= N`) oder zuerst nur in Endless.
+- Eine Passage bleibt im Share-Text ein Quadrat (z. B. die schlechteste Note der Salve), damit das
+  Ergebnis bei 10 Emojis bleibt.
 
 ## Parameter des Prototyps
 
@@ -87,6 +108,7 @@ einen kleinen Server, also nur mit Zustimmung).
 - Ist das Timing zu leicht oder zu schwer?
 - Bleibt der Name Pulse? Domain verfügbar?
 - Duell-Link, Rhythmus oder Live-Wert als Haupt-Twist?
+- Salve: Note der Passage = schlechteste Einzelnote oder Durchschnitt?
 - Englische Oberfläche beibehalten oder zusätzlich Deutsch?
 - GitHub Pages braucht bei einem privaten Repo einen bezahlten Plan, sonst Netlify oder ein
   eigenes öffentliches Pages-Repo.
