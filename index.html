@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Pulse</title>
-<meta name="description" content="A one-tap timing game for phones. A ring shrinks or grows toward a solid circle and the player taps the moment they line up, scored Perfect, Great, Okay or Miss. It has a daily challenge of ten rings that is the same for everyone and ends with a copyable emoji result grid, plus an endless mode.">
+<meta name="description" content="A one-tap timing game for phones. A ring shrinks or grows toward a solid circle and the player taps the moment they line up, scored Perfect, Great, Okay or Miss. It has a daily challenge of ten rings that is the same for everyone and ends with a shareable result card and emoji grid with the link, plus an endless mode.">
 <meta name="theme-color" id="tc" content="#ff5b35">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -125,7 +125,7 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
   <div class="grid" id="eGrid"></div>
   <p class="sub" id="eStats"></p>
   <div class="btns">
-    <button class="b1" id="bCopy"><span id="cT">Copy result</span></button>
+    <button class="b1" id="bCopy"><span id="cT">Share result</span></button>
     <textarea id="eTxt" class="hide" readonly></textarea>
     <button class="b2" id="bAgain"><span id="aT">Play endless</span></button>
     <button class="b3" id="bHome">Menu</button>
@@ -486,6 +486,7 @@ function result(kind,score,res){
   const em=res.map(g=>GR[g][4]),perf=res.filter(g=>g===0).length;
   const best=store.get('pulse_best',0),shown=kind==='daily'?res:res.slice(-10);
   G.share=kind==='daily'?`PULSE #${DAY}  ${score}/1000\n${em.slice(0,5).join('')}\n${em.slice(5).join('')}`:`PULSE ∞  ${score} rings · ${perf} perfect\n${em.slice(-10).join('')}`;
+  G.share+='\n'+URL_;G.card={kind,score,res:shown,perf,sub:kind==='daily'?'out of 1000':'rings'};
   $('eLab').textContent=kind==='daily'?'Daily #'+DAY:'Endless';
   $('eScore').textContent=score;
   $('eSub').textContent=kind==='daily'?'out of 1000':(G.newBest&&score>0?'rings · new best':'rings · best '+best);
@@ -493,7 +494,7 @@ function result(kind,score,res){
   const c=[0,1,2,3].map(i=>res.filter(g=>g===i).length);
   $('eStats').textContent=`${c[0]} perfect · ${c[1]} great · ${c[2]} okay · ${c[3]} miss`;
   $('aT').textContent=kind==='daily'?'Play endless':'Play again';
-  $('cT').textContent='Copy result';$('eTxt').classList.add('hide');
+  $('cT').textContent='Share result';$('eTxt').classList.add('hide');
   tick();show('end');
 }
 function nextIn(){   // '05:12:33' until the next daily, or '' once a new one is out
@@ -621,10 +622,33 @@ act('bQuit',quit);
 $('bMus').onclick=musToggle;
 act('bAgain',()=>start('endless'));
 act('bHome',menu);
-$('bCopy').onclick=()=>{
-  const txt=G.share;
+const URL_='https://daniel-daga.github.io/pulse/';
+// Share card: a 1080x1350 PNG of the result (score, grade grid, link) for chats and stories.
+function card(){
+  const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d'),d=G.card;
+  x.fillStyle=pal[0];x.fillRect(0,0,1080,1350);
+  x.strokeStyle=pal[1];x.globalAlpha=.25;x.lineWidth=28;x.beginPath();x.arc(540,430,300,0,7);x.stroke();x.globalAlpha=1;
+  x.fillStyle='#fff8ee';x.textAlign='center';const f=(w,z)=>x.font=`${w} ${z}px "DM Sans",system-ui,sans-serif`;
+  f(700,64);x.fillText(d.kind==='daily'?'PULSE · DAILY #'+DAY:'PULSE · ENDLESS',540,150);
+  f(800,230);x.fillText(d.score,540,500);f(500,52);x.fillText(d.sub,540,580);
+  const n=d.res.length,per=5,sz=120,gap=26,rows=Math.ceil(n/per);
+  d.res.forEach((g,i)=>{const r=i/per|0,k=i%per,cnt=Math.min(per,n-r*per),x0=540-(cnt*sz+(cnt-1)*gap)/2;
+    x.fillStyle=GR[g][3];x.beginPath();x.roundRect(x0+k*(sz+gap),700+r*(sz+gap),sz,sz,26);x.fill()});
+  x.fillStyle='#fff8ee';f(500,44);x.fillText(d.perf+' perfect',540,700+rows*(sz+gap)+60);
+  f(700,48);x.fillText('Play: daniel-daga.github.io/pulse',540,1260);
+  return new Promise(r=>c.toBlob(r,'image/png'));
+}
+$('bCopy').onclick=async()=>{
+  const txt=G.share,ok=m=>{$('cT').textContent=m;setTimeout(()=>{$('cT').textContent='Share result'},1800)};
   const fail=()=>{const ta=$('eTxt');ta.value=txt;ta.classList.remove('hide');ta.focus();ta.select();$('cT').textContent='Select and copy below'};
-  try{navigator.clipboard.writeText(txt).then(()=>{$('cT').textContent='Copied · paste it anywhere';setTimeout(()=>{$('cT').textContent='Copy result'},1800)},fail)}catch(e){fail()}
+  // Phones: native share sheet with the image card plus the text (which carries the link).
+  try{if(navigator.share&&matchMedia('(pointer:coarse)').matches){
+    const b=await card(),file=b&&new File([b],'pulse.png',{type:'image/png'});
+    const data=file&&navigator.canShare&&navigator.canShare({files:[file]})?{files:[file],text:txt}:{text:txt};
+    await navigator.share(data);return;
+  }}catch(e){if(e&&e.name==='AbortError')return}
+  // Desktop: copy the text (emoji grid + link).
+  try{navigator.clipboard.writeText(txt).then(()=>ok('Copied · paste it anywhere'),fail)}catch(e){fail()}
 };
 
 menu();requestAnimationFrame(frame);

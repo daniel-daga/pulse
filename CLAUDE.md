@@ -66,6 +66,10 @@ the code.
   every gesture kind (pointerup, touchend, click, keydown), since on phones pointerdown does not unlock
   audio. On iPhone the silent switch mutes Web Audio.
 
+## Sharing
+
+"Share result" (`#bCopy`): on touch devices the native share sheet with a 1080x1350 PNG card (`card()`) plus the text; elsewhere it copies the text. The text (`G.share`) is the emoji grid plus the site link (`URL_`).
+
 ## Next step
 
 Duel link: seed and own run in the URL, friend plays the same rings against your ghost.
