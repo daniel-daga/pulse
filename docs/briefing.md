@@ -103,6 +103,51 @@ Typ. Zwei Stellschrauben in entgegengesetzte Richtung:
 Beides lässt sich als Schwierigkeitskurve kombinieren: Beschriftung oder Farbe in den ersten
 Ringen bzw. im Warm-up, später ohne. Im Daily ändert das nur die Darstellung, nicht die Ringe.
 
+## Spielfluss: wo die Ideen hinpassen (Vorschlag, Stand 2026-12-10)
+
+Fasst die beiden Ideen-Abschnitte oben zusammen. Nichts davon ist gebaut.
+
+**Endless als Eskalationsleiter.** Neues kommt zuerst in Endless (kein geteilter Seed, keine
+Rücksicht auf vergangene Dailies). Die Ideen werden nicht zu eigenen Modi, sondern zu Stufen:
+
+| Ab Ring | Neu dazu |
+| --- | --- |
+| 1–4 | Normal |
+| 5–8 | Reverse, Wobble (heute schon so) |
+| 9+ | Blind (heute schon so) |
+| ~12+ | Salve |
+| ~16+ | Doppelring |
+| ~20+ | Beschriftung fällt weg |
+| ~25+ | Echo oder Zwei Scheiben |
+
+Spätere Stufen werden zum Ziel und Gesprächsanlass („Hast du schon die Salven gesehen?“), ohne
+mehr Text im Menü. Jedes neue Element zeigt beim ersten Auftauchen im Lauf kurz seinen Namen, wie
+ein Mini-Warm-up, danach nicht mehr. Ein Lauf endet bei einer Salve erst, wenn die Salve als
+Ganzes Miss ist, nicht bei einem einzelnen Fehltipp.
+
+**Daily mit Twist des Tages (später).** Erst wenn sich etwas in Endless bewährt hat: ab einem
+Stichtag (`DAY >= N`) bekommt jedes Daily einen Twist, z. B. Montag Salve, Dienstag Doppelring.
+Der Twist steht in der Share-Zeile (`PULSE #23 · Echo  840/1000`), alle reden am selben Tag über
+dasselbe. Eine Passage bleibt ein Quadrat, das Ergebnis bei 10 Emojis.
+
+**Darstellung als Schwierigkeitskurve, kein Schalter.** Kein „Hard Mode“ im Menü. Farbe pro Typ
+immer; Beschriftung nur beim ersten Auftauchen eines Typs pro Lauf, im Warm-up und in frühen
+Endless-Ringen; ganz oben in Endless auch keine Farbe mehr.
+
+**Warm-up** bleibt bei den 4 Grundtypen; neue Elemente stellen sich in Endless selbst vor.
+
+| Idee | Wo | Priorität |
+| --- | --- | --- |
+| Salve | Endless ab ~12, später Daily-Twist | 1 |
+| Beschriftung nur beim ersten Mal | überall | 2 (billig, testet „schwerer“) |
+| Doppelring | Endless ab ~16, später Daily-Twist | 3 |
+| Farbe pro Typ | überall, falls 2 sich als zu schwer zeigt | 4 |
+| Echo, Metronom | Endless spät | später |
+| Zwei Scheiben | Endless ganz spät, nur Ein-Tap-Variante | später |
+| Köder | – | eher streichen |
+
+Reihenfolge: Salve in Endless bauen, am Handy testen, erst dann über den Daily-Twist entscheiden.
+
 ## Parameter des Prototyps
 
 - Startradius 62 % der kurzen Bildschirmseite, Zielkreis 10 bis 20 %
@@ -125,6 +170,7 @@ Ringen bzw. im Warm-up, später ohne. Im Daily ändert das nur die Darstellung, 
 - Bleibt der Name Pulse? Domain verfügbar?
 - Duell-Link, Rhythmus oder Live-Wert als Haupt-Twist?
 - Salve: Note der Passage = schlechteste Einzelnote oder Durchschnitt?
+- Endless-Punkte bei einer Salve: zählt jeder Tipp oder die Salve als ein Ring?
 - Englische Oberfläche beibehalten oder zusätzlich Deutsch?
 - GitHub Pages braucht bei einem privaten Repo einen bezahlten Plan, sonst Netlify oder ein
   eigenes öffentliches Pages-Repo.
