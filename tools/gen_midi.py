@@ -4,7 +4,19 @@ Usage: python tools/gen_midi.py   -> writes music/*.mid
 Each track: square-lead melody, square arpeggio, triangle-ish bass, drums (ch 10).
 Deterministic (seeded), loops cleanly (ends on bar boundary).
 """
-import os, random, struct
+import os, struct
+
+def mulberry32(a):
+    """Same RNG as mulberry() in index.html, so these files match the in-game music."""
+    a &= 0xFFFFFFFF
+    def imul(x, y): return (x * y) & 0xFFFFFFFF
+    def r():
+        nonlocal a
+        a = (a + 0x6D2B79F5) & 0xFFFFFFFF
+        t = imul(a ^ (a >> 15), 1 | a)
+        t = ((t + imul(t ^ (t >> 7), 61 | t)) & 0xFFFFFFFF) ^ t
+        return ((t ^ (t >> 14)) & 0xFFFFFFFF) / 4294967296
+    return r
 
 TPQ = 480  # ticks per quarter
 
@@ -45,7 +57,7 @@ def chord_tones(root, scale, degree):
     return [root + s[(degree + i) % 7] + 12 * ((degree + i) // 7) for i in (0, 2, 4)]
 
 def compose(title, bpm, root, scale, prog, bars, seed, lead_prog=80, density=0.7):
-    rnd = random.Random(seed)
+    rnd = mulberry32(seed)
     lead, arp, bass, drum = [], [], [], []
     program(lead, 0, lead_prog); program(arp, 1, 80); program(bass, 2, 38)
     tempo = [(0, b"\xff\x51\x03" + (60_000_000 // bpm).to_bytes(3, "big"))]
@@ -55,8 +67,8 @@ def compose(title, bpm, root, scale, prog, bars, seed, lead_prog=80, density=0.7
     # a 2-bar motif reused with variation -> sounds composed, not random
     motif = []
     for step in range(32):
-        if rnd.random() < density * (1.0 if step % 2 == 0 else 0.5):
-            motif.append((step, rnd.choice([0, 1, 2, 2, 3, 4, 4, 5, 6, 7])))
+        if rnd() < density * (1.0 if step % 2 == 0 else 0.5):
+            motif.append((step, [0, 1, 2, 2, 3, 4, 4, 5, 6, 7][int(rnd() * 10)]))
     for b in range(bars):
         deg = prog[b % len(prog)]
         t0 = b * bar
