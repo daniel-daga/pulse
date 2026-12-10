@@ -163,7 +163,8 @@ Reihenfolge: Salve in Endless bauen, am Handy testen, erst dann über den Daily-
   HUD bleibt „Daily #N“ (sonst dreizeilig am Handy), Share-Zeile bleibt `PULSE #N`.
 - **Ziel als dünner Ring** statt gefüllter Scheibe. Gebaut: dunkler dünner Ring (`disc()`), Innenfläche
   nur angedeutet, kein Schatten; beim Treffer kurz größer und dicker.
-- **Mehr Formen:** Dreieck, Viereck, Fünfeck, Sechseck, Kreis, in verschiedenen Farben, mit
+- **Mehr Formen:** gebaut (Kreis, 3–6 Ecken, 4 helle Farbtöne, Drehung ab Daily-Ring 6 / Endless
+  9, Farbwechsel ab Daily-Ring 4 / Endless 7; Bewertung weiter über den Radius). Ursprüngliche Idee: Dreieck, Viereck, Fünfeck, Sechseck, Kreis, in verschiedenen Farben, mit
   verschiedenen Animationen (nur Zoom wie bisher, mit Drehung, Farbwechsel …). Zu beachten:
   Ziel und Ring brauchen dieselbe Form; bei Drehung beide gleich drehen oder Bewertung weiter
   über den Radius. Im Daily nur ab Stichtag (`DAY >= N`) oder mit eigenem RNG, damit `spec()`

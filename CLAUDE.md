@@ -38,6 +38,10 @@ the code.
   in `at` (s), radius via `sr()`, `k` = next ring to tap, `sub` = its grades. Counts as one ring in
   `res`/score: Miss if more than half its taps missed, else the rounded mean. Never in the Daily
   pool without a `DAY >= N` gate.
+- Shapes (`shape()`, `R.sh`): circle or 3–6 sides, tint from `TINT`, optional spin that lines up
+  exactly at the target (`ang()`), optional tint shift (`tint()`). Look only: grading stays on the
+  radius (circumradius). Daily shapes use their own RNG per ring index (`mulberry(SEED*64+n+7)`),
+  never the ring RNG. Warm-up and first rings (Daily 2, Endless 4) are plain circles.
 - Grade windows (`GR`): radius error < 0.008 / 0.02 / 0.04 of the short screen side.
 - Endless score: points per grade as in the Daily (`GR`), plus `G.rings` (rings hit). The run ends
   at the first Miss.

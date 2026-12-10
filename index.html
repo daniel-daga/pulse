@@ -362,6 +362,24 @@ function spec(n,rnd,kind){
   const rt=.1+rnd()*.1;
   return{type,rt,r0:.62,v:type==='out'?v*.55:v};
 }
+// Shape of a ring (look only, never the grading): circle or 3-6 sides, a light tint, optionally a
+// spin that lines up exactly at the target and a tint that shifts on the way in. Daily shapes come
+// from their own RNG per ring index (same for everyone, never touches the ring RNG, so spec() and
+// every past Daily stay the same); Endless shapes are random. Warm-up and early rings: plain circle.
+const TINT=[INK,'#a6ecff','#ffbde4','#d4c2ff'];
+function shape(n,kind){
+  if(kind==='tut')return null;
+  const d=kind==='daily',rnd=d?mulberry(SEED*64+n+7):Math.random,early=n<(d?2:4);
+  const sides=early?0:[0,3,4,5,6][Math.floor(rnd()*5)],ia=early?0:Math.floor(rnd()*4);
+  const spin=sides&&n>=(d?5:8)&&rnd()<.45?(rnd()<.5?-1:1)*(4+rnd()*4):0;
+  const ib=!early&&n>=(d?3:6)&&rnd()<.35?(ia+1+Math.floor(rnd()*3))%4:ia;
+  return{n:sides,rot:-Math.PI/2+(sides%2?0:Math.PI/(sides||1)),spin,a:TINT[ia],b:TINT[ib]};
+}
+function ang(R,r){return R.sh?R.sh.rot+R.sh.spin*(r-R.rt):0}   // spin: aligned exactly at rt
+function tint(R,r){   // tint shift: from a at the start to b at the target
+  const sh=R.sh;if(!sh)return INK;if(sh.a===sh.b)return sh.a;
+  const st=R.type==='out'?0:R.r0;return mix(sh.a,sh.b,Math.max(0,Math.min(1,1-Math.abs(r-R.rt)/Math.abs(st-R.rt))));
+}
 // radius of ring i of a Salvo; the later rings start further out, beyond r0
 function sr(R,i,t){return R.r0-R.v*(t-R.at[i])}
 function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.type==='wob')return R.r0-R.v*(t-.7*Math.sin(5*t)/5);return R.r0-R.v*t}
@@ -407,7 +425,7 @@ function tutorial(after){
   start('tut');
 }
 function next(first){
-  const R=G.kind==='tut'?{...TUT[G.step]}:spec(G.res.length,G.rng,G.kind);G.ring=R;G.phase='play';
+  const R=G.kind==='tut'?{...TUT[G.step]}:spec(G.res.length,G.rng,G.kind);R.sh=shape(G.res.length,G.kind);G.ring=R;G.phase='play';
   const v=vt(performance.now());
   G.t0=v+(first===true?650:380);if(first!==true)setPal(pi+1);
   if(G.kind==='tut')hint((G.retry?'Try again · ':'')+R.cap);
@@ -422,7 +440,7 @@ function judge(r){
   const R=G.ring,e=Math.abs(r-R.rt),now=performance.now(),v=vt(now);
   let g=GR.findIndex(q=>e<q[0]);
   G.hitR=r;G.hitT=v;G.grade=g;G.combo=g===0?G.combo+1:0;
-  rip.push({t:now,r:R.rt});if(g===0)burst(R.rt,now);if(g===3)G.shakeT=now;
+  rip.push({t:now,r:R.rt,sh:R.sh});if(g===0)burst(R.rt,now);if(g===3)G.shakeT=now;
   buzz(g);
   if(R.type==='salvo'){
     sfx(g,R.k);R.sub.push(g);R.k++;G.labelT=-1e9;
@@ -533,15 +551,22 @@ function menu(){
 /* ---------- drawing ---------- */
 // The target is a thin dark ring, not a filled button: its edge is the goal. A faint fill keeps
 // the size readable, no drop shadow (that made it read as a button); on a hit it pops a little larger and thicker.
-function disc(X,Y,r,pop){
-  pop=pop||0;r*=1+.07*pop;const lw=Math.max(2.5,r*.06)*(1+pop);
-  x.save();x.globalAlpha=.1;x.fillStyle=pal[1];x.beginPath();x.arc(X,Y,r,0,7);x.fill();x.restore();
-  x.lineWidth=lw;
-  x.strokeStyle=pal[1];x.beginPath();x.arc(X,Y,r,0,7);x.stroke();
+// path of a ring: circle, or a polygon with circumradius r, first corner at angle an
+function path(X,Y,r,sh,an){
+  x.beginPath();if(!sh||!sh.n){x.arc(X,Y,r,0,7);return}
+  for(let i=0;i<sh.n;i++){const q=an+i*Math.PI*2/sh.n;x.lineTo(X+Math.cos(q)*r,Y+Math.sin(q)*r)}x.closePath();
 }
-function ring(X,Y,r,a,col,lw){
-  if(a<=0||r<=0)return;x.save();x.globalAlpha=Math.min(1,a);x.strokeStyle=col;x.lineWidth=lw||Math.max(3,S*.016);
-  x.shadowColor=col;x.shadowBlur=14;x.beginPath();x.arc(X,Y,r,0,7);x.stroke();x.restore();
+// The target is a thin dark ring, not a filled button: its edge is the goal. A faint fill keeps
+// the size readable, no drop shadow (that made it read as a button); on a hit it pops a little
+// larger and thicker. sh = shape (null: circle), drawn at its resting angle.
+function disc(X,Y,r,pop,sh){
+  pop=pop||0;r*=1+.07*pop;const lw=Math.max(2.5,r*.06)*(1+pop),an=sh?sh.rot:0;
+  x.save();x.lineJoin='round';x.globalAlpha=.1;x.fillStyle=pal[1];path(X,Y,r,sh,an);x.fill();x.globalAlpha=1;
+  x.lineWidth=lw;x.strokeStyle=pal[1];x.stroke();x.restore();
+}
+function ring(X,Y,r,a,col,lw,sh,an){
+  if(a<=0||r<=0)return;x.save();x.globalAlpha=Math.min(1,a);x.strokeStyle=col;x.lineWidth=lw||Math.max(3,S*.016);x.lineJoin='round';
+  x.shadowColor=col;x.shadowBlur=14;path(X,Y,r,sh,an||0);x.stroke();x.restore();
 }
 function text(s,X,Y,size,a,scale){
   x.save();x.globalAlpha=Math.max(0,Math.min(1,a));x.translate(X,Y);x.scale(scale||1,scale||1);
@@ -556,7 +581,7 @@ function frame(now){
 
   for(let i=rip.length-1;i>=0;i--){const p=rip[i],k=(now-p.t)/750;if(k>=1){rip.splice(i,1);continue}
     x.strokeStyle=`rgba(255,248,238,${.4*(1-k)})`;x.lineWidth=1+(p.px?2:5)*(1-k);x.beginPath();
-    if(p.px)x.arc(p.X,p.Y,p.px+k*p.sp,0,7);else x.arc(X,Y,p.r*S+k*S*.45,0,7);x.stroke()}
+    if(p.px)x.arc(p.X,p.Y,p.px+k*p.sp,0,7);else path(X,Y,p.r*S+k*S*.45,p.sh,p.sh?p.sh.rot:0);x.stroke()}
 
   // run the scheduled step (next ring / finish) before drawing, so this frame sees the new ring
   if(G.mode==='play'&&G.pend&&!G.paused&&vt(now)>=G.pend.at){const f=G.pend.fn;G.pend=null;f()}
@@ -577,23 +602,23 @@ function frame(now){
     ring(LX,LY,hit?rt:r0-(r0-rt)*(calm?q:q**1.6),hit?1-(ph-tr)/.7:calm?q/.2:.08+.92*q*q,INK,Math.max(3,u*.06));
   }
   else if(G.mode==='over'&&G.ring){   // last disc and graded ring stay behind the blurred end screen
-    disc(X,Y,G.ring.rt*S);ring(X,Y,G.hitR*S,.9,GR[G.grade][3]);
+    const R=G.ring;disc(X,Y,R.rt*S,0,R.sh);ring(X,Y,G.hitR*S,.9,GR[G.grade][3],0,R.sh,ang(R,G.hitR));
   }
   else if(G.mode==='play'&&G.ring){
     const v=vt(now),R=G.ring,t=(v-G.t0)/1000;
     const sub=R.type==='salvo'&&R.k>0&&v-G.hitT<560;   // flash of a hit inside a running Salvo
-    disc(X,Y,R.rt*S,G.phase==='hit'||sub?Math.max(0,1-(v-G.hitT)/220):0);
+    disc(X,Y,R.rt*S,G.phase==='hit'||sub?Math.max(0,1-(v-G.hitT)/220):0,R.sh);
     if(G.phase==='play'&&t>=0&&R.type==='salvo'){
       const r=sr(R,R.k,t);if(r<R.rt-.04)judge(r);
-      if(G.phase==='play'){const a=Math.min(1,t/.15);for(let i=R.k;i<R.n;i++)ring(X,Y,sr(R,i,t)*S,a,INK)}
+      if(G.phase==='play'){const a=Math.min(1,t/.15);for(let i=R.k;i<R.n;i++){const q=sr(R,i,t);ring(X,Y,q*S,a,tint(R,q),0,R.sh,ang(R,q))}}
     }
     else if(G.phase==='play'&&t>=0){
       const r=rad(R,t);
       if(R.type==='out'?r>R.rt+.04:r<R.rt-.04)judge(r);
-      else{let a=Math.min(1,t/.15);if(R.type==='ghost')a*=Math.max(0,Math.min(1,(r-R.rt-.07)/.1));ring(X,Y,r*S,a,INK)}
+      else{let a=Math.min(1,t/.15);if(R.type==='ghost')a*=Math.max(0,Math.min(1,(r-R.rt-.07)/.1));ring(X,Y,r*S,a,tint(R,r),0,R.sh,ang(R,r))}
     }
     if(G.phase==='hit'||sub){
-      const k=(v-G.hitT)/560;ring(X,Y,G.hitR*S,1-k*.6,GR[G.grade][3]);
+      const k=(v-G.hitT)/560;ring(X,Y,G.hitR*S,1-k*.6,GR[G.grade][3],0,R.sh,ang(R,G.hitR));
       const word=G.grade===0&&G.combo>1?`Perfect ×${G.combo}`:GR[G.grade][1];
       const pk=Math.min(1,(v-G.hitT)/180);
       text(word,X,Y-R.rt*S-S*.14,Math.min(S*.085,W/(word.length*.78)),1.4-k,1+.35*(1-pk)**3);
