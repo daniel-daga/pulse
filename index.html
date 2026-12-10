@@ -52,9 +52,19 @@ button small{font-size:14px;opacity:.8;margin-top:3px}
 .b3{background:none;min-height:44px;text-decoration:underline;text-underline-offset:4px;font-weight:600}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .tiny{font-size:13px;opacity:.75;margin-top:14px}
+/* Menu: the demo pulse is a small logo above the title, not a play field, and the mode buttons
+   are the biggest targets on screen — players kept tapping the big demo circle instead. */
+#menu{justify-content:center;gap:clamp(36px,8vh,72px)}
+.logo{width:clamp(88px,26vw,120px);aspect-ratio:1;margin:0 auto 14px}
+#menu .btns{gap:16px}
+#menu .b1,#menu .b2{min-height:80px}
+#menu button span{font-size:22px}
+@keyframes nudge{0%,100%{transform:none}35%{transform:scale(1.06)}65%{transform:scale(.98)}}
+#menu.nudge .b1,#menu.nudge .b2{animation:nudge .42s ease-out}
+#menu.nudge .b2{animation-delay:.08s}
 </style>
 <section class="ov" id="menu">
-  <div><h1>Pulse</h1><p class="sub">Tap when the ring meets the circle.</p></div>
+  <div><div class="logo" id="logo"></div><h1>Pulse</h1><p class="sub">A one-tap timing game.</p></div>
   <div class="btns">
     <button class="b1" id="bDaily"><span id="dT">Daily</span><small id="dS">10 rings · same for everyone</small></button>
     <button class="b2" id="bEndless"><span>Endless</span><small id="bestTxt">Best 0</small></button>
@@ -190,15 +200,15 @@ function menu(){
 }
 
 /* ---------- drawing ---------- */
-function disc(X,Y,r,pop){
+function disc(X,Y,r,pop,off){
   r*=1+.07*(pop||0);
-  x.fillStyle='rgba(0,0,0,.2)';x.beginPath();x.arc(X,Y+S*.022,r,0,7);x.fill();
+  x.fillStyle='rgba(0,0,0,.2)';x.beginPath();x.arc(X,Y+(off==null?S*.022:off),r,0,7);x.fill();
   x.fillStyle=pal[1];x.beginPath();x.arc(X,Y,r,0,7);x.fill();
   const g=x.createRadialGradient(X-r*.35,Y-r*.4,r*.05,X,Y,r);g.addColorStop(0,'rgba(255,255,255,.22)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fill();
   x.strokeStyle='rgba(255,255,255,.3)';x.lineWidth=2;x.beginPath();x.arc(X,Y,Math.max(1,r-2),Math.PI*1.05,Math.PI*1.6);x.stroke();
 }
-function ring(X,Y,r,a,col){
-  if(a<=0||r<=0)return;x.save();x.globalAlpha=Math.min(1,a);x.strokeStyle=col;x.lineWidth=Math.max(3,S*.016);
+function ring(X,Y,r,a,col,lw){
+  if(a<=0||r<=0)return;x.save();x.globalAlpha=Math.min(1,a);x.strokeStyle=col;x.lineWidth=lw||Math.max(3,S*.016);
   x.shadowColor=col;x.shadowBlur=14;x.beginPath();x.arc(X,Y,r,0,7);x.stroke();x.restore();
 }
 function text(s,X,Y,size,a,scale){
@@ -209,17 +219,20 @@ function text(s,X,Y,size,a,scale){
 
 function frame(now){
   x.setTransform(DPR,0,0,DPR,0,0);x.clearRect(0,0,W,H);
-  let X=W/2,Y=G.mode==='menu'?H*.47:H*.5;
+  let X=W/2,Y=H*.5;
   const sk=(now-G.shakeT)/320;if(sk<1){const m=12*(1-sk);X+=(Math.random()-.5)*m;Y+=(Math.random()-.5)*m}
 
   for(let i=rip.length-1;i>=0;i--){const p=rip[i],k=(now-p.t)/750;if(k>=1){rip.splice(i,1);continue}
-    x.strokeStyle=`rgba(255,248,238,${.4*(1-k)})`;x.lineWidth=1+5*(1-k);x.beginPath();x.arc(X,Y,p.r*S+k*S*.45,0,7);x.stroke()}
+    x.strokeStyle=`rgba(255,248,238,${.4*(1-k)})`;x.lineWidth=1+(p.px?2:5)*(1-k);x.beginPath();
+    if(p.px)x.arc(p.X,p.Y,p.px+k*p.sp,0,7);else x.arc(X,Y,p.r*S+k*S*.45,0,7);x.stroke()}
 
   if(G.mode==='menu'){
-    const cyc=1.8,ph=(now/1000)%cyc,ci=Math.floor(now/1000/cyc),rt=.15,tr=1.15,hit=ph>=tr;
-    if(hit&&G.ac!==ci){G.ac=ci;rip.push({t:now,r:rt})}
-    disc(X,Y,rt*S,hit?Math.max(0,1-(ph-tr)/.25):0);
-    ring(X,Y,(hit?rt:.62-(.62-rt)*(ph/tr))*S,hit?1-(ph-tr)/.4:ph/.2,INK);
+    // small demo pulse inside the #logo box above the title
+    const L=$('logo').getBoundingClientRect(),u=L.width/2,LX=L.left+u,LY=L.top+u;
+    const cyc=1.8,ph=(now/1000)%cyc,ci=Math.floor(now/1000/cyc),rt=u*.42,r0=u*.95,tr=1.15,hit=ph>=tr;
+    if(hit&&G.ac!==ci){G.ac=ci;rip.push({t:now,px:rt,X:LX,Y:LY,sp:u*.6})}
+    disc(LX,LY,rt,hit?Math.max(0,1-(ph-tr)/.25):0,u*.06);
+    ring(LX,LY,hit?rt:r0-(r0-rt)*(ph/tr),hit?1-(ph-tr)/.4:ph/.2,INK,Math.max(3,u*.06));
   }
   else if(G.mode==='play'&&G.ring){
     const R=G.ring,t=(now-G.t0)/1000;
@@ -246,7 +259,9 @@ function frame(now){
 }
 
 /* ---------- input ---------- */
-addEventListener('pointerdown',e=>{audio();if(G.mode==='play'){e.preventDefault();tap()}},{passive:false});
+addEventListener('pointerdown',e=>{audio();if(G.mode==='play'){e.preventDefault();tap()}
+  // a tap beside the buttons in the menu makes the buttons bounce: "pick one of these"
+  else if(G.mode==='menu'&&!e.target.closest('button')){const m=$('menu');m.classList.remove('nudge');void m.offsetWidth;m.classList.add('nudge')}},{passive:false});
 addEventListener('keydown',e=>{if(G.mode==='play'&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();audio();tap()}});
 $('bDaily').onclick=()=>{const d=store.get('pulse_d'+DAY,null);if(d){G.newBest=false;result('daily',d.s,d.r)}else start('daily')};
 $('bEndless').onclick=()=>start('endless');
