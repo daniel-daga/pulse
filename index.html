@@ -64,6 +64,14 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #menu .b1,#menu .b2{min-height:80px}
 #menu button span{font-size:22px}
 @keyframes nudge{0%,100%{transform:none}35%{transform:scale(1.06)}65%{transform:scale(.98)}}
+/* on every beat the menu wave sweeps the screen; each button rings when the wave reaches it
+   (JS sets --bd to that moment). Defined before nudge so a nudge wins over the thump. */
+#menu .b1,#menu .b2{position:relative}
+#menu .b1::after,#menu .b2::after{content:'';position:absolute;inset:0;border-radius:20px;border:3px solid var(--ink);opacity:0;pointer-events:none}
+#menu.beat .b1::after,#menu.beat .b2::after{animation:bring .9s cubic-bezier(.2,.7,.3,1) var(--bd,0s) forwards}
+#menu.beat .b1,#menu.beat .b2{animation:thump .32s ease-out var(--bd,0s)}
+@keyframes bring{0%{inset:0;opacity:.9;border-radius:20px}100%{inset:-20px;opacity:0;border-radius:38px}}
+@keyframes thump{40%{transform:scale(1.035)}}
 #menu.nudge .b1,#menu.nudge .b2{animation:nudge .42s ease-out}
 #menu.nudge .b2{animation-delay:.08s}
 </style>
@@ -135,7 +143,9 @@ function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1
 
 let W=0,H=0,S=0,DPR=1,pi=0,pal=PAL[0],ac=null;
 const G={mode:'menu',kind:'',paused:false,off:0,vfrz:0,resumeAt:0,pauseReal:0,pend:null,step:0,after:null,res:[],score:0,combo:0,ring:null,phase:'',t0:0,hitR:0,hitT:0,grade:0,rng:Math.random,label:'',labelT:0,shakeT:-1e9,ac:-1,share:''};
-const rip=[],parts=[];
+const rip=[],parts=[],waves=[];
+const CALM=matchMedia('(prefers-reduced-motion: reduce)');
+const WD=1700;   // ms a menu wave takes to cross the whole screen
 
 function size(){DPR=Math.min(devicePixelRatio||1,2.5);W=innerWidth;H=innerHeight;S=Math.min(W,H,640);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px'}
 addEventListener('resize',size);size();
@@ -270,11 +280,23 @@ function tick(){
 setInterval(tick,1000);
 
 function menu(){
-  G.mode='menu';G.ring=null;G.paused=false;G.pend=null;rip.length=0;parts.length=0;show('menu');$('hud').classList.add('hide');hint('');setPal(DAY);
+  G.mode='menu';G.ring=null;G.paused=false;G.pend=null;rip.length=0;parts.length=0;waves.length=0;show('menu');$('hud').classList.add('hide');hint('');setPal(DAY);
   const d=store.get('pulse_d'+DAY,null),done=d&&d.r.length>=10;
   $('dT').textContent='Daily #'+DAY+(done?' · '+d.s:'');
   $('dS').textContent=done?'Done today · see your result':d?'Continue · '+d.r.length+' / 10':'10 rings · same for everyone';
   $('bestTxt').textContent='Best '+store.get('pulse_best',0);
+}
+
+// ring the menu buttons when the wave (eased like in frame()) reaches each one
+function beat(LX,LY,rt,far){
+  const m=$('menu');
+  for(const id of ['bDaily','bEndless']){
+    const b=$(id),R=b.getBoundingClientRect();
+    const d=Math.hypot(Math.min(Math.max(LX,R.left),R.right)-LX,Math.min(Math.max(LY,R.top),R.bottom)-LY);
+    const e=Math.min(1,Math.max(0,(d-rt)/(far-rt))),k=1-Math.cbrt(1-e);
+    b.style.setProperty('--bd',(k*WD/1000).toFixed(3)+'s');
+  }
+  m.classList.remove('beat');void m.offsetWidth;m.classList.add('beat');
 }
 
 /* ---------- drawing ---------- */
@@ -307,12 +329,20 @@ function frame(now){
   // run the scheduled step (next ring / finish) before drawing, so this frame sees the new ring
   if(G.mode==='play'&&G.pend&&!G.paused&&vt(now)>=G.pend.at){const f=G.pend.fn;G.pend=null;f()}
   if(G.mode==='menu'){
-    // small demo pulse inside the #logo box above the title
+    // The whole screen breathes around the small logo disc above the title: a ring closes in from
+    // beyond the screen edge onto the disc, and on the beat a wave rolls back out across the screen.
+    // The disc stays small and off-centre so the menu never reads as the play field.
     const L=$('logo').getBoundingClientRect(),u=L.width/2,LX=L.left+u,LY=L.top+u;
-    const cyc=1.8,ph=(now/1000)%cyc,ci=Math.floor(now/1000/cyc),rt=u*.42,r0=u*.95,tr=1.15,hit=ph>=tr;
-    if(hit&&G.ac!==ci){G.ac=ci;rip.push({t:now,px:rt,X:LX,Y:LY,sp:u*.6})}
+    const cyc=1.8,ph=(now/1000)%cyc,ci=Math.floor(now/1000/cyc),rt=u*.42,tr=1.15,hit=ph>=tr,calm=CALM.matches;
+    const far=Math.hypot(Math.max(LX,W-LX),Math.max(LY,H-LY))+20,r0=calm?u*.95:far;
+    if(hit&&G.ac!==ci){G.ac=ci;rip.push({t:now,px:rt,X:LX,Y:LY,sp:u*.6});if(!calm){waves.push({t:now,d:0},{t:now+140,d:1});beat(LX,LY,rt,far)}}
+    for(let i=waves.length-1;i>=0;i--){const w=waves[i],k=(now-w.t)/WD;if(k>=1){waves.splice(i,1);continue}if(k<0)continue;
+      const e=1-(1-k)**3,r=rt+e*(far-rt);
+      x.strokeStyle=`rgba(255,248,238,${(w.d?.2:.45)*(1-k)**1.4})`;x.lineWidth=(w.d?1.5:2.5)+u*.09*(1-k);
+      x.beginPath();x.arc(LX,LY,r,0,7);x.stroke()}
     disc(LX,LY,rt,hit?Math.max(0,1-(ph-tr)/.25):0,u*.06);
-    ring(LX,LY,hit?rt:r0-(r0-rt)*(ph/tr),hit?1-(ph-tr)/.4:ph/.2,INK,Math.max(3,u*.06));
+    const q=ph/tr;   // incoming ring: eases in, speeds up toward the beat, fades in as it closes
+    ring(LX,LY,hit?rt:r0-(r0-rt)*(calm?q:q*q),hit?1-(ph-tr)/.4:calm?q/.2:.12+.88*q*q,INK,Math.max(3,u*.06));
   }
   else if(G.mode==='play'&&G.ring){
     const v=vt(now),R=G.ring,t=(v-G.t0)/1000;
