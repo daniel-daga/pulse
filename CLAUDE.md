@@ -68,7 +68,7 @@ the code.
 
 ## Sharing
 
-"Share result" (`#bCopy`): on touch devices the native share sheet with a 1080x1350 PNG card (`card()`) plus the text; elsewhere it copies the text. The text (`G.share`) is the emoji grid plus the site link (`URL_`).
+"Share result" (`#bCopy`): on touch devices the native share sheet with a 1080x1350 PNG card (`card()`) plus the text; elsewhere it copies the text. The text (`G.share`) is the emoji grid; the site link (`URL_`) is on the card, and is added to the text only when no image goes along (desktop copy, or no file sharing).
 
 ## Next step
 

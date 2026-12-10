@@ -486,7 +486,7 @@ function result(kind,score,res){
   const em=res.map(g=>GR[g][4]),perf=res.filter(g=>g===0).length;
   const best=store.get('pulse_best',0),shown=kind==='daily'?res:res.slice(-10);
   G.share=kind==='daily'?`PULSE #${DAY}  ${score}/1000\n${em.slice(0,5).join('')}\n${em.slice(5).join('')}`:`PULSE ∞  ${score} rings · ${perf} perfect\n${em.slice(-10).join('')}`;
-  G.share+='\n'+URL_;G.card={kind,score,res:shown,perf,sub:kind==='daily'?'out of 1000':'rings'};
+  G.card={kind,score,res:shown,perf,sub:kind==='daily'?'out of 1000':'rings'};
   $('eLab').textContent=kind==='daily'?'Daily #'+DAY:'Endless';
   $('eScore').textContent=score;
   $('eSub').textContent=kind==='daily'?'out of 1000':(G.newBest&&score>0?'rings · new best':'rings · best '+best);
@@ -641,15 +641,15 @@ function card(){
 }
 $('bCopy').onclick=async()=>{
   const txt=G.share,ok=m=>{$('cT').textContent=m;setTimeout(()=>{$('cT').textContent='Share result'},1800)};
-  const fail=()=>{const ta=$('eTxt');ta.value=txt;ta.classList.remove('hide');ta.focus();ta.select();$('cT').textContent='Select and copy below'};
+  const fail=()=>{const ta=$('eTxt');ta.value=txt+'\n'+URL_;ta.classList.remove('hide');ta.focus();ta.select();$('cT').textContent='Select and copy below'};
   // Phones: native share sheet with the image card plus the text (which carries the link).
   try{if(navigator.share&&matchMedia('(pointer:coarse)').matches){
     const b=await card(),file=b&&new File([b],'pulse.png',{type:'image/png'});
-    const data=file&&navigator.canShare&&navigator.canShare({files:[file]})?{files:[file],text:txt}:{text:txt};
+    const data=file&&navigator.canShare&&navigator.canShare({files:[file]})?{files:[file],text:txt}:{text:txt+'\n'+URL_};
     await navigator.share(data);return;
   }}catch(e){if(e&&e.name==='AbortError')return}
   // Desktop: copy the text (emoji grid + link).
-  try{navigator.clipboard.writeText(txt).then(()=>ok('Copied · paste it anywhere'),fail)}catch(e){fail()}
+  try{navigator.clipboard.writeText(txt+'\n'+URL_).then(()=>ok('Copied · paste it anywhere'),fail)}catch(e){fail()}
 };
 
 menu();requestAnimationFrame(frame);
