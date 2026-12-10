@@ -93,7 +93,11 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 <style>
 #pause{justify-content:center;gap:32px;background:color-mix(in srgb,var(--deep) 84%,transparent)}
 @supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){
-  #pause{background:color-mix(in srgb,var(--deep) 58%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}}
+  #pause{background:color-mix(in srgb,var(--deep) 58%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}
+  #end{background:color-mix(in srgb,var(--deep) 45%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}}
+/* pause opens as a circle growing out of the pause button (JS sets --ox/--oy/--or) */
+#pause.iris{animation:iris .38s cubic-bezier(.3,.7,.3,1)}
+@keyframes iris{from{clip-path:circle(0px at var(--ox) var(--oy))}to{clip-path:circle(var(--or) at var(--ox) var(--oy))}}
 .pt{font:800 clamp(40px,13vw,60px)/1.05 Unbounded,system-ui,sans-serif;letter-spacing:-.02em;margin-top:4px}
 </style>
 <section class="ov hide" id="pause">
@@ -235,6 +239,9 @@ function pause(){
   $('pSub').textContent=k==='daily'?'Progress is saved. Come back any time today.':k==='tut'?'':G.score+(G.score===1?' ring':' rings')+' so far';
   $('bRestart').classList.toggle('hide',k==='daily');
   $('rT').textContent=k==='tut'?'Skip tutorial':'Restart';
+  const B=$('bPause').getBoundingClientRect(),ox=B.left+B.width/2,oy=B.top+B.height/2,P=$('pause');
+  P.style.cssText=`--ox:${ox}px;--oy:${oy}px;--or:${Math.ceil(Math.hypot(Math.max(ox,W-ox),Math.max(oy,H-oy)))}px`;
+  P.classList.remove('iris');void P.offsetWidth;P.classList.add('iris');
   show('pause');
 }
 function resume(){
@@ -331,6 +338,9 @@ function frame(now){
     const q=ph/tr;   // incoming ring: closes in gently, a little faster near the beat, fades in as it closes
     ring(LX,LY,hit?rt:r0-(r0-rt)*(calm?q:q**1.6),hit?1-(ph-tr)/.7:calm?q/.2:.08+.92*q*q,INK,Math.max(3,u*.06));
   }
+  else if(G.mode==='over'&&G.ring){   // last disc and graded ring stay behind the blurred end screen
+    disc(X,Y,G.ring.rt*S);ring(X,Y,G.hitR*S,.9,GR[G.grade][3]);
+  }
   else if(G.mode==='play'&&G.ring){
     const v=vt(now),R=G.ring,t=(v-G.t0)/1000;
     disc(X,Y,R.rt*S,G.phase==='hit'?Math.max(0,1-(now-G.hitT)/220):0);
@@ -377,7 +387,7 @@ function ripple(b,cx,cy){
 document.querySelectorAll('.b1,.b2').forEach(b=>b.addEventListener('pointerdown',e=>ripple(b,e.clientX,e.clientY)));
 let busy=false;
 function act(id,fn){$(id).onclick=e=>{if(busy)return;if(!e.detail)ripple($(id));busy=true;setTimeout(()=>{busy=false;fn()},CALM.matches?0:220)}}
-act('bDaily',()=>{const d=store.get('pulse_d'+DAY,null);if(d&&d.r.length>=10){G.newBest=false;result('daily',d.s,d.r)}else if(!tutDone()&&!d)tutorial('daily');else start('daily')});
+act('bDaily',()=>{const d=store.get('pulse_d'+DAY,null);if(d&&d.r.length>=10){G.newBest=false;G.ring=null;result('daily',d.s,d.r)}else if(!tutDone()&&!d)tutorial('daily');else start('daily')});
 act('bEndless',()=>tutDone()?start('endless'):tutorial('endless'));
 $('bHow').onclick=()=>tutorial(null);
 $('bPause').onclick=pause;
