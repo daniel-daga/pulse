@@ -42,6 +42,7 @@ the code.
   (that would allow rerolling the shared score), only Resume and Menu (progress kept).
 - Tutorial (`TUT`): four slow rings (normal, Reverse, Wobble, Blind); a miss repeats the step. Runs
   before the first Daily/Endless, or from "How to play" in the menu; skippable in the pause menu.
+  Shown to players as "Warm-up" with a banner (`#ban`) saying it is not scored and what follows.
 - Screen changes all go through `go(fn, origin)`: a View Transition whose new view grows as a circle
   from the tap point (pause: the pause button; end screen and tutorial end: the disc). Never call
   `show()` for a visible screen change outside `go()`. Without View Transitions it just switches.

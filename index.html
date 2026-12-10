@@ -41,6 +41,14 @@ canvas{position:fixed;inset:0;display:block}
 </style>
 <header class="hud hide" id="hud"><div class="hl"><button id="bPause" aria-label="Pause"><i></i><i></i></button><span id="hl">Daily</span></div><div id="score">0</div><div id="hr">1 / 10</div></header>
 <p class="hint hide" id="hint">Tap anywhere when the ring meets the circle</p>
+<style>
+/* warm-up banner: makes clear the tutorial is practice, not the Daily the player just picked */
+.banner{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 76px);transform:translateX(-50%);width:min(340px,calc(100% - 40px));display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 18px 13px;border-radius:18px;background:var(--deep);color:var(--ink);text-align:center;pointer-events:none;box-shadow:0 5px 0 rgba(0,0,0,.25);animation:drop .45s cubic-bezier(.3,1.4,.5,1)}
+.banner b{font:800 19px/1.2 Unbounded,system-ui,sans-serif}
+.banner small{font-size:14px;opacity:.85}
+@keyframes drop{from{transform:translate(-50%,-24px);opacity:0}}
+</style>
+<div class="banner hide" id="ban" role="status"><b id="banT">Warm-up first</b><small id="banS"></small></div>
 
 <style>
 .ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:calc(env(safe-area-inset-top) + 56px) 20px calc(env(safe-area-inset-bottom) + 28px)}
@@ -174,7 +182,7 @@ function vt(n){return G.paused?G.vfrz:Math.max(n-G.off,G.vfrz)}
 
 function hud(){
   const k=G.kind;
-  $('hl').textContent=k==='daily'?'Daily #'+DAY:k==='tut'?'How to play':'Endless';
+  $('hl').textContent=k==='daily'?'Daily #'+DAY:k==='tut'?'Warm-up':'Endless';
   $('score').textContent=k==='tut'?'':G.score;
   $('hr').textContent=k==='daily'?Math.min(G.res.length+1,10)+' / 10':k==='tut'?Math.min(G.step+1,TUT.length)+' / '+TUT.length:'Best '+store.get('pulse_best',0);
 }
@@ -189,11 +197,16 @@ function start(kind){
     const d=store.get('pulse_d'+DAY,null);
     if(d&&d.r.length<10){G.res=d.r.slice();G.score=d.s;for(let i=0;i<G.res.length;i++)spec(i,G.rng,'daily')}
   }
-  show(null);$('hud').classList.remove('hide');
+  show(null);$('hud').classList.remove('hide');$('ban').classList.toggle('hide',kind!=='tut');
   hint(kind==='tut'?TUT[0].cap:G.res.length?'':'Tap anywhere when the ring meets the circle');
   setPal((kind==='daily'?DAY:0)+G.res.length);next(true);
 }
-function tutorial(after){G.after=after;start('tut')}
+function tutorial(after){
+  G.after=after;
+  $('banT').textContent=after?'Warm-up first':'Warm-up';
+  $('banS').textContent=TUT.length+' practice rings · not scored'+(after==='daily'?' · then Daily #'+DAY:after==='endless'?' · then Endless':'');
+  start('tut');
+}
 function next(first){
   const R=G.kind==='tut'?{...TUT[G.step]}:spec(G.res.length,G.rng,G.kind);G.ring=R;G.phase='play';
   const v=vt(performance.now());
@@ -215,7 +228,7 @@ function judge(r){
   sfx(g);buzz(g);
   if(G.kind==='tut'){
     G.retry=g===3;if(g<3)G.step++;hud();
-    if(G.step>=TUT.length){store.set('pulse_tut',1);hint("You're ready");G.pend={at:v+1200,fn:endTutorial}}
+    if(G.step>=TUT.length){store.set('pulse_tut',1);hint('');$('banT').textContent="You're ready";$('banS').textContent=G.after==='daily'?'Here comes Daily #'+DAY:G.after==='endless'?'Here comes Endless':'Pick a mode in the menu';G.pend={at:v+1200,fn:endTutorial}}
     else G.pend={at:v+(g===3?950:700),fn:next};
     return;
   }
@@ -248,10 +261,10 @@ function pause(){
   if(G.mode!=='play'||G.paused)return;
   const n=performance.now();G.vfrz=vt(n);G.pauseReal=n;G.paused=true;
   const k=G.kind;
-  $('pLab').textContent=k==='daily'?'Daily #'+DAY:k==='tut'?'How to play':'Endless';
+  $('pLab').textContent=k==='daily'?'Daily #'+DAY:k==='tut'?'Warm-up':'Endless';
   $('pSub').textContent=k==='daily'?'Progress is saved. Come back any time today.':k==='tut'?'':G.score+(G.score===1?' ring':' rings')+' so far';
   $('bRestart').classList.toggle('hide',k==='daily');
-  $('rT').textContent=k==='tut'?'Skip tutorial':'Restart';
+  $('rT').textContent=k==='tut'?'Skip warm-up':'Restart';
   go(()=>show('pause'),centre($('bPause')));
 }
 function resume(o){
@@ -296,11 +309,11 @@ function tick(){
 setInterval(tick,1000);
 
 function menu(){
-  G.mode='menu';G.ring=null;G.paused=false;G.pend=null;rip.length=0;parts.length=0;waves.length=0;show('menu');$('hud').classList.add('hide');hint('');setPal(DAY);
+  G.mode='menu';G.ring=null;G.paused=false;G.pend=null;rip.length=0;parts.length=0;waves.length=0;show('menu');$('hud').classList.add('hide');$('ban').classList.add('hide');hint('');setPal(DAY);
   const d=store.get('pulse_d'+DAY,null),done=d&&d.r.length>=10;
   $('dT').textContent='Daily #'+DAY+(done?' · '+d.s:'');
-  $('dS').textContent=done?'Done today · see your result':d?'Continue · '+d.r.length+' / 10':'10 rings · same for everyone';
-  $('bestTxt').textContent='Best '+store.get('pulse_best',0);
+  $('dS').textContent=done?'Done today · see your result':d?'Continue · '+d.r.length+' / 10':store.get('pulse_tut',0)?'10 rings · same for everyone':'Short warm-up, then 10 rings';
+  $('bestTxt').textContent=store.get('pulse_tut',0)?'Best '+store.get('pulse_best',0):'Short warm-up first';
 }
 
 /* ---------- drawing ---------- */
