@@ -53,11 +53,6 @@ button small{font-size:14px;opacity:.8;margin-top:3px}
 .b1{background:var(--ink);color:var(--deep);box-shadow:0 6px 0 rgba(0,0,0,.28)}
 .b2{background:var(--deep);color:var(--ink);box-shadow:0 6px 0 rgba(0,0,0,.28)}
 .b1:active,.b2:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
-/* tap ripple: a ring that spreads inside the button from where the finger landed */
-.b1,.b2{position:relative;overflow:hidden;isolation:isolate}
-.b1>*,.b2>*{position:relative}
-i.tap{position:absolute;display:block;border-radius:50%;border:4px solid currentColor;pointer-events:none;z-index:-1;transform:translate(-50%,-50%) scale(.04);animation:tap .7s cubic-bezier(.3,.55,.4,1) forwards}
-@keyframes tap{0%{opacity:.9}100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
 .b3{background:none;min-height:44px;text-decoration:underline;text-underline-offset:4px;font-weight:600}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .tiny{font-size:13px;opacity:.75;margin-top:14px}
@@ -391,29 +386,18 @@ addEventListener('keydown',e=>{
   if(!G.paused&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();audio();tap()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});   // phone locked, app switched
 const tutDone=()=>store.get('pulse_tut',0);
-// Tap ripple on the big buttons. Buttons that leave the screen act after a short delay so the
-// ring is seen; a keyboard press (no pointer) ripples from the centre.
-function ripple(b,cx,cy){
-  const R=b.getBoundingClientRect(),px=cx==null?R.width/2:cx-R.left,py=cy==null?R.height/2:cy-R.top;
-  const d=2*Math.hypot(Math.max(px,R.width-px),Math.max(py,R.height-py)),el=document.createElement('i');
-  el.className='tap';el.style.cssText=`left:${px}px;top:${py}px;width:${d}px;height:${d}px`;
-  b.appendChild(el);for(const ev of ['animationend','animationcancel'])el.addEventListener(ev,()=>el.remove());   // cancel: screen hidden mid-ripple
-}
-document.querySelectorAll('.b1,.b2').forEach(b=>b.addEventListener('pointerdown',e=>ripple(b,e.clientX,e.clientY)));
-let busy=false;
 let lastPt={x:0,y:0};addEventListener('pointerdown',e=>{lastPt={x:e.clientX,y:e.clientY}},true);
 const from=(e,id)=>e.detail?lastPt:centre($(id));   // tap point, or button centre for keyboard
-function act(id,fn){$(id).onclick=e=>{if(busy)return;if(!e.detail)ripple($(id));const o=from(e,id);busy=true;setTimeout(()=>{busy=false;go(fn,o)},CALM.matches?0:160)}}
-function nav(id,fn){$(id).onclick=e=>go(fn,from(e,id))}
+function act(id,fn){$(id).onclick=e=>go(fn,from(e,id))}   // screen change grows from the tap
 act('bDaily',()=>{const d=store.get('pulse_d'+DAY,null);if(d&&d.r.length>=10){G.newBest=false;G.ring=null;result('daily',d.s,d.r)}else if(!tutDone()&&!d)tutorial('daily');else start('daily')});
 act('bEndless',()=>tutDone()?start('endless'):tutorial('endless'));
-nav('bHow',()=>tutorial(null));
+act('bHow',()=>tutorial(null));
 $('bPause').onclick=pause;
 act('bResume',()=>resume());
 act('bRestart',()=>G.kind==='tut'?endTutorial():start(G.kind));
-nav('bQuit',quit);
+act('bQuit',quit);
 act('bAgain',()=>start('endless'));
-nav('bHome',menu);
+act('bHome',menu);
 $('bCopy').onclick=()=>{
   const txt=G.share;
   const fail=()=>{const ta=$('eTxt');ta.value=txt;ta.classList.remove('hide');ta.focus();ta.select();$('cT').textContent='Select and copy below'};
