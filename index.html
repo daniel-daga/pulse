@@ -71,6 +71,13 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #menu .btns{gap:16px}
 #menu .b1,#menu .b2{min-height:80px}
 #menu button span{font-size:22px}
+/* Daily already played: the button turns into a quiet outlined result card (tick, score, mini
+   result row, countdown) and Endless becomes the bright primary button */
+#menu .done{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--ink) 55%,transparent)}
+#menu .done:active{transform:none;box-shadow:inset 0 0 0 3px var(--ink)}
+.mini{display:flex;gap:4px;margin-top:7px}
+.mini i{display:block;width:14px;height:14px;border-radius:4px}
+.mini:empty{display:none}
 @keyframes nudge{0%,100%{transform:none}35%{transform:scale(1.06)}65%{transform:scale(.98)}}
 #menu.nudge .b1,#menu.nudge .b2{animation:nudge .42s ease-out}
 #menu.nudge .b2{animation-delay:.08s}
@@ -78,7 +85,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 <section class="ov" id="menu">
   <div><div class="logo" id="logo"></div><h1>Pulse</h1><p class="sub">A one-tap timing game.</p></div>
   <div class="btns">
-    <button class="b1" id="bDaily"><span id="dT">Daily</span><small id="dS">10 rings · same for everyone</small></button>
+    <button class="b1" id="bDaily"><span id="dT">Daily</span><small id="dS">10 rings · same for everyone</small><div class="mini" id="dM"></div></button>
     <button class="b2" id="bEndless"><span>Endless</span><small id="bestTxt">Best 0</small></button>
     <button class="b3" id="bHow">How to play</button>
     <p class="tiny">Prototype · no ads · no login</p>
@@ -299,21 +306,28 @@ function result(kind,score,res){
   $('cT').textContent='Copy result';$('eTxt').classList.add('hide');
   tick();show('end');
 }
-function tick(){
-  if(G.mode!=='over'||G.kind!=='daily'){$('eNext').textContent='';return}
+function nextIn(){   // '05:12:33' until the next daily, or '' once a new one is out
   const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n;
-  if(new Date(n.getFullYear(),n.getMonth(),n.getDate())-t1>0){$('eNext').textContent='A new daily is ready. Reload the page.';return}
+  if(new Date(n.getFullYear(),n.getMonth(),n.getDate())-t1>0)return'';
   const p=v=>String(Math.floor(v)).padStart(2,'0');
-  $('eNext').textContent=`Next daily in ${p(m/36e5)}:${p(m/6e4%60)}:${p(m/1e3%60)}`;
+  return`${p(m/36e5)}:${p(m/6e4%60)}:${p(m/1e3%60)}`;
+}
+function tick(){
+  if(G.mode==='menu'&&$('bDaily').classList.contains('done')){const t=nextIn();$('dS').textContent=t?'Played today · next in '+t:'New daily out · reload the page'}
+  if(G.mode!=='over'||G.kind!=='daily'){$('eNext').textContent='';return}
+  const t=nextIn();$('eNext').textContent=t?'Next daily in '+t:'A new daily is ready. Reload the page.';
 }
 setInterval(tick,1000);
 
 function menu(){
   G.mode='menu';G.ring=null;G.paused=false;G.pend=null;rip.length=0;parts.length=0;waves.length=0;show('menu');$('hud').classList.add('hide');$('ban').classList.add('hide');hint('');setPal(DAY);
   const d=store.get('pulse_d'+DAY,null),done=d&&d.r.length>=10;
-  $('dT').textContent='Daily #'+DAY+(done?' · '+d.s:'');
-  $('dS').textContent=done?'Done today · see your result':d?'Continue · '+d.r.length+' / 10':store.get('pulse_tut',0)?'10 rings · same for everyone':'Short warm-up, then 10 rings';
+  $('bDaily').className=done?'b2 done':'b1';$('bEndless').className=done?'b1':'b2';
+  $('dT').textContent=done?'✓ Daily #'+DAY+' · '+d.s:'Daily #'+DAY;
+  $('dM').innerHTML=done?d.r.map(g=>`<i style="background:${GR[g][3]}"></i>`).join(''):'';
+  $('dS').textContent=done?'Played today':d?'Continue · '+d.r.length+' / 10':store.get('pulse_tut',0)?'10 rings · same for everyone':'Short warm-up, then 10 rings';
   $('bestTxt').textContent=store.get('pulse_tut',0)?'Best '+store.get('pulse_best',0):'Short warm-up first';
+  tick();
 }
 
 /* ---------- drawing ---------- */
