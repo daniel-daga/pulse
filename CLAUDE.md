@@ -25,10 +25,10 @@ the code.
 - Live for testing at https://daniel-daga.github.io/pulse/ (GitHub Pages from `main`, repo is
   public). Every push to `main` goes live within a minute or two.
 - `docs/briefing.md` — concept, parameters, roadmap.
-- `music/*.mid` — the in-game chiptune loops as MIDI (menu, daily, endless, game over), written by
-  `python tools/gen_midi.py`. The game does not load them: `index.html` composes the same melody, arpeggio and bass at
-  runtime (`compose()`, same `SONG` table and mulberry seed) and plays them with Web Audio; drums differ slightly. Change a
-  song in both places.
+- `music/*.mid` — every in-game song as MIDI, written by `node tools/gen_midi.mjs`. The game does
+  not load them: `index.html` composes the notes at runtime and plays them with Web Audio. The
+  exporter evaluates the code between `// <music>` and `// </music>` in `index.html`, so the song
+  table there is the single source; re-run the exporter after changing it.
 
 ## Key mechanics in code
 
@@ -54,9 +54,12 @@ the code.
 - Screen changes all go through `go(fn, origin)`: a View Transition whose new view grows as a circle
   from the tap point (pause: the pause button; end screen and tutorial end: the disc). Never call
   `show()` for a visible screen change outside `go()`. Without View Transitions it just switches.
-
-- Music: `music(k)` switches loop (`menu`, `daily`, `endless`, one-shot `over`; `null` = silence,
-  used while paused). Scheduler runs on `ac.currentTime`, not `vt()`. Mute: note icon top right (`#bMus`) on menu, pause and end screens,
+- Music: `SONG` table (13 songs, 32 bars each: intro, A, B, A' with harmony, break) plus the game
+  over `jingle()`. `music(k)`: `menu` loops; `daily`/`endless` play their own theme first, then a
+  shuffled playlist of all other songs (`POOL`, `nextSong()`, no repeat until all have played);
+  a new run moves on to the next song, Resume replays the one cut off; `over` is one-shot; `null` =
+  silence (pause). Own mulberry seed per song, never the Daily RNG. Scheduler runs on
+  `ac.currentTime`, not `vt()`. Mute: note icon top right (`#bMus`) on menu, pause and end screens,
   stored as `pulse_mute`. Starts only after the first tap (browser autoplay rules).
 
 ## Next step

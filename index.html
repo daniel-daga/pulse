@@ -182,53 +182,142 @@ function tone(f,d,type,vol,slide,delay){if(!ac)return;try{const t=ac.currentTime
 // step: index of the ring inside a Salvo; its hits climb a major arpeggio instead of the combo pitch
 function sfx(g,step){const m=step==null?1:2**([0,4,7,12][step]/12),k=step==null?2**(Math.min(G.combo,12)/12):m;if(g===0){tone(660*k,.18,'sine',.2);tone(990*k,.24,'sine',.14,0,.07)}else if(g===1)tone(523*m,.16,'triangle',.18);else if(g===2)tone(392*m,.16,'triangle',.16);else tone(150,.42,'sawtooth',.1,.45)}
 /* ---------- music ----------
-   Chiptune loops, composed at runtime (same scheme as tools/gen_midi.py): square lead on a seeded
-   2-bar motif, square arpeggio, triangle bass, noise drums. Own RNG: never touches the Daily RNG.
-   Lookahead scheduler on ac.currentTime (audio clock), so it is independent of vt() and pause. */
-const SC={mi:[0,2,3,5,7,8,10],ma:[0,2,4,5,7,9,11],do:[0,2,3,5,7,9,10]};
-const SONG={menu:[100,57,'do',[0,3,0,4],16,7],daily:[128,60,'ma',[0,4,5,3],32,21],endless:[150,52,'mi',[0,5,2,6],32,42],over:[84,55,'mi',[0,5,3,4],8,3]};
-const SONGS={};let M=null,MW=null,mgain=null,noise=null;
+   Chiptune songs composed at runtime from the SONG table (tools/gen_midi.mjs exports the same notes
+   as MIDI by evaluating the block between the music markers). Own RNG per song: never touches the
+   Daily RNG. Lookahead scheduler on ac.currentTime (audio clock), independent of vt() and pause.
+   Song form, 32 bars: intro 4 (drums, bass, arp) · A 8 (motif A) · B 8 (second progression, motif B)
+   · A' 8 (motif A with harmony) · break 4 (lead rests, light drums). */
+// <music>
+const SC={mi:[0,2,3,5,7,8,10],ma:[0,2,4,5,7,9,11],do:[0,2,3,5,7,9,10],mx:[0,2,4,5,7,9,10],hm:[0,2,3,5,7,8,11]};
+// key: [title, bpm, root (MIDI), scale, progression A, progression B (scale degrees), seed,
+//       bass style 0 octaves 1 gallop 2 walk 3 pump, drums 0 backbeat 1 soft 2 four-on-floor 3 break, arp 0-2]
+const SONG={
+  menu:   ['Menu',    100,57,'do',[0,3,0,4],[5,3,0,4],7,  2,1,0],
+  daily:  ['Daily',   128,60,'ma',[0,4,5,3],[3,4,5,4],21, 0,0,0],
+  endless:['Endless', 150,52,'mi',[0,5,2,6],[5,6,0,0],42, 1,3,1],
+  drift:  ['Drift',   118,62,'do',[0,3,4,3],[5,4,3,4],101,3,1,2],
+  sprint: ['Sprint',  156,55,'mi',[0,6,5,6],[3,4,0,6],102,1,2,1],
+  neon:   ['Neon',    132,57,'mx',[0,6,3,0],[3,4,6,0],103,0,2,0],
+  ember:  ['Ember',   124,50,'hm',[0,3,4,4],[5,3,1,4],104,2,0,1],
+  tide:   ['Tide',    112,64,'ma',[0,5,3,4],[1,4,0,5],105,2,1,2],
+  circuit:['Circuit', 144,59,'mi',[0,5,6,4],[3,6,0,4],106,3,3,0],
+  orbit:  ['Orbit',   136,53,'ma',[0,3,5,4],[5,3,1,4],107,0,0,2],
+  glow:   ['Glow',    120,58,'do',[0,4,3,0],[6,3,4,4],108,3,2,1],
+  rush:   ['Rush',    160,52,'hm',[0,5,3,4],[0,5,1,4],109,1,3,0],
+  echo:   ['Echo',    128,61,'mi',[0,2,5,4],[5,6,0,4],110,0,0,2],
+};
+const POOL=Object.keys(SONG).filter(k=>k!=='menu');   // songs that play during a run
+const ARP=[[0,1,2,3,2,1],[0,2,1,3],[0,1,2,1,3,2,1,2]];
+// note: [time s, duration s, MIDI pitch, voice, velocity 0-1]
+// voices: 0 lead (25 % pulse) · 1 arp (12.5 % pulse) · 2 bass (triangle) · 3 hat · 4 kick · 5 snare
+//         6 soft hat · 7 lead echo · 8 harmony (25 % pulse) · 9 crash
 function compose(k){
-  const[bpm,root,sc,prog,bars,seed]=SONG[k],s=SC[sc],six=60/bpm/4,N=[],mot=[],r=mulberry(seed);
-  for(let st=0;st<32;st++)if(r()<.7*(st%2?.5:1))mot.push([st,[0,1,2,2,3,4,4,5,6,7][Math.floor(r()*10)]]);
-  const P=d=>root+s[d%7]+12*Math.floor(d/7);   // [time s, dur s, midi, voice]
-  for(let b=0;b<bars;b++){
-    const dg=prog[b%prog.length],t0=b*16*six,c=[P(dg),P(dg+2),P(dg+4)],pat=[c[0],c[1],c[2],c[0]+12,c[2],c[1]];
-    for(let i=0;i<16;i++){N.push([t0+i*six,six*.8,pat[i%6]+12,1]);
-      N.push([t0+i*six,.05,0,i%8===0?4:i%8===4?5:i%2?6:3])}
-    for(let i=0;i<8;i++)N.push([t0+i*2*six,2*six*.85,c[0]-24+(i%4===3?12:0),2]);
-    if(b%8===7)for(let i=0;i<4;i++)N.push([t0+(12+i)*six,.05,0,5]);
-    if(b>=4){const h=(b%2)*16,v=(b>>3)%2;
-      mot.forEach(([st,d],j)=>{if(st<h||st>=h+16)return;const nx=j+1<mot.length?mot[j+1][0]:32;
-        N.push([t0+(st-h)*six,Math.min(nx-st,4)*six-.03,P(dg+d+2*v)+12,0])})}
+  if(k==='over')return jingle();
+  const[,bpm,root,sc,pA,pB,seed,bs,ds,as]=SONG[k],s=SC[sc],six=60/bpm/4,N=[],r=mulberry(seed),pick=a=>a[Math.floor(r()*a.length)];
+  const P=d=>root+s[((d%7)+7)%7]+12*Math.floor(d/7);
+  const add=(st,len,m,v,vel=1)=>N.push([st*six,len*six,m,v,vel]);
+  const cells=[[2,2],[1,1,2],[3,1],[2,1,1],[4],[1,1,1,1],[1,3],[2,2]];
+  function motif(){   // 2 bars; d = scale steps above the bar's chord root; strong beats on chord tones
+    const m=[];let pos=0,prev=4;
+    while(pos<28){for(let len of pick(cells)){if(pos>=28)break;len=Math.min(len,28-pos);
+      if(pos%4&&r()<.2){pos+=len;continue}
+      let d=pos%4===0?pick([0,2,4,7,4,2]):prev+pick([-2,-1,-1,1,1,2]);
+      d=Math.max(-1,Math.min(9,d));m.push([pos,len,d]);prev=d;pos+=len}}
+    m.push([28,4,pick([0,7])]);   // phrase ends held on the root
+    return m;
   }
-  N.sort((a,b)=>a[0]-b[0]);return{N,len:bars*16*six,loop:k!=='over'};
+  const mA=motif(),mB=motif();
+  for(let b=0;b<32;b++){
+    const sec=b<4?0:b<12?1:b<20?2:b<28?3:4,prog=sec===2?pB:pA,dg=prog[b%prog.length],t=b*16;
+    const c=[P(dg),P(dg+2),P(dg+4),P(dg)+12],ap=ARP[sec===2?(as+1)%3:as];
+    // arp: 16ths, 8ths in the break, enters in bar 2
+    if(b>=2)for(let i=0;i<16;i+=sec===4?2:1){const q=c[ap[i%ap.length]]+12;add(t+i,.8,q>88?q-12:q,1,i%4?.8:1)}
+    // bass
+    let lo=c[0]-24;if(lo<33)lo+=12;
+    const B=[[[0,2,0],[2,2,0],[4,2,0],[6,2,12],[8,2,0],[10,2,0],[12,2,0],[14,2,12]],
+             [[0,2,0],[2,1,0],[3,1,12],[4,2,0],[6,1,0],[7,1,12],[8,2,0],[10,1,0],[11,1,12],[12,2,0],[14,1,7],[15,1,12]],
+             [[0,4,0],[4,4,c[2]-c[0]],[8,4,12],[12,4,c[1]-c[0]]],
+             [[0,1,0],[2,2,12],[6,2,12],[8,1,0],[10,2,12],[14,2,12]]][bs];
+    for(const[st,len,o]of B)add(t+st,len*.85,lo+o,2);
+    // drums
+    const D=[{4:[0,8],5:[4,12]},{4:[0,10],5:[12]},{4:[0,4,8,12],5:[4,12]},{4:[0,6,10],5:[4,12]}][ds];
+    const light=sec===4||b<2;
+    for(const st of D[4])if(!light||st===0)add(t+st,.3,36,4);
+    if(!light)for(const st of D[5])add(t+st,.3,38,5,ds===1?.6:1);
+    for(let i=0;i<16;i+=ds===3?1:2)add(t+i,.2,42,i%4===2?3:6,ds===3&&i%2?.5:1);
+    if([3,11,19,27,31].includes(b))for(let i=12;i<16;i++)add(t+i,.3,38,5,.45+(i-12)*.18);
+    if([4,12,20].includes(b))add(t,8,49,9);
+    // lead: A, B, A' with harmony a third below; echo 3 sixteenths late (the NES delay trick)
+    if(sec>=1&&sec<=3){
+      const m=sec===2?mB:mA,h=(b%2)*16;
+      for(const[st,len,d]of m){if(st<h||st>=h+16)continue;
+        const oc=P(dg+d)+12>88?0:12,p=P(dg+d)+oc;
+        add(t+st-h,len-.15,p,0);add(t+st-h+3,len-.15,p,7,.5);
+        if(sec===3)add(t+st-h,len-.15,P(dg+d-2)+oc,8)}
+    }
+    if(sec===4&&b<30)add(t,15,P(dg)+12,0,.7);
+  }
+  N.sort((a,b)=>a[0]-b[0]);return{N,len:32*16*six,loop:k==='menu'};
+}
+function jingle(){   // game over: falling phrase, one-shot
+  const six=60/116/4,N=[],add=(st,len,m,v,vel=1)=>N.push([st*six,len*six,m,v,vel]);
+  [[0,2,79],[2,2,74],[4,2,70],[6,2,67],[8,3,69],[11,1,67],[12,4,66],[16,14,67]].forEach(([s,l,m])=>{add(s,l,m,0);add(s+3,l,m,7,.5)});
+  [[0,8,43],[8,8,38],[16,14,43]].forEach(([s,l,m])=>add(s,l,m,2));
+  [[0,55],[0,58],[0,62],[8,57],[8,60],[8,62],[16,55],[16,58],[16,62]].forEach(([s,m])=>add(s,s<16?7:14,m,8,.6));
+  add(0,.3,36,4);add(16,.3,36,4);add(16,8,49,9);
+  return{N,len:32*six,loop:false};
+}
+// </music>
+const SONGS={};let M=null,MW=null,PL=null,mgain=null,noise=null,WAVE=null;
+function wave(duty){   // pulse wave with the given duty cycle (12.5 / 25 % sound like the old consoles)
+  const n=32,re=new Float32Array(n),im=new Float32Array(n);
+  for(let i=1;i<n;i++)re[i]=2/(i*Math.PI)*Math.sin(i*Math.PI*duty);
+  return ac.createPeriodicWave(re,im);
 }
 function voice(n,t){
-  const[,d,m,v]=n,g=ac.createGain();g.connect(mgain);
-  if(v>=3){   // drums: 3 hat, 4 kick, 5 snare, 6 off-beat hat (quieter)
-    if(v===4){const o=ac.createOscillator();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);
-      g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(g);o.start(t);o.stop(t+.16);return}
-    if(!noise){noise=ac.createBuffer(1,ac.sampleRate*.3,ac.sampleRate);const a=noise.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}
-    const b=ac.createBufferSource(),f=ac.createBiquadFilter(),L=v===5?.12:.03;b.buffer=noise;
-    f.type=v===5?'bandpass':'highpass';f.frequency.value=v===5?1800:7000;
-    g.gain.setValueAtTime(v===5?.3:v===3?.12:.06,t);g.gain.exponentialRampToValueAtTime(.001,t+L);
+  const[,d,m,v,vel]=n,g=ac.createGain();g.connect(mgain);
+  if(v===4){const o=ac.createOscillator();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);
+    g.gain.setValueAtTime(.5*vel,t);g.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(g);o.start(t);o.stop(t+.16);return}
+  if(v===3||v===5||v===6||v===9){
+    if(!noise){noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const a=noise.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}
+    const b=ac.createBufferSource(),f=ac.createBiquadFilter(),L=v===5?.12:v===9?.9:.03;b.buffer=noise;
+    f.type=v===5?'bandpass':'highpass';f.frequency.value=v===5?1800:v===9?5000:7000;
+    g.gain.setValueAtTime((v===5?.3:v===3?.12:v===9?.09:.06)*vel,t);g.gain.exponentialRampToValueAtTime(.001,t+L);
     b.connect(f);f.connect(g);b.start(t);b.stop(t+L+.02);return}
-  const o=ac.createOscillator();o.type=v===2?'triangle':'square';o.frequency.value=440*2**((m-69)/12);
-  const vol=[.07,.03,.2][v];g.gain.setValueAtTime(vol,t);g.gain.setValueAtTime(vol,t+Math.max(d-.02,.01));g.gain.linearRampToValueAtTime(0,t+d);
+  if(!WAVE)WAVE=[wave(.25),wave(.125)];
+  const o=ac.createOscillator();if(v===2)o.type='triangle';else o.setPeriodicWave(WAVE[v===1?1:0]);
+  o.frequency.value=440*2**((m-69)/12);
+  const vol=({0:.07,1:.03,2:.2,7:.07,8:.035})[v]*vel;
+  g.gain.setValueAtTime(vol,t);g.gain.setValueAtTime(vol,t+Math.max(d-.02,.01));g.gain.linearRampToValueAtTime(0,t+d);
+  if((v===0||v===8)&&d>.3){   // delayed vibrato on held notes
+    const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=5.5;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(18,t+.25);
+    l.connect(lg);lg.connect(o.detune);l.start(t);l.stop(t+d+.02)}
   o.connect(g);o.start(t);o.stop(t+d+.02);
 }
-function music(k){   // k: song key, or null for silence; remembered so a tap can start it later
-  MW=k;if(M&&M.k===k)return;
+function nextSong(){   // shuffled run playlist, no song twice in a row
+  if(!PL.q.length){PL.q=POOL.filter(k=>k!==PL.cur);for(let i=PL.q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[PL.q[i],PL.q[j]]=[PL.q[j],PL.q[i]]}}
+  return PL.q.pop();
+}
+// k: 'menu' | 'over' | a run kind ('daily', 'endless': its theme first, then the shuffled pool) | null = silence.
+// fresh: a new run, so a run kind moves on to the next song instead of repeating the one cut off.
+function music(k,fresh){
+  MW=k;
+  if(k==='daily'||k==='endless'){if(!PL||PL.k!==k)PL={k,cur:k,q:[]};else if(fresh)PL.cur=nextSong()}
+  if(M&&M.k===k&&!fresh)return;
   if(mgain){const g=mgain;try{g.gain.setTargetAtTime(0,ac.currentTime,.04)}catch(e){}setTimeout(()=>g.disconnect(),400);mgain=null}
   M=null;if(!k||!ac||store.get('pulse_mute',0))return;
   mgain=ac.createGain();mgain.gain.value=.5;mgain.connect(ac.destination);
-  M={k,s:SONGS[k]||(SONGS[k]=compose(k)),t0:ac.currentTime+.08,i:0};
+  const id=PL&&PL.k===k?PL.cur:k;
+  M={k,s:SONGS[id]||(SONGS[id]=compose(id)),t0:ac.currentTime+.08,i:0};
 }
 setInterval(()=>{
   if(!M||!ac||ac.state!=='running')return;const now=ac.currentTime;
-  if(M.t0+M.s.N[M.i>=M.s.N.length?0:M.i][0]<now-.5){M.t0=now+.05;M.i=0}   // fell behind (tab throttled): restart cleanly
-  for(;;){if(M.i>=M.s.N.length){if(!M.s.loop){M=null;MW=null;return}M.i=0;M.t0+=M.s.len}
+  if(M.i<M.s.N.length&&M.t0+M.s.N[M.i][0]<now-.5){M.t0=now+.05;M.i=0}   // fell behind (tab throttled): restart cleanly
+  for(;;){
+    if(M.i>=M.s.N.length){
+      M.t0+=M.s.len;M.i=0;
+      if(PL&&PL.k===M.k){PL.cur=nextSong();M.s=SONGS[PL.cur]||(SONGS[PL.cur]=compose(PL.cur))}
+      else if(!M.s.loop){M=null;MW=null;return}}
     const n=M.s.N[M.i],t=M.t0+n[0];if(t>now+.2)break;try{voice(n,t)}catch(e){}M.i++}
 },25);
 function musLab(){const on=!store.get('pulse_mute',0);$('bMus').setAttribute('aria-pressed',on);$('bMus').setAttribute('aria-label',on?'Music on':'Music off')}
@@ -269,7 +358,7 @@ function show(id){for(const s of ['menu','end','pause'])$(s).classList.toggle('h
 function hint(txt){$('hint').textContent=txt;$('hint').classList.toggle('hide',!txt)}
 
 function start(kind){
-  music(kind==='tut'?'menu':kind);G.kind=kind;G.res=[];G.score=0;G.combo=0;G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;
+  music(kind==='tut'?'menu':kind,kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.combo=0;G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;
   G.rng=kind==='daily'?mulberry(SEED):Math.random;
   if(kind==='daily'){
     // continue a daily left halfway: replay spec() for the rings already played to restore the RNG
