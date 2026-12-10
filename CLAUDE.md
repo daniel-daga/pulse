@@ -1,6 +1,6 @@
 # CLAUDE.md — Pulse
 
-One-tap timing game for phones: a ring shrinks (or grows) toward a solid circle, the player taps
+One-tap timing game for phones: a ring shrinks (or grows) toward a thin target ring (`disc()`), the player taps
 when they line up. Graded Perfect / Great / Okay / Miss. Working title "Pulse".
 
 The full project briefing (concept, virality levers, competitors, roadmap, open questions) is the

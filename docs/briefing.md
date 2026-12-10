@@ -155,13 +155,14 @@ Endless-Ringen; ganz oben in Endless auch keine Farbe mehr.
 
 Reihenfolge: Salve in Endless bauen, am Handy testen, erst dann über den Daily-Twist entscheiden.
 
-## Ideen-Dump 2026-12-10 (vom Owner, noch nicht gebaut)
+## Ideen-Dump 2026-12-10 (vom Owner)
 
 - **Endless mit Punkten:** zusätzlich zur Ringanzahl ein Score wie im Daily (Punkte pro Note aus
   `GR`). Heute zählt `G.score` in Endless nur Ringe; Best, Share-Text und Karte anpassen.
-- **„Daily Challenge“** statt „Daily“ (Menü, HUD, Pause, Endscreen, Karte; Share-Zeile prüfen).
-- **Ziel als dünner Ring** statt gefüllter Scheibe, oder zumindest deutlich zeigen, dass die
-  Kante das Ziel ist.
+- **„Daily Challenge“** statt „Daily“. Gebaut: Menü, Pause, Endscreen, Warm-up-Banner, Karte. Im
+  HUD bleibt „Daily #N“ (sonst dreizeilig am Handy), Share-Zeile bleibt `PULSE #N`.
+- **Ziel als dünner Ring** statt gefüllter Scheibe. Gebaut: dunkler dünner Ring (`disc()`), Innenfläche
+  nur angedeutet, kein Schatten; beim Treffer kurz größer und dicker.
 - **Mehr Formen:** Dreieck, Viereck, Fünfeck, Sechseck, Kreis, in verschiedenen Farben, mit
   verschiedenen Animationen (nur Zoom wie bisher, mit Drehung, Farbwechsel …). Zu beachten:
   Ziel und Ring brauchen dieselbe Form; bei Drehung beide gleich drehen oder Bewertung weiter
