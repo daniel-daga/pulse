@@ -88,7 +88,6 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
     <button class="b1" id="bDaily"><span id="dT">Daily</span><small id="dS">10 rings · same for everyone</small><div class="mini" id="dM"></div></button>
     <button class="b2" id="bEndless"><span>Endless</span><small id="bestTxt">Best 0</small></button>
     <button class="b3" id="bHow">How to play</button>
-    <button class="b3" id="bMus">Music on</button>
     <p class="tiny">Prototype · no ads · no login</p>
   </div>
 </section>
@@ -118,7 +117,6 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
     <button class="b1" id="bResume"><span>Resume</span></button>
     <button class="b2" id="bRestart"><span id="rT">Restart</span></button>
     <button class="b3" id="bQuit">Menu</button>
-    <button class="b3" id="bMus2">Music on</button>
   </div>
 </section>
 
@@ -134,6 +132,16 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
   </div>
   <p class="tiny" id="eNext"></p>
 </section>
+<button id="bMus" class="hide" aria-label="Music" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V5.5l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/><line class="x" x1="3" y1="3" x2="21" y2="21"/></svg></button>
+<style>
+/* music toggle: corner icon on menu, pause and end screens (in play the HUD owns the corners) */
+#bMus{position:fixed;top:calc(env(safe-area-inset-top) + 16px);right:20px;z-index:5;min-height:0;width:44px;height:44px;padding:0;border-radius:14px;background:rgba(0,0,0,.18)}
+#bMus svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#bMus circle{fill:var(--ink)}
+#bMus .x{display:none}
+#bMus[aria-pressed="false"]{opacity:.6}
+#bMus[aria-pressed="false"] .x{display:inline}
+</style>
 
 <script>
 {
@@ -223,7 +231,7 @@ setInterval(()=>{
   for(;;){if(M.i>=M.s.N.length){if(!M.s.loop){M=null;MW=null;return}M.i=0;M.t0+=M.s.len}
     const n=M.s.N[M.i],t=M.t0+n[0];if(t>now+.2)break;try{voice(n,t)}catch(e){}M.i++}
 },25);
-function musLab(){const t=store.get('pulse_mute',0)?'Music off':'Music on';$('bMus').textContent=t;$('bMus2').textContent=t}
+function musLab(){const on=!store.get('pulse_mute',0);$('bMus').setAttribute('aria-pressed',on);$('bMus').setAttribute('aria-label',on?'Music on':'Music off')}
 function musToggle(){const k=MW;store.set('pulse_mute',store.get('pulse_mute',0)?0:1);musLab();audio();music(null);music(k)}
 function buzz(g){try{navigator.vibrate&&navigator.vibrate(g===3?[40,30,80]:g===0?18:8)}catch(e){}}
 
@@ -257,7 +265,7 @@ function hud(){
   $('score').textContent=k==='tut'?'':G.score;
   $('hr').textContent=k==='daily'?Math.min(G.res.length+1,10)+' / 10':k==='tut'?Math.min(G.step+1,TUT.length)+' / '+TUT.length:'Best '+store.get('pulse_best',0);
 }
-function show(id){for(const s of ['menu','end','pause'])$(s).classList.toggle('hide',id!==s)}
+function show(id){for(const s of ['menu','end','pause'])$(s).classList.toggle('hide',id!==s);$('bMus').classList.toggle('hide',!id)}
 function hint(txt){$('hint').textContent=txt;$('hint').classList.toggle('hide',!txt)}
 
 function start(kind){
@@ -499,7 +507,7 @@ $('bPause').onclick=pause;
 act('bResume',()=>resume());
 act('bRestart',()=>G.kind==='tut'?endTutorial():start(G.kind));
 act('bQuit',quit);
-$('bMus').onclick=$('bMus2').onclick=musToggle;
+$('bMus').onclick=musToggle;
 act('bAgain',()=>start('endless'));
 act('bHome',menu);
 $('bCopy').onclick=()=>{

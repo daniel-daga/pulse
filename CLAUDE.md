@@ -56,7 +56,7 @@ the code.
   `show()` for a visible screen change outside `go()`. Without View Transitions it just switches.
 
 - Music: `music(k)` switches loop (`menu`, `daily`, `endless`, one-shot `over`; `null` = silence,
-  used while paused). Scheduler runs on `ac.currentTime`, not `vt()`. Mute in menu and pause screen,
+  used while paused). Scheduler runs on `ac.currentTime`, not `vt()`. Mute: note icon top right (`#bMus`) on menu, pause and end screens,
   stored as `pulse_mute`. Starts only after the first tap (browser autoplay rules).
 
 ## Next step
