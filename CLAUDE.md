@@ -22,6 +22,8 @@ the code.
 ## Layout
 
 - `index.html` — the whole game. Open it in a browser; no install.
+- Live for testing at https://daniel-daga.github.io/pulse/ (GitHub Pages from `main`, repo is
+  public). Every push to `main` goes live within a minute or two.
 - `docs/briefing.md` — concept, parameters, roadmap.
 
 ## Key mechanics in code
