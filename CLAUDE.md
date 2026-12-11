@@ -97,12 +97,13 @@ the code.
   from the tap point (pause: the pause button; end screen and tutorial end: the disc). Never call
   `show()` for a visible screen change outside `go()`. Without View Transitions it just switches.
 - Neon look, everywhere (`field()`, `tube()`): on every screen the canvas paints a dark field: a
-  near-black tint of `pal[0]`, centre glow (behind the logo in the menu), vignette, and neon dust
-  (`DUST`, 70 motes, `Math.random`) drifting slowly at random with depth parallax, brighter on the
+  near-black tint of `pal[0]`, centre glow (behind the logo in the menu), vignette, and crisp neon dust
+  (`DUST`, 70 motes, `Math.random`) drifting slowly in toward the target (in the menu: the logo) with
+  a little sway and depth parallax, fading out near it and respawning at the edge, brighter on the
   song's beat (`beatK()`, from `bpm` on the composed song) and heating up with the Perfect combo
   (`FL.heat`). Each hit (not Miss) sends a soft band of light out from the target (`FL.wv`,
   strongest on Perfect) that lights up the dust it passes. Nothing in the field may have the shape's
-  outline or move toward the target: playtesters found the old tunnel of shape echoes confusing.
+  outline: playtesters found the old tunnel of shape echoes confusing.
   Perfect flashes, Miss dims. Shapes and target are neon tubes (additive halo passes plus
   a crisp core on the outline; no `shadowBlur`). Colours come from `fieldOf()`/`glowOf()` (same hue,
   saturation pushed up, greys stay grey), so every theme works without its own neon colours.
