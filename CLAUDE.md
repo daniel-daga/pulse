@@ -64,14 +64,19 @@ the code.
   is restored by replaying `spec()` for the shapes already played), `pulse_tut` (tutorial done),
   `pulse_ach` (achievement id -> unlock time), `pulse_achv` (last visit of the Achievements screen,
   for the NEW tags and the menu dot), `pulse_stat` (`{p,c}`: Perfects in total, longest Perfect run),
-  `pulse_look` (`{t,b}`: chosen theme and Perfect burst).
-- Achievements + unlocks: `ACH` (17, earned only by playing or sharing; no real money, ever). Some
-  unlock a look: a theme (`THEMES`, its own `[bg, deep]` palettes, used by `setPal()` and the share
-  card) or a Perfect burst (`BURSTS`, particle style in `pdraw()`); `need` = the achievement id.
+  `pulse_look` (`{t,b,m}`: chosen theme, Perfect burst, jukebox song; no `m` = shuffle).
+- Achievements + unlocks: `ACH` (31, earned only by playing or sharing; no real money, ever; ids in
+  `SECRET` show as ??? until unlocked; per-run counts in `G.run`, Perfect per shape in `ST.sh`).
+  Daily scores are sums of 100/60/30/0, so they are always multiples of 10 (`REP` lists the
+  repdigits that can happen). Some unlock a theme (`THEMES`, its own `[bg, deep]` palettes, used by
+  `setPal()` and the share card), a Perfect burst (`BURSTS`, particle style in `pdraw()`) or a bonus
+  song (`BONUS`, keys in `SONG`: only in the playlist and jukebox once unlocked); `need` = the
+  achievement id.
   Looks are cosmetic only and must never touch `spec()`, `rad()` or any RNG. `ach(id)` unlocks and
   queues a toast (`#toast`); `milestones()` checks the counted ones (streak, Endless shapes, Perfect
   runs/totals); `retro()` at load silently credits play from before achievements existed. Screen:
-  "Achievements" link in the menu (`achScreen()`, mode `ach`), theme and burst pickers on top.
+  "Achievements" link in the menu (`achScreen()`, mode `ach`), theme and burst pickers on top, then
+  the jukebox ("Run music": shuffle or one song on repeat in runs, `jbox()`; a tap previews it).
 - Game time runs on a virtual clock `vt()` that stops while paused and stays frozen `HOLD` ms after
   Resume. All game timers (`t0`, `hitT`, `labelT`, `G.pend`) use it; never schedule game steps with
   `setTimeout` (it keeps running during pause). `G.pend` runs at the top of `frame()`, before the
@@ -84,7 +89,10 @@ the code.
 - Screen changes all go through `go(fn, origin)`: a View Transition whose new view grows as a circle
   from the tap point (pause: the pause button; end screen and tutorial end: the disc). Never call
   `show()` for a visible screen change outside `go()`. Without View Transitions it just switches.
-- Music: `SONG` table (13 songs, 32 bars each: intro, A, B, A' with harmony, break) plus the game
+- Music: `SONG` table (13 songs plus 2 bonus remixes, 32 bars each: intro, A, B, A' with harmony,
+  break; optional 11th field `{drive, mot}`: harmony throughout, crash on the loop start and a snare
+  build-up instead of the quiet break, fixed motif A — the remixes reuse the menu song's seed and the
+  game over jingle's phrase) plus the game
   over `jingle()`. Sound is deliberately soft (modern chiptune, not harsh NES): low-passed pulse
   waves, gentle envelopes, chorus on the lead, round drums, all through `bus()` (reverb + compressor).
   `music(k)`: `menu` loops; `daily`/`endless` play their own theme first, then a

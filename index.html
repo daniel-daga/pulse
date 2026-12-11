@@ -176,6 +176,11 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 .pk.lock{opacity:.55}
 .pk.lock .sw::after{content:'';position:absolute;inset:0;border-radius:50%;background:rgba(0,0,0,.5)}
 .pk .lk{position:absolute;z-index:1;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;fill:var(--ink)}
+.jb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.jk{min-height:44px;padding:8px 12px;border-radius:14px;background:rgba(0,0,0,.16);flex-direction:row;justify-content:flex-start;gap:8px;font-size:14px;font-weight:600;line-height:1.2;text-align:left}
+.jk.on{box-shadow:inset 0 0 0 3px var(--ink)}
+.jk.lock{opacity:.55}
+.jk svg{flex:none;width:15px;height:15px;fill:var(--ink)}
 #pkH{min-height:1.5em;font-size:14px;opacity:.9;text-align:center}
 .alist{list-style:none;display:flex;flex-direction:column;gap:8px}
 .alist li{display:flex;gap:12px;align-items:center;padding:10px 14px 10px 10px;border-radius:16px;background:rgba(0,0,0,.14)}
@@ -205,6 +210,7 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
     <div class="head"><h2 class="pt">Achievements</h2><p class="sub" id="aSub"></p></div>
     <h3>Theme</h3><div class="picks" id="pkT"></div>
     <h3>Perfect burst</h3><div class="picks" id="pkB"></div>
+    <h3>Run music</h3><div class="jb" id="pkM"></div>
     <p id="pkH"></p>
     <h3>Achievements</h3><ul class="alist" id="aList"></ul>
     <div class="btns"><button class="b2" id="bAchBack"><span>Back</span></button></div>
@@ -264,6 +270,10 @@ const THEMES=[
   {id:'noir',n:'Noir',need:'combo10',pal:[['#3b3b3b','#0d0d0d'],['#2a2a2a','#080808'],['#4a4a4a','#141414'],['#333333','#0a0a0a']]},
   {id:'gold',n:'Gold',need:'d1000',pal:[['#b07d12','#3d2800'],['#9c6c0a','#352300'],['#c08a18','#432e00'],['#8f6410','#2e1f00'],['#a87414','#3a2700']]}];
 const BURSTS=[{id:'dots',n:'Dots'},{id:'stars',n:'Stars',need:'nomiss'},{id:'sparks',n:'Sparks',need:'combo5'},{id:'confetti',n:'Confetti',need:'e50'},{id:'hearts',n:'Hearts',need:'share'}];
+// Bonus songs (keys in SONG): in the run playlist and the jukebox only once unlocked.
+const BONUS=[{id:'club',need:'shapes'},{id:'revenge',need:'zero'}];
+const SHP=[0,3,4,5,6];   // shape sides for the Shape collector: circle, then 3-6 sides
+const REP=[220,330,440,550,660,770,880];   // repdigit Daily scores that can happen (scores are sums of 100/60/30/0)
 // [id, name, how to get it, goal, progress()] — goal/progress only for the counted ones
 const ACH=[
   ['warm','Warmed up','Finish the warm-up'],
@@ -282,23 +292,49 @@ const ACH=[
   ['blind','Blindfold','A Perfect on a Blind shape'],
   ['salvo','Salvo','Clear a Salvo without a Miss'],
   ['p100','Centurion','100 Perfects in total',100,()=>ST.p],
-  ['share','Spread the pulse','Share a result']];
-const ST=store.get('pulse_stat',null)||{p:0,c:0};   // p: Perfects in total, c: longest Perfect run (Daily + Endless)
+  ['share','Spread the pulse','Share a result'],
+  ['wob3','Wobble tamer','Survive 3 Wobbles in one run'],
+  ['out5','Reverse gear','Survive 5 Reverses in one run'],
+  ['blind3','Night vision','3 Perfects on Blind shapes in one run'],
+  ['salvoP','Salvo master','A whole Salvo in Perfects'],
+  ['shapes','Shape collector','A Perfect on a circle and on 3, 4, 5 and 6 sides',5,()=>shapeN()],
+  ['finish3','Strong finish','End a Daily Challenge with 3 Perfects'],
+  ['rainbow','Rainbow','A Daily Challenge with all four grades'],
+  ['repdigit','Double digits','Score 220, 330, 440 … or 880 in a Daily Challenge'],
+  ['early','Early bird','Finish a Daily Challenge before 7 am'],
+  ['owl','Night owl','Finish a Daily Challenge after 11 pm'],
+  ['d30','Regular','30 Daily Challenges in total',30,()=>daysN()],
+  ['zero','Blank','Finish a Daily Challenge with 0 points'],
+  ['okay','Just okay','A Daily Challenge with only Okays'],
+  ['mirror','Palindrome','A Daily Challenge grid that reads the same backwards']];
+const SECRET=new Set(['zero','okay','mirror']);   // shown as ??? until unlocked
+
+const ST=store.get('pulse_stat',null)||{p:0,c:0};   // p: Perfects in total, c: longest Perfect run (Daily + Endless), sh: bit per SHP shape with a Perfect
 const A=store.get('pulse_ach',{});                   // achievement id -> time unlocked
 const got=id=>!id||!!A[id];
 const dayDone=d=>{const v=store.get('pulse_d'+d,null);return v&&v.r.length>=10};
 function streak(){let d=dayDone(DAY)?DAY:DAY-1,n=0;while(d>=1&&dayDone(d)){n++;d--}return n}   // today still open keeps yesterday's streak
+const shapeN=()=>SHP.filter((n,i)=>(ST.sh||0)>>i&1).length;
+function daysN(){let n=0;for(let d=1;d<=DAY;d++)if(dayDone(d))n++;return n}
+const songOk=k=>{const b=BONUS.find(q=>q.id===k);return!b||got(b.need)};
+function jbox(){const m=store.get('pulse_look',{}).m;return m&&SONG[m]&&songOk(m)?m:null}   // jukebox pick for runs, null = shuffle
 function best(){return Math.max(store.get('pulse_best',0),G.kind==='endless'&&G.mode==='play'?G.rings:0)}   // Endless: most shapes hit in one run
 function look(){const l=store.get('pulse_look',{}),t=THEMES.find(q=>q.id===l.t),b=BURSTS.find(q=>q.id===l.b);return{t:t&&got(t.need)?t:THEMES[0],b:b&&got(b.need)?b:BURSTS[0]}}
-function reward(id){const t=THEMES.find(q=>q.need===id);if(t)return['theme',t.n];const b=BURSTS.find(q=>q.need===id);return b?['Perfect burst',b.n]:null}
+function reward(id){const t=THEMES.find(q=>q.need===id);if(t)return['theme',t.n];const b=BURSTS.find(q=>q.need===id);if(b)return['Perfect burst',b.n];const m=BONUS.find(q=>q.need===id);return m?['song',SONG[m.id][0]]:null}
 function ach(id,quiet){if(A[id])return;A[id]=Date.now();store.set('pulse_ach',A);if(!quiet)toast(id)}
 function milestones(quiet){   // the counted ones; cheap enough to run after every scored ring
   const s=streak(),b=best();
   if(s>=3)ach('streak3',quiet);if(s>=7)ach('streak7',quiet);
   if(b>=10)ach('e10',quiet);if(b>=25)ach('e25',quiet);if(b>=50)ach('e50',quiet);
   if(ST.c>=5)ach('combo5',quiet);if(ST.c>=10)ach('combo10',quiet);if(ST.p>=100)ach('p100',quiet);
+  if(shapeN()>=SHP.length)ach('shapes',quiet);if(daysN()>=30)ach('d30',quiet);
 }
-function dailyAch(s,r,quiet){ach('daily1',quiet);if(s>=800)ach('d800',quiet);if(s>=1000)ach('d1000',quiet);if(!r.includes(3))ach('nomiss',quiet)}
+function dailyAch(s,r,quiet){
+  ach('daily1',quiet);if(s>=800)ach('d800',quiet);if(s>=1000)ach('d1000',quiet);if(!r.includes(3))ach('nomiss',quiet);
+  if(r.slice(-3).every(g=>g===0))ach('finish3',quiet);if([0,1,2,3].every(g=>r.includes(g)))ach('rainbow',quiet);
+  if(REP.includes(s))ach('repdigit',quiet);if(s===0)ach('zero',quiet);if(r.every(g=>g===2))ach('okay',quiet);
+  if(new Set(r).size>1&&r.join()===[...r].reverse().join())ach('mirror',quiet);
+}
 // Credit what was played before achievements existed (silently; the menu shows them as new).
 function retro(){
   const fresh=!store.get('pulse_stat',null);
@@ -358,6 +394,14 @@ const SONG={
   glow:   ['Glow',    120,58,'do',[0,4,3,0],[6,3,4,4],108,3,2,1],
   rush:   ['Rush',    160,52,'hm',[0,5,3,4],[0,5,1,4],109,1,3,0],
   echo:   ['Echo',    128,61,'mi',[0,2,5,4],[5,6,0,4],110,0,0,2],
+  // Bonus remixes, unlocked by achievements (BONUS). Extra field: drive = harmony in every lead
+  // section, crash on the loop start and a snare build-up instead of the quiet break; mot = fixed
+  // motif A ([16th, length, scale step]) instead of a generated one.
+  // Club Mix: the menu song's seed, key and chords, so its motifs are the menu's own, at club tempo.
+  club:   ['Menu (Club Mix)',124,57,'do',[0,3,0,4],[5,3,0,4],7,3,2,1,{drive:1}],
+  // Revenge Mix: the game over jingle as motif A in G harmonic minor (i i VI V, VI an octave down: the phrase, then
+  // its echo a third lower), gallop bass, breakbeat.
+  revenge:['Game Over (Revenge Mix)',150,55,'hm',[0,0,-2,4],[5,3,0,4],66,1,3,0,{drive:1,mot:[[0,2,7],[2,2,4],[4,2,2],[6,2,0],[8,3,1],[11,1,0],[12,4,-1],[16,14,0]]}],
 };
 const POOL=Object.keys(SONG).filter(k=>k!=='menu');   // songs that play during a run
 const ARP=[[0,1,2,3,2,1],[0,2,1,3],[0,1,2,1,3,2,1,2]];
@@ -366,7 +410,7 @@ const ARP=[[0,1,2,3,2,1],[0,2,1,3],[0,1,2,1,3,2,1,2]];
 //         6 soft hat · 7 lead echo · 8 harmony (25 % pulse) · 9 crash
 function compose(k){
   if(k==='over')return jingle();
-  const[,bpm,root,sc,pA,pB,seed,bs,ds,as]=SONG[k],s=SC[sc],six=60/bpm/4,N=[],r=mulberry(seed),pick=a=>a[Math.floor(r()*a.length)];
+  const[,bpm,root,sc,pA,pB,seed,bs,ds,as,x={}]=SONG[k],s=SC[sc],six=60/bpm/4,N=[],r=mulberry(seed),pick=a=>a[Math.floor(r()*a.length)];
   const P=d=>root+s[((d%7)+7)%7]+12*Math.floor(d/7);
   const add=(st,len,m,v,vel=1)=>N.push([st*six,len*six,m,v,vel]);
   const cells=[[2,2],[1,1,2],[3,1],[2,1,1],[4],[1,1,1,1],[1,3],[2,2]];
@@ -379,7 +423,7 @@ function compose(k){
     m.push([28,4,pick([0,7])]);   // phrase ends held on the root
     return m;
   }
-  const mA=motif(),mB=motif();
+  const mA=motif(),mB=motif(),mT=x.mot||mA;
   for(let b=0;b<32;b++){
     const sec=b<4?0:b<12?1:b<20?2:b<28?3:4,prog=sec===2?pB:pA,dg=prog[b%prog.length],t=b*16;
     const c=[P(dg),P(dg+2),P(dg+4),P(dg)+12],ap=ARP[sec===2?(as+1)%3:as];
@@ -394,19 +438,20 @@ function compose(k){
     for(const[st,len,o]of B)add(t+st,len*.85,lo+o,2);
     // drums
     const D=[{4:[0,8],5:[4,12]},{4:[0,10],5:[12]},{4:[0,4,8,12],5:[4,12]},{4:[0,6,10],5:[4,12]}][ds];
-    const light=sec===4||b<2;
+    const light=x.drive?sec===4&&b>=30:sec===4||b<2;
     for(const st of D[4])if(!light||st===0)add(t+st,.3,36,4);
-    if(!light)for(const st of D[5])add(t+st,.3,38,5,ds===1?.6:1);
+    if(!light&&!(x.drive&&sec===4))for(const st of D[5])add(t+st,.3,38,5,ds===1?.6:1);
     for(let i=0;i<16;i+=ds===3?1:2)add(t+i,.2,42,i%4===2?3:6,ds===3&&i%2?.5:1);
-    if([3,11,19,27,31].includes(b))for(let i=12;i<16;i++)add(t+i,.3,38,5,.45+(i-12)*.18);
-    if([4,12,20].includes(b))add(t,8,49,9);
+    if(x.drive&&sec===4)for(let i=0;i<16;i+=b<30?2:1)add(t+i,.3,38,5,.3+.7*((b-28)*16+i)/64);   // build-up into the loop
+    else if([3,11,19,27,31].includes(b))for(let i=12;i<16;i++)add(t+i,.3,38,5,.45+(i-12)*.18);
+    if((x.drive?[0,4,12,20]:[4,12,20]).includes(b))add(t,8,49,9);
     // lead: A, B, A' with harmony a third below; echo 3 sixteenths late (the NES delay trick)
     if(sec>=1&&sec<=3){
-      const m=sec===2?mB:mA,h=(b%2)*16;
+      const m=sec===2?mB:mT,h=(b%2)*16;
       for(const[st,len,d]of m){if(st<h||st>=h+16)continue;
         const oc=P(dg+d)+12>88?0:12,p=P(dg+d)+oc;
         add(t+st-h,len-.15,p,0);add(t+st-h+3,len-.15,p,7,.5);
-        if(sec===3)add(t+st-h,len-.15,P(dg+d-2)+oc,8)}
+        if(sec===3||x.drive)add(t+st-h,len-.15,P(dg+d-2)+oc,8)}
     }
     if(sec===4&&b<30)add(t,15,P(dg)+12,0,.7);
   }
@@ -469,15 +514,16 @@ function voice(n,t){
     l.connect(lg);os.forEach(o=>lg.connect(o.detune));l.start(t);l.stop(t+d+R+.02)}
   os.forEach(o=>{o.start(t);o.stop(t+d+R+.02)});
 }
-function nextSong(){   // shuffled run playlist, no song twice in a row
-  if(!PL.q.length){PL.q=POOL.filter(k=>k!==PL.cur);for(let i=PL.q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[PL.q[i],PL.q[j]]=[PL.q[j],PL.q[i]]}}
+function nextSong(){   // shuffled run playlist, no song twice in a row; a jukebox pick plays on repeat
+  const j=jbox();if(j)return j;
+  if(!PL.q.length){PL.q=POOL.filter(k=>k!==PL.cur&&songOk(k));for(let i=PL.q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[PL.q[i],PL.q[j]]=[PL.q[j],PL.q[i]]}}
   return PL.q.pop();
 }
 // k: 'menu' | 'over' | a run kind ('daily', 'endless': its theme first, then the shuffled pool) | null = silence.
 // fresh: a new run, so a run kind moves on to the next song instead of repeating the one cut off.
 function music(k,fresh){
   MW=k;
-  if(k==='daily'||k==='endless'){if(!PL||PL.k!==k)PL={k,cur:k,q:[]};else if(fresh)PL.cur=nextSong()}
+  if(k==='daily'||k==='endless'){if(!PL||PL.k!==k)PL={k,cur:jbox()||k,q:[]};else if(fresh)PL.cur=nextSong()}
   if(M&&M.k===k&&!fresh)return;
   if(mgain){const g=mgain;try{g.gain.setTargetAtTime(0,ac.currentTime,.04)}catch(e){}setTimeout(()=>g.disconnect(),400);mgain=null}
   M=null;if(!k||!ac||store.get('pulse_mute',0))return;
@@ -560,7 +606,7 @@ function show(id){for(const s of ['menu','end','pause','ach'])$(s).classList.tog
 function hint(txt){$('hint').textContent=txt;$('hint').classList.toggle('hide',!txt)}
 
 function start(kind){
-  music(kind==='tut'?'menu':kind,kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.combo=0;G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;
+  music(kind==='tut'?'menu':kind,kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.run={wob:0,out:0,bp:0};G.combo=0;G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;
   G.rng=kind==='daily'?mulberry(SEED):Math.random;
   if(kind==='daily'){
     // continue a daily left halfway: replay spec() for the rings already played to restore the RNG
@@ -599,7 +645,7 @@ function judge(r){
   rip.push({t:now,r:R.rt,sh:R.sh});if(g===0)burst(R.rt,now);if(g===3)G.shakeT=now;
   buzz(g);
   if(g===0&&G.kind!=='tut'){   // every Perfect tap counts, Salvo taps included
-    ST.p++;ST.c=Math.max(ST.c,G.combo);store.set('pulse_stat',ST);
+    ST.p++;ST.c=Math.max(ST.c,G.combo);ST.sh=(ST.sh||0)|1<<Math.max(0,SHP.indexOf(R.sh?R.sh.n:0));store.set('pulse_stat',ST);
     ach('perf1');if(R.type==='ghost')ach('blind');milestones();
   }
   if(R.type==='salvo'){
@@ -607,9 +653,11 @@ function judge(r){
     if(R.k<R.n)return;   // more rings to come in this Salvo
     // the Salvo counts as one ring: Miss if more than half its taps missed, else their rounded mean
     g=G.grade=R.sub.filter(q=>q===3).length*2>R.n?3:Math.round(R.sub.reduce((a,b)=>a+b,0)/R.n);
-    if(!R.sub.includes(3))ach('salvo');
+    if(!R.sub.includes(3))ach('salvo');if(R.sub.every(q=>q===0))ach('salvoP');
   }else sfx(g);
   G.phase='hit';G.res.push(g);
+  if(G.kind!=='tut'){   // per-run counts (G.run, reset in start())
+    const c=G.run;if(R.type==='wob'&&g<3&&++c.wob>=3)ach('wob3');if(R.type==='out'&&g<3&&++c.out>=5)ach('out5');if(R.type==='ghost'&&g===0&&++c.bp>=3)ach('blind3')}
   if(G.kind!=='tut')G.score+=GR[g][2];if(G.kind==='endless'&&g<3){G.rings++;milestones()}
   if(G.kind==='tut'){
     G.retry=g===3;if(g<3)G.step++;hud();
@@ -686,7 +734,7 @@ function pdraw(c,p,X,Y,k){
 /* ---------- results ---------- */
 function finish(){
   G.mode='over';G.pend=null;music('over');
-  if(G.kind==='daily'){store.set('pulse_d'+DAY,{s:G.score,r:G.res});dailyAch(G.score,G.res)}
+  if(G.kind==='daily'){store.set('pulse_d'+DAY,{s:G.score,r:G.res});dailyAch(G.score,G.res);const h=new Date().getHours();if(h<7)ach('early');if(h>=23)ach('owl')}
   else saveBest();
   milestones();
   go(()=>{$('hud').classList.add('hide');hint('');result(G.kind,G.score,G.res)});   // grows out of the disc
@@ -742,6 +790,10 @@ function picks(){
   const l=look(),pk=(it,k,on,sw)=>`<button class="pk${on?' on':''}${got(it.need)?'':' lock'}" data-k="${k}" data-id="${it.id}" aria-pressed="${on}" aria-label="${it.n}${got(it.need)?'':' (locked)'}">${sw}${it.n}</button>`;
   $('pkT').innerHTML=THEMES.map(t=>pk(t,'t',l.t===t,`<i class="sw" style="background:conic-gradient(${t.pal.map((p,i,a)=>`${p[0]} ${i/a.length*360}deg ${(i+1)/a.length*360}deg`).join(',')})">${got(t.need)?'':LOCK}</i>`)).join('');
   $('pkB').innerHTML=BURSTS.map(b=>pk(b,'b',l.b===b,`<i class="sw"><canvas data-st="${b.id}"></canvas>${got(b.need)?'':LOCK}</i>`)).join('');
+  const j=jbox(),NOTE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18.5V6l11-2.5v12" stroke="currentColor" stroke-width="2.4" fill="none"/><circle cx="6.5" cy="18.5" r="3"/><circle cx="17.5" cy="16" r="3"/></svg>';
+  $('pkM').innerHTML=[{id:'',n:'Shuffle'}].concat(POOL.map(k=>({id:k,n:SONG[k][0],need:(BONUS.find(q=>q.id===k)||{}).need}))).map(it=>{
+    const on=(j||'')===it.id,ok=got(it.need);
+    return`<button class="jk${on?' on':''}${ok?'':' lock'}" data-k="m" data-id="${it.id}" aria-pressed="${on}">${ok?(it.id?NOTE:'🔀'):LOCK.replace('class="lk"','')}${it.n}</button>`}).join('');
   // still preview of each burst style in its swatch
   for(const c of $('pkB').querySelectorAll('canvas')){
     const D=Math.min(devicePixelRatio||1,2.5),cx=c.getContext('2d'),st=c.dataset.st;c.width=c.height=Math.round(44*D);cx.scale(D,D);
@@ -749,21 +801,24 @@ function picks(){
 }
 function achScreen(){
   G.mode='ach';G.ring=null;show('ach');$('ach').scrollTop=0;$('pkH').textContent='';
-  const seen=store.get('pulse_achv',0),n=ACH.filter(a=>A[a[0]]).length,looks=THEMES.concat(BURSTS);
-  $('aSub').textContent=`${n} of ${ACH.length} · ${looks.filter(q=>got(q.need)).length} of ${looks.length} looks`;
+  const seen=store.get('pulse_achv',0),n=ACH.filter(a=>A[a[0]]).length,un=THEMES.concat(BURSTS,BONUS).filter(q=>q.need);
+  $('aSub').textContent=`${n} of ${ACH.length} · ${un.filter(q=>got(q.need)).length} of ${un.length} unlocks`;
   picks();
   $('aList').innerHTML=ACH.map(([id,name,how,goal,prog])=>{
-    const g=!!A[id],r=reward(id),v=goal&&!g?Math.min(goal,prog()):0;
+    const g=!!A[id],v=goal&&!g?Math.min(goal,prog()):0,hid=!g&&SECRET.has(id),r=hid?null:reward(id);
+    if(hid){name='???';how='Secret'}
     return`<li class="${g?'got':''}"><span class="ic" aria-hidden="true">${g?'★':'☆'}</span><span class="tx"><b>${name}${g&&A[id]>seen?'<em class="nw">NEW</em>':''}</b><small>${how}</small>${r?`<small class="rw">${g?'Unlocked':'Unlocks'} ${r[0]} ${r[1]}</small>`:''}${goal&&!g?`<span class="pr"><span class="bar"><i style="width:${v/goal*100}%"></i></span><small>${v} / ${goal}</small></span>`:''}</span></li>`}).join('');
   store.set('pulse_achv',Date.now());
 }
 $('ach').addEventListener('click',e=>{
-  const b=e.target.closest('.pk');if(!b)return;
-  const k=b.dataset.k,it=(k==='t'?THEMES:BURSTS).find(q=>q.id===b.dataset.id),c=centre(b);
+  const b=e.target.closest('.pk,.jk');if(!b)return;
+  const k=b.dataset.k,id=b.dataset.id,c=centre(b);
+  const it=k==='m'?{id,n:id?SONG[id][0]:'Shuffle',need:(BONUS.find(q=>q.id===id)||{}).need}:(k==='t'?THEMES:BURSTS).find(q=>q.id===id);
   if(k==='b')burst(0,performance.now(),{x:c.x,y:c.y,st:it.id});   // locked ones preview too: a teaser
-  if(!got(it.need)){const a=achOf(it.need);$('pkH').textContent=`🔒 ${it.n}: ${a[2]} (“${a[1]}”)`;buzz(2);return}
-  const l=store.get('pulse_look',{});l[k]=it.id;store.set('pulse_look',l);$('pkH').textContent='';
+  if(!got(it.need)){const a=achOf(it.need);$('pkH').textContent=SECRET.has(it.need)&&!A[it.need]?`🔒 ${it.n}: a secret achievement`:`🔒 ${it.n}: ${a[2]} (“${a[1]}”)`;buzz(2);return}
+  const l=store.get('pulse_look',{});if(k==='m'&&!id)delete l.m;else l[k]=id;store.set('pulse_look',l);$('pkH').textContent='';
   if(k==='t')setPal(DAY);
+  if(k==='m')music(id||'menu');   // preview: the picked song plays right here
   picks();
 });
 
