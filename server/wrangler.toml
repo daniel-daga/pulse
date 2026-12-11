@@ -11,7 +11,7 @@ LB_OFF = "0"
 [[d1_databases]]
 binding = "DB"
 database_name = "pulse-lb"
-database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"
+database_id = "840d4e25-d49a-4f01-bdd0-a107753d0b28"
 
 # 10 posts per minute per player
 [[ratelimits]]

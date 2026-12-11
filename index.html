@@ -1218,7 +1218,7 @@ $('bCopy').onclick=async()=>{
    goes to the server before the player enters a name, except loading the leaderboard screen: if it is
    down there, or switched off (LB_OFF in server/wrangler.toml, answers 503 "off"), the screen says
    so and the links hide until the next load (LBON). */
-const LB_='';
+const LB_='https://pulse-lb.daniel-b55.workers.dev';
 let LBON=!!LB_;
 // names: 2-14 letters (accents and other marks included, at most 2 in a row), digits, space _ . -
 const LBN=/^(?!.*\p{M}{3})[\p{L}\p{N}][\p{L}\p{M}\p{N} _.\-]{1,13}$/u;
