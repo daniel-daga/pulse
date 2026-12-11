@@ -675,12 +675,16 @@ function spec(n,rnd,kind){
   let type='in';
   if(kind==='daily'){if(n===2)type='out';else if(n>=3){const pool=n>=6?['in','out','wob','ghost']:['in','out','wob'];type=pool[Math.floor(rnd()*pool.length)]}}
   else if(n>=4){const q=rnd();type=q<.45?'in':q<.65?'out':q<.85?'wob':(n>=8?'ghost':'in')}
-  // Salvo (Endless only, from level 2): 3-4 shrinking rings in a row, all visible from the start, so
+  // Salvo (Endless only, from level 2): shrinking rings in a row, all visible from the start, so
   // the gaps between them show the rhythm. at = start offsets in s; from ring 18 also long-short-short.
+  // Size grows with the level (3 up to 6; the last shape of a level has the most), gaps shrink with it.
+  // Scatter (sp, from level 3, the last shape of level 3 always): small shapes side by side, each at
+  // its own spot (spots(), look only), so the eye has to move; same timing rules as a Salvo.
   if(kind==='endless'&&L>=1&&(p===9||rnd()<(p<4?.05:.1+(p-4)*.08))){
-    const gap=.42,cnt=p===9&&L>=2||n>=19&&rnd()<.5?4:3,odd=n>=17&&rnd()<.4,at=[0];
+    const top=[3,3,4,5,5,6][Math.min(L,5)],cnt=p===9?top:Math.max(3,top-(rnd()<.5?1:0));
+    const sp=L>=2&&(L===2&&p===9||rnd()<.4),gap=sp?.55:cnt<5?.42:cnt<6?.36:.32,odd=!sp&&n>=17&&rnd()<.4,at=[0];
     for(let i=1;i<cnt;i++)at.push(at[i-1]+gap*(odd?(i===1?1.5:.75):1));
-    return{type:'salvo',rt:.12+rnd()*.08,r0:.62,v:v*.8,n:cnt,at,k:0,sub:[]};
+    return sp?{type:'salvo',sp:1,rt:.06+rnd()*.04,r0:.24,v:v*.35,n:cnt,at,k:0,sub:[]}:{type:'salvo',rt:.12+rnd()*.08,r0:.62,v:v*.8,n:cnt,at,k:0,sub:[]};
   }
   const rt=.1+rnd()*.1;
   return{type,rt,r0:.62,v:type==='out'?v*.55:v};
@@ -705,6 +709,17 @@ function tint(R,r){   // tint shift: from a at the start to b at the target
 }
 // radius of ring i of a Salvo; the later rings start further out, beyond r0
 function sr(R,i,t){return R.r0-R.v*(t-R.at[i])}
+// Scatter: a spot per shape, offsets from the centre in px; inside the screen with room for the
+// incoming shape. Targets never overlap (each keeps clear of all others, d0); among spots that do,
+// the one furthest from the shape before (up to .35 S) wins. Look only: Math.random, never a game RNG.
+function spots(R){const m=(R.r0+.05)*S,ax=Math.max(0,W/2-m-12),ay=Math.max(0,H/2-m-72),d0=R.rt*S*2.3+8,out=[];
+  for(let i=0;i<R.n;i++){let b=null,bs=-1e9;
+    for(let j=0;j<80;j++){const c=[(Math.random()*2-1)*ax,(Math.random()*2-1)*ay];let near=1e9;
+      for(const o of out)near=Math.min(near,Math.hypot(c[0]-o[0],c[1]-o[1]));
+      const sc=(near>=d0?1e6:near*1e3)+(i?Math.min(S*.35,Math.hypot(c[0]-out[i-1][0],c[1]-out[i-1][1])):0);
+      if(sc>bs){bs=sc;b=c}}
+    out.push(b)}
+  return out}
 function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.type==='wob')return R.r0-R.v*(t-.7*Math.sin(5*t)/5);return R.r0-R.v*t}
 
 /* Game time is a virtual clock vt(): it stops while paused and stays frozen for HOLD ms after
@@ -752,7 +767,7 @@ function tutorial(after){
   start('tut');
 }
 function next(first){
-  const R=G.kind==='tut'?{...TUT[G.step]}:spec(G.res.length,G.rng,G.kind);R.sh=G.kind==='tut'?R.sh||null:shape(G.res.length,G.kind);
+  const R=G.kind==='tut'?{...TUT[G.step]}:spec(G.res.length,G.rng,G.kind);R.sh=G.kind==='tut'?R.sh||null:shape(G.res.length,G.kind);if(R.sp)R.pos=spots(R);
   const v=vt(performance.now()),old=G.ring;
   // the target morphs from the last ring's shape and size into the new one before the ring starts
   G.morph=first!==true&&old?{sh:old.sh,r:old.rt,t:v}:null;
@@ -762,7 +777,8 @@ function next(first){
   G.t0=v+(first===true?650:lv?1500:380);if(first!==true)setPal(pi+1);
   if(lv&&!CALM.matches){const now=performance.now();FL.flash=now;FL.wv.push({t:now,g:0,r:0,X:W/2,Y:H*.5},{t:now,g:0,r:S*.25,X:W/2,Y:H*.5})}
   if(G.kind==='tut')hint((G.retry?'Try again · ':'')+R.cap);
-  G.label=NAMES[R.type]||'';G.labelT=G.lv?G.t0:v;hud();
+  // from level 5 in Endless the type is no longer named: it shows only in how the shape moves
+  G.label=G.kind==='endless'&&n>=40?'':R.sp?'Scatter':NAMES[R.type]||'';G.labelT=G.lv?G.t0:v;hud();
 }
 function tap(){
   const n=performance.now();
@@ -773,7 +789,10 @@ function judge(r){
   const R=G.ring,e=Math.abs(r-R.rt),now=performance.now(),v=vt(now),tt=G.tt;G.tt=null;   // tt: tap time for the leaderboard replay, null = slipped past
   let g=GR.findIndex(q=>e<q[0]);
   G.hitR=r;G.hitT=v;G.grade=g;G.combo=g===0?G.combo+1:0;
-  rip.push({t:now,r:R.rt,sh:R.sh});if(g<3&&!CALM.matches)FL.wv.push({t:now,g,r:R.rt*S,X:W/2,Y:H*.5});if(g===0){burst(R.rt,now);FL.flash=now}if(g===3){G.shakeT=now;FL.miss=now}
+  G.hi=R.type==='salvo'?R.k:0;G.hp=R.pos?R.pos[G.hi]:[0,0];const hx=W/2+G.hp[0],hy=H*.5+G.hp[1];   // where it was hit (Scatter: its spot)
+  if(R.pos)rip.push({t:now,px:R.rt*S,X:hx,Y:hy,sp:S*.25,sh:R.sh});else rip.push({t:now,r:R.rt,sh:R.sh});
+  if(g<3&&!CALM.matches)FL.wv.push({t:now,g,r:R.rt*S,X:hx,Y:hy});
+  if(g===0){const k0=parts.length;burst(R.rt,now);if(R.pos)for(let j=k0;j<parts.length;j++){parts[j].ox=hx;parts[j].oy=hy}FL.flash=now}if(g===3){G.shakeT=now;FL.miss=now}
   buzz(g);
   if(g===0&&G.kind!=='tut'){   // every Perfect tap counts, Salvo taps included
     ST.p++;ST.c=Math.max(ST.c,G.combo);ST.sh=(ST.sh||0)|1<<Math.max(0,SHP.indexOf(R.sh?R.sh.n:0));store.set('pulse_stat',ST);
@@ -799,7 +818,7 @@ function judge(r){
   hud();hint('');
   if(G.kind==='daily')store.set('pulse_d'+DAY,{s:G.score,r:G.res,t:G.taps});   // progress survives quit/reload
   const over=G.kind==='daily'?G.res.length>=10:g===3;
-  if(over&&g===3&&!CALM.matches){G.shat=true;shatter(W/2,H*.5,G.hitR*S,R.sh,ang(R,G.hitR),now)}   // the Miss that ends the run breaks the shape
+  if(over&&g===3&&!CALM.matches){G.shat=true;shatter(W/2+G.hp[0],H*.5+G.hp[1],G.hitR*S,R.sh,ang(R,G.hitR),now)}   // the Miss that ends the run breaks the shape
   G.pend={at:v+(over?950:560),fn:over?finish:next};
 }
 function endTutorial(){store.set('pulse_tut',1);go(()=>G.after?start(G.after):menu())}
@@ -1006,10 +1025,10 @@ function morphPath(X,Y,ra,a,rb,b,k){
 // size readable; it breathes a little on the beat and on a hit lights up fully, a little larger and
 // thicker. sh = shape (null: circle), drawn at its resting angle.
 // m = {sh,r,k}: morph from shape m.sh with radius m.r (k=0) into sh with radius r (k=1).
-function disc(X,Y,r,pop,sh,m){
-  pop=pop||0;r*=1+.07*pop;const an=sh?sh.rot:0,p=()=>m?morphPath(X,Y,m.r,m.sh,r,sh,m.k):path(X,Y,r,sh,an);
-  x.save();x.globalCompositeOperation='lighter';x.fillStyle=css(F.neon,.05+.06*pop);p();x.fill();x.restore();
-  tube(p,F.neon,INK,Math.max(2.5,S*.011,r*.05)*(1+.6*pop),.38+.07*FL.beat+.62*pop);
+function disc(X,Y,r,pop,sh,m,al){
+  pop=pop||0;al=al==null?1:al;r*=1+.07*pop;const an=sh?sh.rot:0,p=()=>m?morphPath(X,Y,m.r,m.sh,r,sh,m.k):path(X,Y,r,sh,an);
+  x.save();x.globalCompositeOperation='lighter';x.fillStyle=css(F.neon,(.05+.06*pop)*al);p();x.fill();x.restore();
+  tube(p,F.neon,INK,Math.max(2.5,S*.011,r*.05)*(1+.6*pop),(.38+.07*FL.beat+.62*pop)*al);
 }
 // a moving shape: neon tube, halo in the field's neon (cream) or in the neon of its tint / grade colour
 function ring(X,Y,r,a,col,lw,sh,an){
@@ -1131,17 +1150,23 @@ function frame(now){
     ring(LX,LY,hit?rt:r0-(r0-rt)*(calm?q:q**1.6),hit?1-(ph-tr)/.7:calm?q/.2:.08+.92*q*q,INK,Math.max(3,u*.06),sh,sh?sh.rot:0);
   }
   else if(G.mode==='over'&&G.ring){   // last disc and graded ring stay behind the blurred end screen
-    const R=G.ring;disc(X,Y,R.rt*S,0,R.sh);if(!G.shat)ring(X,Y,G.hitR*S,.9,GR[G.grade][3],0,R.sh,ang(R,G.hitR));
+    const R=G.ring,hp=G.hp||[0,0],hx=X+hp[0],hy=Y+hp[1];disc(hx,hy,R.rt*S,0,R.sh);if(!G.shat)ring(hx,hy,G.hitR*S,.9,GR[G.grade][3],0,R.sh,ang(R,G.hitR));
   }
   else if(G.mode==='play'&&G.ring){
     const v=vt(now),R=G.ring,t=(v-G.t0)/1000;
     const sub=R.type==='salvo'&&R.k>0&&v-G.hitT<560;   // flash of a hit inside a running Salvo
     const mk=G.morph?(v-G.morph.t)/300:1;if(mk>=1)G.morph=null;
-    const m=G.morph&&{sh:G.morph.sh,r:G.morph.r*S,k:1-(1-Math.max(0,mk))**3};
-    disc(X,Y,R.rt*S,G.phase==='hit'||sub?Math.max(0,1-(v-G.hitT)/220):0,R.sh,m);
+    const m=G.morph&&!R.pos&&{sh:G.morph.sh,r:G.morph.r*S,k:1-(1-Math.max(0,mk))**3},pop=G.phase==='hit'||sub?Math.max(0,1-(v-G.hitT)/220):0;
+    const P=i=>R.pos?[X+R.pos[i][0],Y+R.pos[i][1]]:[X,Y],hp=P(G.phase==='hit'||sub?G.hi:0);
+    if(R.pos){   // Scatter: a target at every spot still to come, the next one bright; the one just hit pops
+      if(pop>0)disc(hp[0],hp[1],R.rt*S,pop,R.sh);
+      for(let i=R.n-1;i>=R.k;i--){const c=P(i);disc(c[0],c[1],R.rt*S,0,R.sh,null,i===R.k?1:.3)}}
+    else disc(X,Y,R.rt*S,pop,R.sh,m);
     if(G.phase==='play'&&t>=0&&R.type==='salvo'){
       const r=sr(R,R.k,t);if(r<R.rt-.04){G.tt=null;judge(r)}
-      if(G.phase==='play'){const a=Math.min(1,t/.15);for(let i=R.k;i<R.n;i++){const q=sr(R,i,t);ring(X,Y,q*S,a,tint(R,q),0,R.sh,ang(R,q))}}
+      if(G.phase==='play'){const a=Math.min(1,t/.15);for(let i=R.k;i<R.n;i++){const q=sr(R,i,t),c=P(i);
+        if(R.pos){if(q>R.r0+.05)continue;ring(c[0],c[1],q*S,Math.min(1,(R.r0+.05-q)/.07),tint(R,q),0,R.sh,ang(R,q))}   // comes in at its own spot when its turn nears
+        else ring(X,Y,q*S,a,tint(R,q),0,R.sh,ang(R,q))}}
     }
     else if(G.phase==='play'&&t>=0){
       const r=rad(R,t);
@@ -1153,10 +1178,10 @@ function frame(now){
         ring(X,Y,r*S,a,tint(R,r),lw,R.sh,ang(R,r))}
     }
     if(G.phase==='hit'||sub){
-      const k=(v-G.hitT)/560;if(!G.shat)ring(X,Y,G.hitR*S,1-k*.6,GR[G.grade][3],0,R.sh,ang(R,G.hitR));
+      const k=(v-G.hitT)/560;if(!G.shat)ring(hp[0],hp[1],G.hitR*S,1-k*.6,GR[G.grade][3],0,R.sh,ang(R,G.hitR));
       const word=G.grade===0&&G.combo>1?`Perfect ×${G.combo}`:GR[G.grade][1];
       const pk=Math.min(1,(v-G.hitT)/180);
-      text(word,X,Y-R.rt*S-S*.14,Math.min(S*.085,W/(word.length*.78)),1.4-k,1+.35*(1-pk)**3);
+      text(word,hp[0],hp[1]-R.rt*S-S*.14,Math.min(S*.085,W/(word.length*.78)),1.4-k,1+.35*(1-pk)**3);
     }
     const lk=(v-G.labelT)/1100;
     if(!G.paused&&now<G.resumeAt&&G.phase==='play')text('Ready',X,Y-R.rt*S-S*.14,S*.06,1,1);

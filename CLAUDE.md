@@ -54,9 +54,15 @@ the code.
 - Endless levels (in `spec()`): 10 shapes each. Speed climbs through a level (+0.035 per shape) and
   drops back at the next, each level starting 0.18 faster than the last up to 0.6 (level 3 on).
   Between levels a longer gap (1.5 s, `G.lv`): "Level N" over the target, a flash and two waves of
-  light; the dust speeds up through a level (`FL.lv`, look only).
+  light; the dust speeds up through a level (`FL.lv`, look only). From level 5 shapes carry no type
+  label (`next()`): the type shows only in how they move.
 - Salvo (`type:'salvo'`, Endless only, from level 2): chance rises through a level (5 % on its first
-  4 shapes, then 10 % up to 42 %), its 10th shape is always one (4 shapes from level 3); 3–4 shrinking shapes in a row, offsets
+  4 shapes, then 10 % up to 42 %), its 10th shape is always one. Size by level 3/4/5/5/6 (level 6
+  on: 6) for the 10th, others one less half the time (at least 3); gaps shrink with the size.
+  Scatter (`R.sp`, from level 3, 40 % of Salvos, always the 10th of level 3; label "Scatter"):
+  small shapes (`r0` .24) each at its own spot (`R.pos` from `spots()`, look only, targets never
+  overlap), coming in one by one; the next target bright, later ones dim; hit feedback, ripples and
+  shatter at the spot (`G.hi`, `G.hp`). Shrinking shapes in a row, offsets
   in `at` (s), radius via `sr()`, `k` = next shape to tap, `sub` = its grades. Counts as one shape in
   `res`/score: Miss if more than half its taps missed, else the rounded mean. Never in the Daily
   pool without a `DAY >= N` gate.

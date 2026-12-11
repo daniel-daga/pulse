@@ -10,12 +10,16 @@ function spec(n,rnd,kind){
   let type='in';
   if(kind==='daily'){if(n===2)type='out';else if(n>=3){const pool=n>=6?['in','out','wob','ghost']:['in','out','wob'];type=pool[Math.floor(rnd()*pool.length)]}}
   else if(n>=4){const q=rnd();type=q<.45?'in':q<.65?'out':q<.85?'wob':(n>=8?'ghost':'in')}
-  // Salvo (Endless only, from level 2): 3-4 shrinking rings in a row, all visible from the start, so
+  // Salvo (Endless only, from level 2): shrinking rings in a row, all visible from the start, so
   // the gaps between them show the rhythm. at = start offsets in s; from ring 18 also long-short-short.
+  // Size grows with the level (3 up to 6; the last shape of a level has the most), gaps shrink with it.
+  // Scatter (sp, from level 3, the last shape of level 3 always): small shapes side by side, each at
+  // its own spot (spots(), look only), so the eye has to move; same timing rules as a Salvo.
   if(kind==='endless'&&L>=1&&(p===9||rnd()<(p<4?.05:.1+(p-4)*.08))){
-    const gap=.42,cnt=p===9&&L>=2||n>=19&&rnd()<.5?4:3,odd=n>=17&&rnd()<.4,at=[0];
+    const top=[3,3,4,5,5,6][Math.min(L,5)],cnt=p===9?top:Math.max(3,top-(rnd()<.5?1:0));
+    const sp=L>=2&&(L===2&&p===9||rnd()<.4),gap=sp?.55:cnt<5?.42:cnt<6?.36:.32,odd=!sp&&n>=17&&rnd()<.4,at=[0];
     for(let i=1;i<cnt;i++)at.push(at[i-1]+gap*(odd?(i===1?1.5:.75):1));
-    return{type:'salvo',rt:.12+rnd()*.08,r0:.62,v:v*.8,n:cnt,at,k:0,sub:[]};
+    return sp?{type:'salvo',sp:1,rt:.06+rnd()*.04,r0:.24,v:v*.35,n:cnt,at,k:0,sub:[]}:{type:'salvo',rt:.12+rnd()*.08,r0:.62,v:v*.8,n:cnt,at,k:0,sub:[]};
   }
   const rt=.1+rnd()*.1;
   return{type,rt,r0:.62,v:type==='out'?v*.55:v};

@@ -181,7 +181,9 @@ Reihenfolge: Salve in Endless bauen, am Handy testen, erst dann über den Daily-
 - **Salven eskalieren zum Levelende.** Gebaut 2026-12-11: Chance steigt im Level, die 10. Form
   ist ab Level 2 immer eine Salve. Idee: Mehr und dichtere Salven gegen Ende eines Levels, danach
   wieder Pause. Passt zum Sägezahn oben; heute ist die Salve eine feste 22-%-Chance ab Form 12.
-- **Mehrere Formen nebeneinander.** Spielerisch wie eine Salve (mehrere Tipps hintereinander),
+- **Mehrere Formen nebeneinander.** Gebaut 2026-12-11 als „Scatter“ (ab Level 3, eine Salven-Variante
+  mit kleinen Formen an eigenen Stellen, Ziele überlappen nie). Dazu: Salven wachsen bis 6 Formen,
+  ab Level 5 keine Beschriftung mehr. Doppelform verworfen (Owner, 2026-12-11). Idee: Spielerisch wie eine Salve (mehrere Tipps hintereinander),
   aber an verschiedenen Stellen des Bildschirms, damit der Blick nicht immer in der Mitte klebt.
   Nah an „Zwei Scheiben“ oben, nur ohne Zwei-Daumen-Bedienung: weiter ein Tipp irgendwo zählt für
   die Form, die zeitlich dran ist.
