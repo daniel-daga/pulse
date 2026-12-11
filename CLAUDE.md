@@ -41,7 +41,7 @@ the code.
 - Shapes (`shape()`, `R.sh`): circle or 3–6 sides, tint from `TINT`, optional spin that lines up
   exactly at the target (`ang()`), optional tint shift (`tint()`). Look only: grading stays on the
   radius (circumradius). Daily shapes use their own RNG per ring index (`mulberry(SEED*64+n+7)`),
-  never the ring RNG. Warm-up and first rings (Daily 2, Endless 4) are plain circles.
+  never the ring RNG. Warm-up shapes are fixed in `TUT` (one triangle); first rings (Daily 2, Endless 4) are plain circles.
   Between rings the target morphs (300 ms, `G.morph`, `morphPath()`) from the old shape and size
   into the new one, during the gap before the ring starts.
 - Grade windows (`GR`): radius error < 0.008 / 0.02 / 0.04 of the short screen side.
@@ -56,7 +56,7 @@ the code.
   ring is drawn or auto-missed.
 - Pause: button top-left, Esc/P, and automatically when the page is hidden. Daily has no Restart
   (that would allow rerolling the shared score), only Resume and Menu (progress kept).
-- Tutorial (`TUT`): four slow rings (normal, Reverse, Wobble, Blind); a miss repeats the step. Runs
+- Tutorial (`TUT`): five slow rings (normal, triangle, Reverse, Wobble, Blind); a miss repeats the step. Runs
   before the first Daily/Endless, or from "How to play" in the menu; skippable in the pause menu.
   Shown to players as "Warm-up" with a banner (`#ban`) saying it is not scored and what follows.
 - Screen changes all go through `go(fn, origin)`: a View Transition whose new view grows as a circle

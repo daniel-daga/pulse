@@ -151,9 +151,11 @@ const PAL=[['#ff5b35','#5e1606'],['#2a52e0','#0c1a57'],['#0f9d8a','#04392f'],['#
 const GR=[[.008,'Perfect',100,'#8af5a8','🟩'],[.02,'Great',60,'#ffe066','🟨'],[.04,'Okay',30,'#ffa94d','🟧'],[9,'Miss',0,'#ff6b6b','🟥']];
 const NAMES={out:'Reverse',wob:'Wobble',ghost:'Blind',salvo:'Salvo'};
 const INK='#fff8ee';
-// Tutorial: four slow practice rings, one per ring type. A miss repeats the step.
+// Tutorial: five slow practice rings: normal, a shape (so players see there are others), then one
+// per ring type. A miss repeats the step.
 const TUT=[
   {type:'in',rt:.16,r0:.62,v:.2,cap:'Tap anywhere when the shapes line up'},
+  {type:'in',rt:.17,r0:.62,v:.2,sh:{n:3,rot:-Math.PI/2,spin:0,a:'#a6ecff',b:'#a6ecff'},cap:'Shapes too: tap when the outlines match'},
   {type:'out',rt:.16,r0:.62,v:.13,cap:'Reverse: the ring grows from the middle'},
   {type:'wob',rt:.14,r0:.62,v:.28,cap:'Wobble: it speeds up and slows down'},
   {type:'ghost',rt:.16,r0:.62,v:.22,cap:'Blind: the ring fades out. Keep the rhythm'}];
@@ -425,7 +427,7 @@ function tutorial(after){
   start('tut');
 }
 function next(first){
-  const R=G.kind==='tut'?{...TUT[G.step]}:spec(G.res.length,G.rng,G.kind);R.sh=shape(G.res.length,G.kind);
+  const R=G.kind==='tut'?{...TUT[G.step]}:spec(G.res.length,G.rng,G.kind);R.sh=G.kind==='tut'?R.sh||null:shape(G.res.length,G.kind);
   const v=vt(performance.now()),old=G.ring;
   // the target morphs from the last ring's shape and size into the new one before the ring starts
   G.morph=first!==true&&old?{sh:old.sh,r:old.rt,t:v}:null;
