@@ -1,4 +1,6 @@
 // Pulse leaderboard: a Cloudflare Worker with a D1 database (see server/README.md).
+//   GET  /ping -> {on} (health check; the game does not call it). LB_OFF="1" (wrangler.toml [vars]):
+//        on is false and /top and /post answer 503 {error:'off'}
 //   GET  /top?b=d12|w3|e[&c=AT][&p=<pid>]  -> {top:[{n,c,s,h,r,me}], me:{rank,s,c}|null, total, cc}
 //        c filters to one country; cc is the caller's country as Cloudflare sees it
 //   POST /post {p, n, k:'daily'|'endless', d?, seed?, taps, s}
@@ -86,6 +88,9 @@ export default {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     try {
+      const on = env.LB_OFF !== '1';
+      if (req.method === 'GET' && url.pathname === '/ping') return json({ on }, 200, { 'Cache-Control': 'no-store' });
+      if (!on) return err('off', 503);
       if (req.method === 'GET' && url.pathname === '/top') return await top(env, req, url);
       if (req.method === 'POST' && url.pathname === '/post') return await post(env, req);
       return err('not found', 404);

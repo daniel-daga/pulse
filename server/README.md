@@ -40,6 +40,15 @@ npx wrangler d1 execute pulse-lb --local --file schema.sql
 npx wrangler dev                         # http://localhost:8787, set LB_ to that in a local copy
 ```
 
+## Switching it off
+
+- In the game: `const LB_=''` in `index.html` hides everything and sends nothing.
+- On the server: `LB_OFF = "1"` in `wrangler.toml`, then `npx wrangler deploy`. `/top` and `/post`
+  answer 503 "off"; a player who opens the leaderboard reads "switched off" and the links hide until
+  the next load. Scores waiting in players' browsers stay there and post once it is back on.
+- Server down or not reachable within 6 s: the same, "can't reach".
+- The game sends nothing at load; the first request comes when a player opens the leaderboard.
+
 ## Moderation
 
 ```sh

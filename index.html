@@ -1192,8 +1192,11 @@ $('bCopy').onclick=async()=>{
    e (Endless, all time); each can be filtered to one country.
    pulse_lb: {p: random player id, n: name, d: last Daily posted, e: best Endless posted, wk: [week,
    best posted that week], rd/re: last ranks}; pulse_lbr: the best Endless run not posted yet
-   ({seed,taps,s,w}). LB_ = '' hides it all. */
+   ({seed,taps,s,w}). Feature toggle: LB_ = '' hides it all. Nothing goes to the server before the
+   player opens the leaderboard: if it is down there, or switched off (LB_OFF in server/wrangler.toml,
+   answers 503 "off"), the screen says so and the links hide until the next load (LBON). */
 const LB_='';
+let LBON=!!LB_;
 const LBN=/^[\p{L}\p{N}][\p{L}\p{N} _.\-]{1,13}$/u;
 const WEEK=Math.floor((Date.now()-Date.UTC(2026,11,7))/6048e5)+1;
 // LBF: screen to return to; LBT: tab d/e; LBW: Endless this week (else all time); LBC: own country
@@ -1204,9 +1207,10 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const flag=c=>c?String.fromCodePoint(...[...c].map(ch=>127397+ch.charCodeAt(0))):'';
 const land=c=>{try{return new Intl.DisplayNames(['en'],{type:'region'}).of(c)}catch(e){return c}};
 const wkBest=L=>L.wk&&L.wk[0]===WEEK?L.wk[1]:0;
-function lbReq(path,body){
-  return fetch(LB_+path,body?{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)}:{cache:'no-store'})
-    .then(r=>r.json().then(j=>r.ok?j:Promise.reject(j)));
+function lbReq(path,body){   // 6 s, then it counts as not reachable
+  const ab=new AbortController(),tm=setTimeout(()=>ab.abort(),6000);
+  return fetch(LB_+path,{...(body?{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)}:{cache:'no-store'}),signal:ab.signal})
+    .then(r=>r.json().then(j=>r.ok?j:Promise.reject(j))).finally(()=>clearTimeout(tm));
 }
 // remember the run just ended if it beats what was posted this week (or ever) and what is waiting
 function lbKeep(){
@@ -1216,12 +1220,12 @@ function lbKeep(){
 }
 let lbBusy=null;
 function lbFlush(){   // post whatever is waiting; resolves when done (never rejects)
-  if(!LB_||!lbs().n)return Promise.resolve();
+  if(!LBON||!lbs().n)return Promise.resolve();
   if(lbBusy)return lbBusy;
   const go1=async()=>{
     const L=lbs(),base={p:L.p,n:L.n},d=store.get('pulse_d'+DAY,null),w=store.get('pulse_lbr',null);
     // a 4xx means this run will never be accepted (wrong day, rules changed): drop it, don't retry forever
-    const gone=e=>e&&e.error&&e.error!=='slow down'&&e.error!=='server';
+    const gone=e=>e&&e.error&&!['slow down','server','off'].includes(e.error);
     if(d&&d.r.length>=10&&d.t&&d.t.length===10&&L.d!==DAY){
       try{const j=await lbReq('/post',{...base,k:'daily',d:DAY,taps:d.t,s:d.s});L.d=DAY;L.rd=[j.rank,j.total]}catch(e){if(gone(e))L.d=DAY}
     }
@@ -1240,6 +1244,7 @@ function lbTag(){
   $('bLb').textContent=G.mode==='over'&&r?`Leaderboard · #${r[0]} of ${r[1]}`+(G.kind==='daily'?'':' this week'):'Leaderboard';
 }
 function lbScreen(t){
+  if(!LB_)return;
   LBF=G.mode==='over'?'end':'menu';if(LBF==='menu'){G.mode='lb';G.ring=null}
   LBT=t||(G.mode==='over'&&G.kind==='endless'?'e':'d');
   $('lbTd').textContent='Daily #'+DAY;show('lb');lbJoin(false);lbTab(LBT);
@@ -1264,7 +1269,10 @@ async function lbTab(t){
   for(const el of document.querySelectorAll('[data-lb]'))el.setAttribute('aria-selected',el.dataset.lb===t);
   lbChips();
   if($('lbL').dataset.b!==key){$('lbL').innerHTML='';$('lbS').textContent='Loading…'}
-  let j;try{j=await lbReq('/top?b='+b+(cc?'&c='+cc:'')+(L.p?'&p='+L.p:''))}catch(e){if(q===LBQ)$('lbS').textContent="Can't reach the leaderboard right now";return}
+  let j;try{j=await lbReq('/top?b='+b+(cc?'&c='+cc:'')+(L.p?'&p='+L.p:''))}
+  catch(e){   // down or switched off: say so, and hide the links until the next load
+    if(q!==LBQ)return;if(!e||!e.error||e.error==='off'){LBON=false;lbShow()}
+    $('lbS').textContent=e&&e.error==='off'?'The leaderboard is switched off for now':"Can't reach the leaderboard right now";$('lbJ').classList.add('hide');return}
   if(q!==LBQ)return;
   if(j.cc&&j.cc!==LBCC){LBCC=j.cc;lbChips()}
   // a row: rank, flag and name, the Daily grid in small or the Endless shape count, score
@@ -1288,7 +1296,8 @@ $('lbJ').addEventListener('submit',async e=>{
   store.set('pulse_lb',L);$('lbN').blur();lbJoin(false);
   await lbFlush();lbTab(LBT);
 });
-for(const b of document.querySelectorAll('.lbo'))b.classList.toggle('hide',!LB_);
+function lbShow(){for(const b of document.querySelectorAll('.lbo'))b.classList.toggle('hide',!LBON)}
+lbShow();
 
 retro();menu();requestAnimationFrame(frame);
 // Audio unlock. Browsers only let sound start inside a user gesture, and on phones pointerdown does not

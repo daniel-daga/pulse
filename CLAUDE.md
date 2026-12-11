@@ -147,7 +147,10 @@ the run; it stores its own score and refuses a mismatch. `server/rules.js` is ge
 `spec()`, `sr()`, `rad()` or `mulberry()`. Storage: `pulse_lb` (`{p,n,d,e,wk,rd,re}`: player id,
 name, Daily posted, best Endless posted, `[week, best that week]`, last ranks), `pulse_lbr` (best
 Endless run not posted yet, with its week `w`).
-`LB_` in `index.html` is the Worker URL; empty = leaderboard hidden.
+Feature toggle: `LB_` in `index.html` is the Worker URL, empty = leaderboard hidden. No request before the
+player opens the leaderboard (keep it that way: "no tracking"). Server down (6 s) or switched off
+(`LB_OFF = "1"` in `server/wrangler.toml`, redeploy; answers 503 `off`): the screen says so and
+the links hide until the next load (`LBON`).
 
 ## Next step
 

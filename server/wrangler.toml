@@ -2,6 +2,10 @@ name = "pulse-lb"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 
+# Kill switch: "1" hides the leaderboard in the game (/ping says off) and refuses /top and /post.
+[vars]
+LB_OFF = "0"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "pulse-lb"
