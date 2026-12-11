@@ -170,6 +170,36 @@ Reihenfolge: Salve in Endless bauen, am Handy testen, erst dann über den Daily-
   über den Radius. Im Daily nur ab Stichtag (`DAY >= N`) oder mit eigenem RNG, damit `spec()`
   und vergangene Dailies gleich bleiben. Passt zur Idee „Farbe pro Typ“ oben.
 
+## Ideen-Dump 2026-12-11 (vom Owner, nur Ideen, nichts gebaut)
+
+- **Levels in Endless: Speedup, dann Ruhe.** Ein Abschnitt wird kurz schneller (Formen, Staub,
+  Musik), am Ende des „Levels“ beruhigt sich alles und das nächste startet wieder etwas
+  entspannter. Tempo also als Sägezahn statt als stetige Kurve. Zu beachten: Tempo steckt in
+  `spec()`/`rad()` und muss für den Server-Replay (`server/rules.js`) gleich bleiben; der
+  Staub-/Beat-Effekt ist reine Optik (`FL`, `beatK()`).
+- **Salven eskalieren zum Levelende.** Mehr und dichtere Salven gegen Ende eines Levels, danach
+  wieder Pause. Passt zum Sägezahn oben; heute ist die Salve eine feste 22-%-Chance ab Form 12.
+- **Mehrere Formen nebeneinander.** Spielerisch wie eine Salve (mehrere Tipps hintereinander),
+  aber an verschiedenen Stellen des Bildschirms, damit der Blick nicht immer in der Mitte klebt.
+  Nah an „Zwei Scheiben“ oben, nur ohne Zwei-Daumen-Bedienung: weiter ein Tipp irgendwo zählt für
+  die Form, die zeitlich dran ist.
+- **Form zerbricht beim Miss.** Beim Miss, der den Lauf beendet, zerspringt die Form in Splitter.
+  Reine Optik, gut für den Abschluss-Moment (und Clips). Reduced motion: ohne Splitter.
+- **Modus mit Leben.** Ein Miss kostet ein Leben statt den Lauf; Extraleben vielleicht mit Punkten
+  erspielen (z. B. alle N Punkte, wie 1-Up). Noch zu bewerten: eigener Modus oder Endless-Variante,
+  wie das zum Leaderboard passt (eigenes Board? Replay muss die Leben kennen).
+- **Visual Transition alle 10 Formen („Wellen“).** Ein sichtbarer Levelwechsel, z. B. Wechsel von
+  Theme-Palette oder Feld. Passt zu den Levels oben: Welle 10 = Levelende.
+- **Spielfeldrand pulsiert im Beat.** Vignette bzw. Bildschirmrand leuchtet auf dem Beat
+  (`beatK()` gibt es schon für den Staub). Reduced motion: aus.
+- **Formen aus Partikeln.** Die Form ist eine Wolke aus Partikeln statt einer Neonröhre. Jede
+  getroffene Form vermischt sich mit der Zielform in der Mitte, die Wolke wird mit jeder Welle
+  dichter. Bei Welle 10 ist sie fest, explodiert („bäm“), nächste Welle beginnt leer. Gibt dem
+  Level einen sichtbaren Fortschritt und ein Finale. Zu beachten: Die Kontur muss trotz Partikeln
+  scharf genug zum Timen bleiben (Bewertung über den Radius); Performance am Handy prüfen (heute
+  70 Staubpartikel, eine Form bräuchte deutlich mehr). Reine Optik, darf `spec()`/RNG nicht
+  berühren.
+
 ## Parameter des Prototyps
 
 - Startradius 62 % der kurzen Bildschirmseite, Zielkreis 10 bis 20 %
