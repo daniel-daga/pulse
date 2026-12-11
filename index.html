@@ -1233,7 +1233,7 @@ $('bCopy').onclick=async()=>{
    down there, or switched off (LB_OFF in server/wrangler.toml, answers 503 "off"), the screen says
    so and the links hide until the next load (LBON). */
 const LB_='https://pulse-lb.daniel-b55.workers.dev';
-const TS_='';   // Turnstile site key (Cloudflare dashboard, Turnstile); needed for posts once LB_ is set
+const TS_='0x4AAAAAAGrXy84PSrbdktw5';   // Turnstile site key (widget "Pulse leaderboard", hostname daniel-daga.github.io; secret TS_SECRET in the worker)
 let LBON=!!LB_;
 // leaderboard achievements: none of them can be earned without it
 const LBA=['lb1','pct10','podium','top1','local','last'];
