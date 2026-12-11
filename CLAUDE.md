@@ -51,7 +51,12 @@ the code.
 
 - Daily seed: date as `YYYYMMDD` into mulberry32; Daily #1 = 2026-12-09 (`DAY` in `index.html`).
   Changing `spec()`, `rad()` or the RNG call order changes every past and future Daily.
-- Salvo (`type:'salvo'`, Endless only, from shape 12, 22 %): 3–4 shrinking shapes in a row, offsets
+- Endless levels (in `spec()`): 10 shapes each. Speed climbs through a level (+0.035 per shape) and
+  drops back at the next, each level starting 0.18 faster than the last up to 0.6 (level 3 on).
+  Between levels a longer gap (1.5 s, `G.lv`): "Level N" over the target, a flash and two waves of
+  light; the dust speeds up through a level (`FL.lv`, look only).
+- Salvo (`type:'salvo'`, Endless only, from level 2): chance rises through a level (5 % on its first
+  4 shapes, then 10 % up to 42 %), its 10th shape is always one (4 shapes from level 3); 3–4 shrinking shapes in a row, offsets
   in `at` (s), radius via `sr()`, `k` = next shape to tap, `sub` = its grades. Counts as one shape in
   `res`/score: Miss if more than half its taps missed, else the rounded mean. Never in the Daily
   pool without a `DAY >= N` gate.
@@ -119,8 +124,7 @@ the code.
   a little sway and depth parallax, fading out near it and respawning at the edge, brighter on the
   song's beat (`beatK()`, from `bpm` on the composed song) and heating up with the Perfect combo
   (`FL.heat`). Each hit (not Miss) sends a soft band of light out from the target (`FL.wv`,
-  strongest on Perfect) that lights up the dust it passes. The screen edge glows in on the beat
-  (`FL.beat`, stronger with the combo). Nothing in the field may have the shape's
+  strongest on Perfect) that lights up the dust it passes. Nothing in the field may have the shape's
   outline: playtesters found the old tunnel of shape echoes confusing.
   Perfect flashes, Miss dims. The Miss that ends an Endless run breaks the shape into pieces that
   tumble outward and fade (`shatter()`, `shards`, `SHD` ms; `G.shat` hides the whole missed shape
@@ -130,7 +134,7 @@ the code.
   `setPal()` puts them into CSS as `--bg` (field) and `--neon`; all DOM screens build on those
   (`--line`, `--soft`, `--panel`, `--tglow`): glowing outlines and panels instead of filled slabs,
   neon lettering for titles and scores, grade tiles glowing in their colour. Reduced motion: still
-  dust, no waves, no beat (so no edge glow), no flash, no shatter. Look only, like themes.
+  dust, no waves, no beat, no flash, no shatter. Look only, like themes.
 - Music: `SONG` table (13 songs plus 2 bonus remixes, 32 bars each: intro, A, B, A' with harmony,
   break; optional 11th field `{drive, mot}`: harmony throughout, crash on the loop start and a snare
   build-up instead of the quiet break, fixed motif A — the remixes reuse the menu song's seed and the

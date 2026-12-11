@@ -2,14 +2,18 @@
 const GR=[[.008,'Perfect',100,'#8af5a8','🟩'],[.02,'Great',60,'#ffe066','🟨'],[.04,'Okay',30,'#ffa94d','🟧'],[9,'Miss',0,'#ff6b6b','🟥']];
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function spec(n,rnd,kind){
-  const v=kind==='daily'?.32+n*.045:Math.min(.28+n*.022,.95);
+  // Endless runs in levels of 10 shapes: the speed climbs through a level and drops back at the start
+  // of the next (each level starts a bit faster than the last, up to level 3), Salvos come more often
+  // towards the end of a level and its last shape is always one (from level 2)
+  const L=Math.floor(n/10),p=n%10;
+  const v=kind==='daily'?.32+n*.045:Math.min(.6,.24+.18*L)+.035*p;
   let type='in';
   if(kind==='daily'){if(n===2)type='out';else if(n>=3){const pool=n>=6?['in','out','wob','ghost']:['in','out','wob'];type=pool[Math.floor(rnd()*pool.length)]}}
   else if(n>=4){const q=rnd();type=q<.45?'in':q<.65?'out':q<.85?'wob':(n>=8?'ghost':'in')}
-  // Salvo (Endless only, from ring 12): 3-4 shrinking rings in a row, all visible from the start, so
+  // Salvo (Endless only, from level 2): 3-4 shrinking rings in a row, all visible from the start, so
   // the gaps between them show the rhythm. at = start offsets in s; from ring 18 also long-short-short.
-  if(kind==='endless'&&n>=11&&rnd()<.22){
-    const gap=.42,cnt=n>=19&&rnd()<.5?4:3,odd=n>=17&&rnd()<.4,at=[0];
+  if(kind==='endless'&&L>=1&&(p===9||rnd()<(p<4?.05:.1+(p-4)*.08))){
+    const gap=.42,cnt=p===9&&L>=2||n>=19&&rnd()<.5?4:3,odd=n>=17&&rnd()<.4,at=[0];
     for(let i=1;i<cnt;i++)at.push(at[i-1]+gap*(odd?(i===1?1.5:.75):1));
     return{type:'salvo',rt:.12+rnd()*.08,r0:.62,v:v*.8,n:cnt,at,k:0,sub:[]};
   }

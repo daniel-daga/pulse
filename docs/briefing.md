@@ -172,12 +172,14 @@ Reihenfolge: Salve in Endless bauen, am Handy testen, erst dann über den Daily-
 
 ## Ideen-Dump 2026-12-11 (vom Owner, nur Ideen, nichts gebaut)
 
-- **Levels in Endless: Speedup, dann Ruhe.** Ein Abschnitt wird kurz schneller (Formen, Staub,
+- **Levels in Endless: Speedup, dann Ruhe.** Gebaut 2026-12-11 (Formen und Staub; die Musik bleibt
+  gleich): Level = 10 Formen, Tempo als Sägezahn, Details in `CLAUDE.md`. Idee: Ein Abschnitt wird kurz schneller (Formen, Staub,
   Musik), am Ende des „Levels“ beruhigt sich alles und das nächste startet wieder etwas
   entspannter. Tempo also als Sägezahn statt als stetige Kurve. Zu beachten: Tempo steckt in
   `spec()`/`rad()` und muss für den Server-Replay (`server/rules.js`) gleich bleiben; der
   Staub-/Beat-Effekt ist reine Optik (`FL`, `beatK()`).
-- **Salven eskalieren zum Levelende.** Mehr und dichtere Salven gegen Ende eines Levels, danach
+- **Salven eskalieren zum Levelende.** Gebaut 2026-12-11: Chance steigt im Level, die 10. Form
+  ist ab Level 2 immer eine Salve. Idee: Mehr und dichtere Salven gegen Ende eines Levels, danach
   wieder Pause. Passt zum Sägezahn oben; heute ist die Salve eine feste 22-%-Chance ab Form 12.
 - **Mehrere Formen nebeneinander.** Spielerisch wie eine Salve (mehrere Tipps hintereinander),
   aber an verschiedenen Stellen des Bildschirms, damit der Blick nicht immer in der Mitte klebt.
@@ -188,10 +190,11 @@ Reihenfolge: Salve in Endless bauen, am Handy testen, erst dann über den Daily-
 - **Modus mit Leben.** Ein Miss kostet ein Leben statt den Lauf; Extraleben vielleicht mit Punkten
   erspielen (z. B. alle N Punkte, wie 1-Up). Noch zu bewerten: eigener Modus oder Endless-Variante,
   wie das zum Leaderboard passt (eigenes Board? Replay muss die Leben kennen).
-- **Visual Transition alle 10 Formen („Wellen“).** Ein sichtbarer Levelwechsel, z. B. Wechsel von
+- **Visual Transition alle 10 Formen („Wellen“).** Gebaut 2026-12-11 als einfache Version: Pause,
+  „Level N“, Lichtblitz und Welle; die Palette wechselt wie bei jeder Form. Idee: Ein sichtbarer Levelwechsel, z. B. Wechsel von
   Theme-Palette oder Feld. Passt zu den Levels oben: Welle 10 = Levelende.
-- **Spielfeldrand pulsiert im Beat.** Gebaut 2026-12-11: Der Bildschirmrand leuchtet auf dem Beat
-  in der Neonfarbe auf, mit der Perfect-Serie stärker (`FL.beat` in `field()`). Reduced motion: aus.
+- **Spielfeldrand pulsiert im Beat.** Gebaut und wieder entfernt 2026-12-11: wirkte eher
+  schwindelerregend.
 - **Formen aus Partikeln.** Die Form ist eine Wolke aus Partikeln statt einer Neonröhre. Jede
   getroffene Form vermischt sich mit der Zielform in der Mitte, die Wolke wird mit jeder Welle
   dichter. Bei Welle 10 ist sie fest, explodiert („bäm“), nächste Welle beginnt leer. Gibt dem

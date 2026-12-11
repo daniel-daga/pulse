@@ -667,14 +667,18 @@ function buzz(g){try{navigator.vibrate&&navigator.vibrate(g===3?[40,30,80]:g===0
 
 /* ---------- rings ---------- */
 function spec(n,rnd,kind){
-  const v=kind==='daily'?.32+n*.045:Math.min(.28+n*.022,.95);
+  // Endless runs in levels of 10 shapes: the speed climbs through a level and drops back at the start
+  // of the next (each level starts a bit faster than the last, up to level 3), Salvos come more often
+  // towards the end of a level and its last shape is always one (from level 2)
+  const L=Math.floor(n/10),p=n%10;
+  const v=kind==='daily'?.32+n*.045:Math.min(.6,.24+.18*L)+.035*p;
   let type='in';
   if(kind==='daily'){if(n===2)type='out';else if(n>=3){const pool=n>=6?['in','out','wob','ghost']:['in','out','wob'];type=pool[Math.floor(rnd()*pool.length)]}}
   else if(n>=4){const q=rnd();type=q<.45?'in':q<.65?'out':q<.85?'wob':(n>=8?'ghost':'in')}
-  // Salvo (Endless only, from ring 12): 3-4 shrinking rings in a row, all visible from the start, so
+  // Salvo (Endless only, from level 2): 3-4 shrinking rings in a row, all visible from the start, so
   // the gaps between them show the rhythm. at = start offsets in s; from ring 18 also long-short-short.
-  if(kind==='endless'&&n>=11&&rnd()<.22){
-    const gap=.42,cnt=n>=19&&rnd()<.5?4:3,odd=n>=17&&rnd()<.4,at=[0];
+  if(kind==='endless'&&L>=1&&(p===9||rnd()<(p<4?.05:.1+(p-4)*.08))){
+    const gap=.42,cnt=p===9&&L>=2||n>=19&&rnd()<.5?4:3,odd=n>=17&&rnd()<.4,at=[0];
     for(let i=1;i<cnt;i++)at.push(at[i-1]+gap*(odd?(i===1?1.5:.75):1));
     return{type:'salvo',rt:.12+rnd()*.08,r0:.62,v:v*.8,n:cnt,at,k:0,sub:[]};
   }
@@ -753,9 +757,12 @@ function next(first){
   // the target morphs from the last ring's shape and size into the new one before the ring starts
   G.morph=first!==true&&old?{sh:old.sh,r:old.rt,t:v}:null;
   G.ring=R;G.phase='play';
-  G.t0=v+(first===true?650:380);if(first!==true)setPal(pi+1);
+  // Endless: every 10 shapes a new level: a longer breath, its number and a burst of light
+  const n=G.res.length,lv=G.kind==='endless'&&n>0&&n%10===0;G.lv=lv?{n:n/10+1,t:v}:null;
+  G.t0=v+(first===true?650:lv?1500:380);if(first!==true)setPal(pi+1);
+  if(lv&&!CALM.matches){const now=performance.now();FL.flash=now;FL.wv.push({t:now,g:0,r:0,X:W/2,Y:H*.5},{t:now,g:0,r:S*.25,X:W/2,Y:H*.5})}
   if(G.kind==='tut')hint((G.retry?'Try again · ':'')+R.cap);
-  G.label=NAMES[R.type]||'';G.labelT=v;hud();
+  G.label=NAMES[R.type]||'';G.labelT=G.lv?G.t0:v;hud();
 }
 function tap(){
   const n=performance.now();
@@ -1028,7 +1035,7 @@ function text(s,X,Y,size,a,scale){
    Look only: reads pal, G.ring, G.combo and the music clock, never spec(), rad() or any RNG. */
 const DUST=Array.from({length:70},()=>{const z=.2+.8*Math.random()**1.5,a=Math.random()*2*Math.PI;   // look only: Math.random, never a game RNG
   return{x:Math.random(),y:Math.random(),z,vx:Math.cos(a)*.006*z,vy:Math.sin(a)*.006*z,tw:Math.random()*6.3,f:1}});
-const FL={wv:[],heat:0,beat:0,flash:-1e9,miss:-1e9,last:0,on:false,tc:''},FC={};
+const FL={wv:[],heat:0,lv:0,beat:0,flash:-1e9,miss:-1e9,last:0,on:false,tc:''},FC={};
 function toHsl(c){const v=[1,3,5].map(i=>parseInt(c.substr(i,2),16)/255),mx=Math.max(...v),mn=Math.min(...v),l=(mx+mn)/2,d=mx-mn;let h=0,s=0;
   if(d){s=d/(1-Math.abs(2*l-1));h=60*(mx===v[0]?((v[1]-v[2])/d+6)%6:mx===v[1]?(v[2]-v[0])/d+2:(v[0]-v[1])/d+4)}return[h,s,l]}
 function fromHsl(h,s,l){const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return 255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))};return[f(0),f(8),f(4)]}
@@ -1055,12 +1062,13 @@ function field(now,X,Y){
   if(!FL.on){FL.on=true;for(const k in F)F[k]=T[k].slice()}   // first frame: no fade from black
   else{const e=1-Math.exp(-dt/150);for(const k in F)F[k]=F[k].map((v,i)=>v+(T[k][i]-v)*e)}   // palette change: crossfade
   FL.heat+=((G.mode==='play'?Math.min(1,G.combo/8):0)-FL.heat)*(1-Math.exp(-dt/400));
+  FL.lv+=((G.mode==='play'&&G.kind==='endless'?(G.res.length%10)/9:0)-FL.lv)*(1-Math.exp(-dt/(FL.lv>.5?250:900)));   // Endless: the dust speeds up through a level, calms down at the next
   FL.beat+=((calm?0:beatK())-FL.beat)*(1-Math.exp(-dt/70));   // eased, so song changes never jump
   const heat=FL.heat,mk=Math.min(1,(now-FL.miss)/600),dim=.35+.65*mk;   // a Miss dims the field for a moment
   x.fillStyle=css(F.bg);x.fillRect(0,0,W,H);
   let g=x.createRadialGradient(X,Y,0,X,Y,S*.8);
   g.addColorStop(0,css(F.glow,(.5+.3*heat+.08*FL.beat)*dim));g.addColorStop(1,css(F.glow,0));x.fillStyle=g;x.fillRect(0,0,W,H);
-  const far=Math.hypot(W,H)*.6,run=!G.paused&&!calm,sp=dt/1000*(.6+1.2*heat);
+  const far=Math.hypot(W,H)*.6,run=!G.paused&&!calm,sp=dt/1000*(.6+1.2*heat)*(1+2*FL.lv);
   const wv=FL.wv.filter(w=>now-w.t<1300);FL.wv=wv;
   for(const w of wv){   // hit waves: a soft band of light rolling out from the target
     const k=(now-w.t)/1300,r=w.r+(far-w.r)*(1-(1-k)**2),bw=S*(.05+.1*k),a=[.2,.12,.06][w.g]*(1-k)**1.5*dim;
@@ -1083,9 +1091,6 @@ function field(now,X,Y){
     x.fillStyle=css(F.neon,a);x.beginPath();x.arc(px,py,r,0,7);x.fill()}
   x.restore();
   g=x.createRadialGradient(X,Y,S*.35,X,Y,Math.max(W,H)*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=g;x.fillRect(0,0,W,H);
-  if(FL.beat>.01){   // the edge of the field pulses with the beat: neon light creeping in from the screen edges
-    g=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.38,W/2,H/2,Math.hypot(W,H)*.52);g.addColorStop(0,css(F.neon,0));g.addColorStop(1,css(F.neon,(.15+.1*heat)*FL.beat*dim));
-    x.save();x.globalCompositeOperation='lighter';x.fillStyle=g;x.fillRect(0,0,W,H);x.restore()}
   const fk=(now-FL.flash)/260;   // Perfect: a short flash of light
   if(fk<1&&!calm){x.save();x.globalCompositeOperation='lighter';x.fillStyle=css(F.neon,.13*(1-fk)**2);x.fillRect(0,0,W,H);x.restore()}
 }
@@ -1155,7 +1160,8 @@ function frame(now){
     }
     const lk=(v-G.labelT)/1100;
     if(!G.paused&&now<G.resumeAt&&G.phase==='play')text('Ready',X,Y-R.rt*S-S*.14,S*.06,1,1);
-    else if(G.label&&lk<1&&G.phase==='play')text(G.label,X,Y-R.rt*S-S*.14,S*.06,lk<.75?1:(1-lk)*4,1);
+    else if(G.lv&&v<G.t0){const k=(v-G.lv.t)/(G.t0-G.lv.t);text('Level '+G.lv.n,X,Y,S*.1,Math.min(1,k*5,(1-k)*4),1+.25*(1-Math.min(1,k*3))**3)}
+    else if(G.label&&lk>=0&&lk<1&&G.phase==='play')text(G.label,X,Y-R.rt*S-S*.14,S*.06,lk<.75?1:(1-lk)*4,1);
   }
 
   for(let i=shards.length-1;i>=0;i--){const d=shards[i],k=(now-d.t)/SHD;if(k>=1){shards.splice(i,1);continue}
