@@ -730,7 +730,7 @@ function start(kind){
   music(kind==='tut'?'menu':kind,kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.run={wob:0,out:0,bp:0};G.combo=0;G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;
   // Endless: a fresh seed per run, so the leaderboard server can replay it (G.seed, G.taps); for a
   // player with a name the server's (lbTake(), before the first shape), else a local one
-  G.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;G.taps=kind==='tut'?null:[];G.tt=null;G.tok=null;
+  G.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;G.taps=kind==='tut'?null:[];G.tt=null;G.tok=null;G.lbp=false;
   G.rng=kind==='daily'?mulberry(SEED):kind==='endless'?mulberry(G.seed):Math.random;
   if(kind==='daily'){
     // continue a daily left halfway: replay spec() for the rings already played to restore the RNG
@@ -1345,7 +1345,7 @@ function lbFlush(){   // post whatever is waiting; resolves to true if something
     }
     if(L.n&&w&&w.tok&&(w.s>(L.e||0)||w.w===WEEK&&w.s>wkBest(L))){
       try{const j=await post({k:'endless',seed:w.seed,tok:w.tok,taps:w.taps,s:w.s});
-        L.e=Math.max(L.e||0,j.s);L.wk=[j.week,j.ws];L.re=[j.wrank,j.wtotal,j.wpct];lbAch(j.rank,j.total,j.pct);lbAch(j.wrank,j.wtotal,j.wpct);store.set('pulse_lbr',null);sent=true}
+        L.e=Math.max(L.e||0,j.s);L.wk=[j.week,j.ws];L.re=[j.wrank,j.wtotal,j.wpct];lbAch(j.rank,j.total,j.pct);lbAch(j.wrank,j.wtotal,j.wpct);store.set('pulse_lbr',null);if(w.seed===G.seed)G.lbp=true;sent=true}
       catch(e){if(gone(e))store.set('pulse_lbr',null);named(e)}
     }
     store.set('pulse_lb',L);lbTag();if(L.nb&&LBF)lbJoin(false);
@@ -1353,9 +1353,10 @@ function lbFlush(){   // post whatever is waiting; resolves to true if something
   };
   return lbBusy=go1().catch(()=>false).finally(()=>{lbBusy=null});
 }
-// end screen: the Leaderboard link shows the rank once this result is posted (Endless: this week)
+// end screen: the Leaderboard link shows the rank once this result is posted (Endless: this week;
+// only for this run, G.lbp: a run that beat no best posts nothing, and the last rank may be old)
 function lbTag(){
-  const L=lbs(),r=G.kind==='daily'?L.d===DAY&&L.rd:L.wk&&L.wk[0]===WEEK&&L.re;
+  const L=lbs(),r=G.kind==='daily'?L.d===DAY&&L.rd:G.lbp&&L.wk&&L.wk[0]===WEEK&&L.re;
   $('bLb').textContent=G.mode==='over'&&r?`Leaderboard · ${place(r[0],r[2])}`+(r[0]?' of '+num(r[1]):'')+(G.kind==='daily'?'':' this week'):'Leaderboard';
 }
 function lbScreen(t){
@@ -1391,6 +1392,11 @@ async function lbTab(t){
   if(q!==LBQ)return;
   if(j.cc&&j.cc!==LBCC){LBCC=j.cc;lbChips()}
   if(j.me)lbAch(j.me.rank,j.total,j.me.pct,cc);
+  if(j.me&&!cc){   // keep the stored ranks (end screen) as fresh as the board just loaded
+    const M=lbs(),r=[j.me.rank,j.total,j.me.pct];
+    if(b==='d'+DAY&&M.d===DAY)M.rd=r;else if(b==='w'+WEEK&&M.wk&&M.wk[0]===WEEK)M.re=r;
+    store.set('pulse_lb',M);
+  }
   // a row: rank, flag and name, the Daily grid in small or the Endless shape count, score
   const row=(e,i)=>`<li class="${e.me?'me':''}"><span class="rk">${i}</span><span class="nm">${e.c?`<span class="fl" title="${esc(land(e.c))}">${flag(e.c)}</span>`:''}${esc(e.n)}</span>${e.r?`<span class="mini">${[...e.r].map(g=>`<i style="background:${GR[+g][3]}"></i>`).join('')}</span>`:e.h?`<small>${rings(e.h)}</small>`:''}<span class="sc">${e.s}</span></li>`;
   let h=j.top.map((e,i)=>row(e,i+1)).join('');
