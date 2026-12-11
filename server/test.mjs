@@ -73,7 +73,7 @@ const histOk = () => {
 const pid = i => i.toString(16).padStart(32, '0');
 const flagOf = (b, p) => db.prepare('SELECT flag FROM scores WHERE board=? AND pid=?').get(b, p).flag;
 // a player's row in the top list: as others see it (no p) and as the player sees it
-const seen = async (b, p) => ({ other: (await call('GET', `/top?b=${b}`)).j, own: (await call('GET', `/top?b=${b}&p=${p}`)).j });
+const seen = async (b, p) => ({ other: (await call('GET', `/top?b=${b}`)).j, own: (await call('POST', '/top', { b, p })).j });
 const day = dayNow(), SEED = seedOf(day);
 let tests = 0;
 const t = async (name, fn) => { await fn(); tests++; console.log('ok', name); };
@@ -236,10 +236,18 @@ await t('top: own rank, country filter, board range', async () => {
   const all = db.prepare('SELECT pid FROM scores WHERE board=? AND flag=0 ORDER BY score DESC, at').all('d' + day).map(r => r.pid);
   assert.ok(all.length > 120, 'people must not be taken for scripts: ' + all.length);
   for (const k of [0, 30, 80, all.length - 1]) {
-    const { j } = await call('GET', `/top?b=d${day}&p=${all[k]}`);
+    const { j } = await call('POST', '/top', { b: 'd' + day, p: all[k] });
     assert.equal(j.top.length, 50); assert.equal(j.total, all.length);
     if (k < 100) assert.equal(j.me.rank, k + 1); else { assert.equal(j.me.rank, null); assert.ok(j.me.pct >= 1 && j.me.pct <= 100); }
   }
+  // the player id only counts in a POST body, never in a URL
+  const viaUrl = (await call('GET', `/top?b=d${day}&p=${all[30]}`)).j;
+  assert.equal(viaUrl.me, null); assert.ok(!viaUrl.top.some(e => e.me));
+  const atP = db.prepare("SELECT pid FROM scores WHERE board=? AND cc='AT' AND flag=0 LIMIT 1").get('d' + day).pid;
+  const own = (await call('POST', '/top', { b: 'd' + day, c: 'AT', p: atP })).j;
+  assert.ok(own.top.every(e => e.c === 'AT')); assert.ok(own.me);
+  for (const bad of ['null', '[]', '{', JSON.stringify({ b: 'd' + day, p: 'x'.repeat(2000) })]) assert.ok([400, 413].includes((await call('POST', '/top', bad)).st), bad.slice(0, 20));
+  assert.equal((await call('POST', '/top', { b: 'zz', p: all[0] })).j.error, 'board');
   const at = (await call('GET', `/top?b=d${day}&c=AT`)).j;
   assert.ok(at.top.every(e => e.c === 'AT')); assert.equal(at.cc, 'AT');
   assert.equal((await call('GET', `/top?b=d${day + 9}`)).j.error, 'board');

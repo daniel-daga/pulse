@@ -1389,7 +1389,8 @@ async function lbTab(t){
   for(const el of document.querySelectorAll('[data-lb]'))el.setAttribute('aria-selected',el.dataset.lb===t);
   lbChips();
   if($('lbL').dataset.b!==key){$('lbL').innerHTML='';$('lbS').textContent='Loading…'}
-  let j;try{j=await lbReq('/top?b='+b+(cc?'&c='+cc:'')+(L.p?'&p='+L.p:''))}
+  // with a player id: POST, so the id is never in a URL (it is the key to /forget)
+  let j;try{j=await(L.p?lbReq('/top',{b,c:cc||undefined,p:L.p}):lbReq('/top?b='+b+(cc?'&c='+cc:'')))}
   catch(e){   // down or switched off: say so, and hide the links until the next load
     if(q!==LBQ)return;if(!e||!e.error||e.error==='off'){LBON=false;lbShow()}
     $('lbS').textContent=e&&e.error==='off'?'The leaderboard is switched off for now':"Can't reach the leaderboard right now";$('lbJ').classList.add('hide');return}

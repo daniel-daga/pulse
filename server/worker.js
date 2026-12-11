@@ -1,8 +1,11 @@
 // Pulse leaderboard: a Cloudflare Worker with a D1 database (see server/README.md).
 //   GET  /ping -> {on} (health check; the game does not call it). LB_OFF="1" (wrangler.toml [vars]):
 //        on is false and the other routes answer 503 {error:'off'}
-//   GET  /top?b=d12|w3|e[&c=AT][&p=<pid>]  -> {top:[{n,c,s,h,r,me}], me:{rank,pct,s,c}|null, total, cc}
-//        c filters to one country; cc is the caller's country as Cloudflare sees it
+//   GET  /top?b=d12|w3|e[&c=AT]  -> {top:[{n,c,s,h,r,me}], me:null, total, cc}
+//   POST /top {b, c?, p} -> the same with the player's own row (me:{rank,pct,s,c}, top[].me). The
+//        player id goes in the body, never in a URL (URLs end up in logs, and the id is the key to
+//        /forget); a p in the query string is ignored. c filters to one country; cc is the caller's
+//        country as Cloudflare sees it.
 //   POST /start -> {seed, tok}: the seed of an Endless run, picked here at random (never by the game,
 //        so nobody can choose a seed or play the same one again to learn it), and tok, which signs the
 //        seed and the time. An opted-in game asks ahead of its next Endless run. A post of that run
@@ -113,8 +116,9 @@ const histRow = (db, board, p, d) => [
 const CACHE = new Map();
 const bust = board => { for (const k of CACHE.keys()) if (k.startsWith(board + '|')) CACHE.delete(k); };
 
-async function top(env, req, url) {
-  const b = url.searchParams.get('b') || '', p = url.searchParams.get('p') || '', c = url.searchParams.get('c') || '';
+// q: {b, c, p} from the query string (GET, no p) or the body (POST)
+async function top(env, req, q) {
+  const str = v => typeof v === 'string' ? v : '', b = str(q.b), p = str(q.p), c = str(q.c);
   const m = /^([dw])([1-9]\d{0,5})$/.exec(b);
   if (b !== 'e' && (!m || +m[2] > (m[1] === 'd' ? dayNow() + 1 : weekNow()))) return err('board');
   if (c && !/^[A-Z]{2}$/.test(c)) return err('country');
@@ -291,7 +295,13 @@ export default {
       const on = env.LB_OFF !== '1';
       if (req.method === 'GET' && url.pathname === '/ping') return json({ on }, 200, { 'Cache-Control': 'no-store' });
       if (!on) return err('off', 503);
-      if (req.method === 'GET' && url.pathname === '/top') return await top(env, req, url);
+      if (req.method === 'GET' && url.pathname === '/top') return await top(env, req, { b: url.searchParams.get('b'), c: url.searchParams.get('c') });
+      if (req.method === 'POST' && url.pathname === '/top') {
+        let q;
+        try { const t = await req.text(); if (t.length > 1000) return err('size', 413); q = JSON.parse(t); } catch (e) { return err('json'); }
+        if (!q || typeof q !== 'object' || Array.isArray(q)) return err('json');
+        return await top(env, req, q);
+      }
       if (req.method === 'POST' && url.pathname === '/start') return await start(env, req);
       if (req.method === 'POST' && url.pathname === '/post') return await post(env, req);
       if (req.method === 'POST' && url.pathname === '/forget') return await forget(env, req);
