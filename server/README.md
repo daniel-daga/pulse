@@ -49,7 +49,9 @@ a script can still compute ideal tap times. What makes that harder:
   token was issued in. A forged 3000-shape run takes about an hour to post, and very long runs can't be posted at all.
   Runs played before entering a name are not posted.
 - Every post needs a fresh Cloudflare Turnstile token (`ts`; single use, valid 5 minutes), checked
-  with the secret `TS_SECRET` against Cloudflare's siteverify (no IP sent along). So a post needs a
+  with the secret `TS_SECRET` against Cloudflare's siteverify (no IP sent along); it must be for the
+  action `post` and come from a page on one of the hosts in `TS_HOSTS` (`wrangler.toml`; change it
+  with the game's domain and the widget's hostname). So a post needs a
   browser that just passed the check: a script can't post on its own, nor a bot left playing under
   a name. 403 `human` if the check fails (the game keeps the run and tries again later), 500
   `server` if Cloudflare can't be asked. The game loads the Turnstile script on the first post of a
@@ -109,14 +111,20 @@ their scores wait until then. A secret, so the list is not in the public repo.
 ## Run locally
 
 ```sh
-printf 'LB_KEY=dev\nTS_SECRET=1x0000000000000000000000000000000AA\n' > .dev.vars
+printf 'LB_KEY=dev\nTS_SECRET=1x0000000000000000000000000000000AA\nTS_HOSTS=""\n' > .dev.vars
 npx wrangler d1 execute pulse-lb --local --file schema.sql
 npx wrangler dev                         # http://localhost:8787, set LB_ to that in a local copy
 ```
 
 In the local copy set `TS_` to one of Cloudflare's test site keys: `1x00000000000000000000AA`
 always passes, `3x00000000000000000000FF` always wants a click (shows `#ts`). The test secret above
-accepts their dummy token.
+accepts their dummy token; its answer names no real host, hence the empty `TS_HOSTS`.
+
+Errors (a route that threw, Turnstile's siteverify not reachable, a failed retention sweep) are
+logged with `console.error`: where and the message, never an IP, player id or name. Cloudflare keeps
+them 3 days (`[observability.logs]`, invocation logs off so no request details are stored): Workers
+→ pulse-lb → Logs in the dashboard, or live with `npx wrangler tail`. A failed sweep also shows as
+an exception among the worker's cron events.
 
 Tests (Node 22.5+, no install): `npm test`. They run the worker against an in-memory SQLite.
 

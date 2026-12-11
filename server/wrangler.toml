@@ -9,12 +9,23 @@ LB_OFF = "0"
 # entry counts). A Daily post takes about 10, an Endless post about 27, /forget and the retention
 # sweep take theirs too. Past the budget posts answer 503 "busy" and wait in the game until tomorrow.
 LB_WRITES = "90000"
+# Hosts a Turnstile token may come from (comma-separated; Cloudflare's siteverify names the page's
+# host). Empty = any: only for local tests with Cloudflare's dummy keys (.dev.vars: TS_HOSTS="").
+# Change it together with the game's domain (URL_ in index.html) and the Turnstile widget.
+TS_HOSTS = "daniel-daga.github.io"
 # Secrets (not in this file): LB_KEY signs Endless run tokens (required), TS_SECRET is the Turnstile
 # secret key that checks the token on every post (required), LB_BLOCK lists words names may not
 # contain (optional). See README.
 
 # Retention: once a day the worker deletes Daily boards older than 90 days and weekly boards older
 # than 13 weeks (scheduled() in worker.js).
+# Logs: only what the worker writes itself (errors: where and the message, never an IP, player id or
+# name), kept by Cloudflare for 3 days. No invocation logs: they would hold request details such as
+# the IP. Read them in the dashboard (Workers > pulse-lb > Logs) or live with `npx wrangler tail`.
+[observability.logs]
+enabled = true
+invocation_logs = false
+
 [triggers]
 crons = ["17 3 * * *"]
 

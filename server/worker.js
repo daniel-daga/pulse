@@ -11,7 +11,8 @@
 //   POST /post {p, n, ts, k:'daily'|'endless', d?, seed?, tok?, taps, s}: ts is a fresh Cloudflare
 //        Turnstile token (single use, 5 min), checked with the secret TS_SECRET: every post needs a
 //        browser that passed the check just before, so a bot can't post on its own. 403 {error:'human'}
-//        if it fails; the game keeps the run and tries again with a new token.
+//        if it fails; the game keeps the run and tries again with a new token. The token must come from
+//        a page on one of the TS_HOSTS (wrangler.toml; empty = any, for local tests with the dummy keys).
 //        daily -> {rank, pct, total, s}; endless -> {rank, pct, total, s, week, wrank, wpct, wtotal, ws}
 //   rank is exact up to EXACT; beyond it rank is null and pct says "top pct %" (from the hist table).
 //   503 {error:'busy'}: today's write budget (LB_WRITES) is spent; the game keeps the run and retries.
@@ -52,6 +53,9 @@ const SWEEP_DAYS = 28;      // how far back past KEEP_D/KEEP_W the sweep looks f
 const NAME = /^(?!.*\p{M}{3})[\p{L}\p{N}][\p{L}\p{M}\p{N} _.\-]{1,13}$/u;
 const PID = /^[0-9a-f]{32}$/;
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+// errors go to Cloudflare's Workers Logs (wrangler.toml [observability.logs], kept 3 days): where it
+// happened and the message, never an IP, player id, name or request body
+const log = (where, e) => console.error(JSON.stringify({ where, error: String((e && e.message) || e), stack: e && e.stack ? String(e.stack).split('\n').slice(1, 4).map(l => l.trim()).join(' | ') : undefined }));
 const WEEK0 = Date.UTC(2026, 11, 7);   // Monday; week 1
 const weekNow = (now = Date.now()) => Math.floor((now - WEEK0) / 6048e5) + 1;
 // country of the request; T1 (Tor) and XX (unknown) count as none
@@ -146,14 +150,16 @@ async function top(env, req, url) {
 }
 
 // a Turnstile token, checked with Cloudflare (no IP sent along): true, false, or null if Cloudflare
-// could not be asked
+// could not be asked. Only for the action 'post' and, if TS_HOSTS is set, a page on one of them
 async function human(env, ts) {
   if (!env.TS_SECRET) throw new Error('TS_SECRET not set');
   if (typeof ts !== 'string' || !ts || ts.length > 2048) return false;
   const f = new FormData();
   f.append('secret', env.TS_SECRET); f.append('response', ts);
-  const v = await fetch(SITEVERIFY, { method: 'POST', body: f }).then(r => r.json()).catch(() => null);
-  return v ? !!v.success && (!v.action || v.action === 'post') : null;
+  const v = await fetch(SITEVERIFY, { method: 'POST', body: f }).then(r => r.json()).catch(e => { log('turnstile siteverify', e); return null; });
+  if (!v) return null;
+  const hosts = (env.TS_HOSTS || '').split(',').map(h => h.trim().toLowerCase()).filter(Boolean);
+  return !!v.success && (!v.action || v.action === 'post') && (!hosts.length || hosts.includes(String(v.hostname || '').toLowerCase()));
 }
 
 async function start(env, req) {
@@ -275,7 +281,8 @@ async function sweep(env, now = Date.now()) {
 }
 
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(sweep(env)); },
+  // a failed sweep is logged and still fails, so the cron run shows as an exception in Cloudflare
+  async scheduled(ev, env, ctx) { ctx.waitUntil(sweep(env).catch(e => { log('cron sweep', e); throw e; })); },
   sweep,
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -289,6 +296,6 @@ export default {
       if (req.method === 'POST' && url.pathname === '/post') return await post(env, req);
       if (req.method === 'POST' && url.pathname === '/forget') return await forget(env, req);
       return err('not found', 404);
-    } catch (e) { return err('server', 500); }
+    } catch (e) { log(req.method + ' ' + url.pathname, e); return err('server', 500); }
   },
 };

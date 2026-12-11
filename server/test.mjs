@@ -18,9 +18,9 @@ const stmt = (sql, a = []) => ({
   x: () => db.prepare(sql).run(...a),
 });
 const DB = { prepare: s => stmt(s), batch: async l => { await 0; if (!l.length) throw new Error('D1_ERROR: No SQL statements detected.'); db.exec('BEGIN'); try { const out = l.map(s => ({ meta: { changes: Number(s.x().changes) } })); db.exec('COMMIT'); return out; } catch (e) { db.exec('ROLLBACK'); throw e; } } };
-const env = { DB, LB_OFF: '0', LB_KEY: 'test-key', LB_BLOCK: 'badword', TS_SECRET: 'ts-secret' };
-// Cloudflare's Turnstile siteverify: token 'ok' passes (once), 'act' is for another action, 'down'
-// can't be checked; anything else fails
+const env = { DB, LB_OFF: '0', LB_KEY: 'test-key', LB_BLOCK: 'badword', TS_SECRET: 'ts-secret', TS_HOSTS: 'daniel-daga.github.io' };
+// Cloudflare's Turnstile siteverify: token 'ok' passes (once), 'act' is for another action, 'host…'
+// passed on another site, 'down' can't be checked; anything else fails
 const usedTs = new Set();
 globalThis.fetch = async (url, init) => {
   assert.equal(url, 'https://challenges.cloudflare.com/turnstile/v0/siteverify');
@@ -28,7 +28,7 @@ globalThis.fetch = async (url, init) => {
   assert.equal(f.get('secret'), 'ts-secret'); assert.equal(f.get('remoteip'), null, 'no IP to Cloudflare');
   if (t === 'down') throw new Error('network');
   const ok = t.startsWith('ok') && !usedTs.has(t); usedTs.add(t);
-  return new Response(JSON.stringify({ success: ok || t === 'act', action: t === 'act' ? 'login' : 'post' }));
+  return new Response(JSON.stringify({ success: ok || t === 'act' || t.startsWith('host'), action: t === 'act' ? 'login' : 'post', hostname: t.startsWith('host') ? 'evil.example' : 'daniel-daga.github.io' }));
 };
 let tsN = 0;
 // /start picks the seed itself (crypto.getRandomValues); tests pin it so their runs stay the same
@@ -114,7 +114,7 @@ await t('score mismatch, bad day, bad body', async () => {
 
 await t('turnstile: every post needs a fresh token', async () => {
   const r = make('daily', SEED, 10, .012), b = { p: pid(5), n: 'Tom', k: 'daily', d: day, taps: r.taps, s: r.s };
-  for (const ts of [undefined, '', 'nope', 'act', 'x'.repeat(3000)]) {
+  for (const ts of [undefined, '', 'nope', 'act', 'host-1', 'x'.repeat(3000)]) {   // host-1: passed on another site
     const a = await call('POST', '/post', { ...b, ts });
     assert.equal(a.st, 403, String(ts)); assert.equal(a.j.error, 'human');
   }
@@ -123,7 +123,27 @@ await t('turnstile: every post needs a fresh token', async () => {
   assert.equal((await call('POST', '/post', { ...b, ts: 'ok-once' })).st, 200);
   const again = await call('POST', '/post', { ...b, p: pid(6), ts: 'ok-once' });   // a token works once
   assert.equal(again.st, 403); assert.equal(again.j.error, 'human');
+  const h = env.TS_HOSTS; env.TS_HOSTS = '';   // empty: any host (local tests with the dummy keys)
+  assert.equal((await call('POST', '/post', { ...b, p: pid(7), ts: 'host-2' })).st, 200);
+  env.TS_HOSTS = h;
   histOk();
+});
+
+await t('errors are logged: where and the message, no player id or name', async () => {
+  const logs = [], ce = console.error; console.error = m => logs.push(String(m));
+  try {
+    const r = make('daily', SEED, 10, .012), b = { p: pid(8), n: 'Una', k: 'daily', d: day, taps: r.taps, s: r.s };
+    assert.equal((await call('POST', '/post', { ...b, ts: 'down' })).st, 500);
+    const db0 = env.DB; env.DB = { prepare: () => { throw new Error('D1 broke'); } };
+    assert.equal((await call('POST', '/post', { ...b, ts: 'ok-log' })).st, 500);
+    let done; await W.scheduled({}, env, { waitUntil: p => { done = p; } });
+    await assert.rejects(done, /D1 broke/, 'a failed sweep still fails');
+    env.DB = db0;
+    const all = logs.map(l => JSON.parse(l));
+    assert.deepEqual(all.map(l => l.where), ['turnstile siteverify', 'POST /post', 'cron sweep']);
+    assert.equal(all[1].error, 'D1 broke');
+    assert.ok(!logs.join().includes(pid(8)) && !logs.join().includes('Una'), 'no player id or name in logs');
+  } finally { console.error = ce; }
 });
 
 await t('names: scripts with marks pass, blocked words and junk do not', async () => {

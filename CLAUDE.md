@@ -35,7 +35,8 @@ the code.
   2026-12-11): Cloudflare Turnstile, loaded only for a post of a player who entered a name.
 - Link preview and icons: `og.png` (1200x630), `apple-touch-icon.png`, `icon-512.png`, written by
   `node tools/gen_images.mjs`; `icon.svg` and `manifest.webmanifest` by hand. The `og:`/`twitter:`
-  tags in `index.html` use absolute URLs on `URL_`'s host: change them with the domain.
+  tags in `index.html` use absolute URLs on `URL_`'s host: change them with the domain, and with it
+  `TS_HOSTS` in `server/wrangler.toml` and the Turnstile widget's hostname (else every post is refused).
 - `README.md` — public face of the repo; keep its claims (no tracking, one file) true.
 - `privacy.html` — privacy policy (GDPR Art. 13) and imprint, linked from the menu (`.legal`) and the
   leaderboard name form. Describes every data flow; change it with the code (new storage key, new
@@ -176,8 +177,11 @@ after 6 h; the run counts for the week the token was issued in. Runs from before
 post. Writes are capped per IP (20 posts/min) and per UTC day (`LB_WRITES` rows written, `budget`
 table, shared by posts, `/forget` and the retention cron; past it 503 `busy`, which the game keeps
 and retries like `off`), so fake player ids can't use up D1's writes. Run `schema.sql` on the remote
-database before every worker deploy (new indexes, e.g. `scores_pid` for `/forget`). Every post needs a fresh Cloudflare Turnstile token (`ts`, single use, checked by the worker
-with the secret `TS_SECRET`; 403 `human` if not, which the game keeps and retries), so a bot can't
+database before every worker deploy (new indexes, e.g. `scores_pid` for `/forget`). Worker errors are
+logged (`log()`: where and message only, never IP, player id or name; Workers Logs, 3 days, no
+invocation logs). Every post needs a fresh Cloudflare Turnstile token (`ts`, single use, checked by the worker
+with the secret `TS_SECRET`, only from a page on `TS_HOSTS` in `server/wrangler.toml`; 403 `human` if
+not, which the game keeps and retries), so a bot can't
 post on its own: `tsToken()` in the game, site key `TS_`, script loaded on the first post only,
 invisible unless Cloudflare wants a click (then `#ts` at the bottom, never during a run). It does
 not stop a person who posts computed taps from their own browser, only unattended scripts. Optional secret `LB_BLOCK` (words names may not contain; the

@@ -98,6 +98,8 @@ browser and sends Cloudflare your IP address, TLS fingerprint, User-Agent and th
 from. It does not see what you type. We don't use Turnstile's optional cookie ("pre-clearance"). The
 check is usually invisible; sometimes it asks for a click. It runs only when you post, never for
 players who don't join.</p>
+<p><b>Error logs:</b> if the leaderboard server runs into an error, it logs where it happened and the
+error message, never your IP address, player id or name. Cloudflare keeps these logs for 3 days.</p>
 <p>For the bot check itself, Cloudflare acts as our processor. Cloudflare also uses these signals as an
 independent controller, on the basis of its own legitimate interest, to improve its bot detection;
 for that part Cloudflare is responsible (contact: dpo@cloudflare.com). Our legal basis: our legitimate
