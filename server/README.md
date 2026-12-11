@@ -5,9 +5,10 @@ with `LB_ = ''` in `index.html` all leaderboard UI is hidden.
 
 ## What it stores
 
-Per player and board (`d<N>` = Daily #N, `e` = Endless all time): a random player id (made by the
-game on the first post, not tied to anything), the chosen name, score, Endless shape count, Daily
-grade grid, time. No IP, no cookies, no account. Nothing is sent until a player enters a name.
+Per player and board (`d<N>` = Daily #N, `w<N>` = Endless week N, `e` = Endless all time): a random
+player id (made by the game on the first post, not tied to anything), the chosen name, the country
+Cloudflare reads from the request (`request.cf.country`), score, Endless shape count, Daily grade
+grid, time. No IP, no cookies, no account. Nothing is sent until a player enters a name.
 
 ## Cheating
 

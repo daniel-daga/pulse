@@ -186,14 +186,21 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 #lbJ small,#lbW{font-size:13px;opacity:.85;text-align:center}
 #lbW button{display:inline;background:none;min-height:0;padding:0 2px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 #lb .btns{margin:22px auto 0}
+#lbF{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#lbF:empty{display:none}
+#lbF span{display:flex;gap:2px;padding:3px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--soft)}
+#lbF button{min-height:32px;padding:4px 12px;border-radius:999px;background:none;flex-direction:row;font-size:13px;font-weight:600;white-space:nowrap}
+#lbF button[aria-pressed="true"]{background:color-mix(in srgb,var(--neon) 22%,transparent);box-shadow:inset 0 0 0 1.5px var(--neon)}
+.lbl .fl{margin-right:7px}
 </style>
 <section class="ov hide" id="lb">
   <button id="bLbX" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
   <div class="in">
     <h2 class="pt">Leaderboard</h2>
     <div class="tabs" role="tablist"><button role="tab" data-lb="d" id="lbTd">Daily</button><button role="tab" data-lb="e">Endless</button></div>
+    <div id="lbF"></div>
     <p class="sub" id="lbS"></p>
-    <form id="lbJ" class="hide"><input id="lbN" maxlength="14" autocomplete="nickname" placeholder="Your name" aria-label="Your name" enterkeyhint="done"><button class="b1" id="lbGo"><span>Post my scores</span></button><small>Your name and scores show up here for everyone. No account, no tracking.</small></form>
+    <form id="lbJ" class="hide"><input id="lbN" maxlength="14" autocomplete="nickname" placeholder="Your name" aria-label="Your name" enterkeyhint="done"><button class="b1" id="lbGo"><span>Post my scores</span></button><small>Your name, country and scores show up here for everyone. No account, no tracking.</small></form>
     <p id="lbW" class="hide"></p>
     <ol class="lbl" id="lbL"></ol>
     <div class="btns"><button class="b2" id="bLbB"><span>Back</span></button></div>
@@ -680,7 +687,7 @@ function hud(){
 // Bests: pulse_hi (points), pulse_best (rings; was the only Endless best before points existed).
 function rings(n){return n+(n===1?' shape':' shapes')}
 function saveBest(){
-  lbKeep();
+  lbKeep();lbFlush();
   G.newBest=G.score>store.get('pulse_hi',0);if(G.newBest)store.set('pulse_hi',G.score);
   if(G.rings>store.get('pulse_best',0))store.set('pulse_best',G.rings);
 }
@@ -1178,24 +1185,34 @@ $('bCopy').onclick=async()=>{
 
 /* ---------- online leaderboard ----------
    Opt-in: nothing is sent until the player enters a name ("Post my scores"); from then on finished
-   Dailies and new Endless bests post on their own. A post is the run's tap times (G.taps), not just
-   the score: the server (server/, a Cloudflare Worker) replays them against the same rules and keeps
-   what it computes. pulse_lb: {p: random player id, n: name, d: last Daily posted, e: best Endless
-   posted}; pulse_lbr: the best Endless run not posted yet ({seed,taps,s}). LB_ = '' hides it all. */
+   Dailies and new Endless bests (of the week or of all time) post on their own. A post is the run's
+   tap times (G.taps), not just the score: the server (server/, a Cloudflare Worker) replays them
+   against the same rules and keeps what it computes, plus the country Cloudflare reads from the
+   request (no IP stored). Boards: d<N> (Daily #N), w<N> (Endless, week N from Monday 2026-12-07 UTC),
+   e (Endless, all time); each can be filtered to one country.
+   pulse_lb: {p: random player id, n: name, d: last Daily posted, e: best Endless posted, wk: [week,
+   best posted that week], rd/re: last ranks}; pulse_lbr: the best Endless run not posted yet
+   ({seed,taps,s,w}). LB_ = '' hides it all. */
 const LB_='';
 const LBN=/^[\p{L}\p{N}][\p{L}\p{N} _.\-]{1,13}$/u;
-let LBF=null,LBT='d',LBQ=0;   // LBF: screen to return to; LBT: tab; LBQ: request counter (late answers are dropped)
+const WEEK=Math.floor((Date.now()-Date.UTC(2026,11,7))/6048e5)+1;
+// LBF: screen to return to; LBT: tab d/e; LBW: Endless this week (else all time); LBC: own country
+// only; LBCC: the player's country as the server sees it; LBQ: request counter (late answers dropped)
+let LBF=null,LBT='d',LBW=true,LBC=false,LBCC=null,LBQ=0;
 const lbs=()=>store.get('pulse_lb',{});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const flag=c=>c?String.fromCodePoint(...[...c].map(ch=>127397+ch.charCodeAt(0))):'';
+const land=c=>{try{return new Intl.DisplayNames(['en'],{type:'region'}).of(c)}catch(e){return c}};
+const wkBest=L=>L.wk&&L.wk[0]===WEEK?L.wk[1]:0;
 function lbReq(path,body){
   return fetch(LB_+path,body?{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)}:{cache:'no-store'})
     .then(r=>r.json().then(j=>r.ok?j:Promise.reject(j)));
 }
-// remember the run just ended if it beats every Endless run posted or waiting (called by saveBest)
+// remember the run just ended if it beats what was posted this week (or ever) and what is waiting
 function lbKeep(){
   if(!LB_||G.kind!=='endless'||!G.taps||!G.taps.length||G.score<=0)return;
-  const w=store.get('pulse_lbr',null);
-  if(G.score>(lbs().e||0)&&(!w||G.score>w.s))store.set('pulse_lbr',{seed:G.seed,taps:G.taps,s:G.score});
+  const L=lbs(),w=store.get('pulse_lbr',null);
+  if((G.score>wkBest(L)||G.score>(L.e||0))&&(!w||w.w!==WEEK||G.score>w.s))store.set('pulse_lbr',{seed:G.seed,taps:G.taps,s:G.score,w:WEEK});
 }
 let lbBusy=null;
 function lbFlush(){   // post whatever is waiting; resolves when done (never rejects)
@@ -1208,17 +1225,19 @@ function lbFlush(){   // post whatever is waiting; resolves when done (never rej
     if(d&&d.r.length>=10&&d.t&&d.t.length===10&&L.d!==DAY){
       try{const j=await lbReq('/post',{...base,k:'daily',d:DAY,taps:d.t,s:d.s});L.d=DAY;L.rd=[j.rank,j.total]}catch(e){if(gone(e))L.d=DAY}
     }
-    if(w&&w.s>(L.e||0)){
-      try{const j=await lbReq('/post',{...base,k:'endless',seed:w.seed,taps:w.taps,s:w.s});L.e=j.s;L.re=[j.rank,j.total];store.set('pulse_lbr',null)}catch(e){if(gone(e))store.set('pulse_lbr',null)}
+    if(w&&(w.s>(L.e||0)||w.w===WEEK&&w.s>wkBest(L))){
+      try{const j=await lbReq('/post',{...base,k:'endless',seed:w.seed,taps:w.taps,s:w.s});
+        L.e=Math.max(L.e||0,j.s);L.wk=[j.week,j.ws];L.re=[j.wrank,j.wtotal];store.set('pulse_lbr',null)}
+      catch(e){if(gone(e))store.set('pulse_lbr',null)}
     }
     store.set('pulse_lb',L);lbTag();
   };
   return lbBusy=go1().catch(()=>{}).finally(()=>{lbBusy=null});
 }
-// end screen: the Leaderboard link shows the rank once this result is posted
+// end screen: the Leaderboard link shows the rank once this result is posted (Endless: this week)
 function lbTag(){
-  const L=lbs(),r=G.kind==='daily'?L.d===DAY&&L.rd:L.re;
-  $('bLb').textContent=G.mode==='over'&&r?`Leaderboard · #${r[0]} of ${r[1]}`:'Leaderboard';
+  const L=lbs(),r=G.kind==='daily'?L.d===DAY&&L.rd:L.wk&&L.wk[0]===WEEK&&L.re;
+  $('bLb').textContent=G.mode==='over'&&r?`Leaderboard · #${r[0]} of ${r[1]}`+(G.kind==='daily'?'':' this week'):'Leaderboard';
 }
 function lbScreen(t){
   LBF=G.mode==='over'?'end':'menu';if(LBF==='menu'){G.mode='lb';G.ring=null}
@@ -1234,22 +1253,32 @@ function lbJoin(edit){
   if(on)$('lbN').value=L.n||'';
   else $('lbW').innerHTML=`Posting as <b>${esc(L.n)}</b> · <button type="button" id="lbE">Change</button>`;
 }
+// the filter chips under the tabs: Week / All time (Endless only), World / own country (once known)
+function lbChips(){
+  const c=(k,on,txt)=>`<button type="button" data-f="${k}" aria-pressed="${on}">${txt}</button>`;
+  $('lbF').innerHTML=(LBT==='e'?`<span>${c('w',LBW,'This week')}${c('a',!LBW,'All time')}</span>`:'')+
+    (LBCC?`<span>${c('g',!LBC,'🌍 World')}${c('c',LBC,flag(LBCC)+' '+esc(land(LBCC)))}</span>`:'');
+}
 async function lbTab(t){
-  LBT=t;const q=++LBQ,L=lbs(),b=t==='d'?'d'+DAY:'e';
+  LBT=t;const q=++LBQ,L=lbs(),b=t==='d'?'d'+DAY:LBW?'w'+WEEK:'e',cc=LBC&&LBCC?LBCC:'',key=b+cc;
   for(const el of document.querySelectorAll('[data-lb]'))el.setAttribute('aria-selected',el.dataset.lb===t);
-  if(!$('lbL').children.length||$('lbL').dataset.b!==b){$('lbL').innerHTML='';$('lbS').textContent='Loading…'}
-  let j;try{j=await lbReq('/top?b='+b+(L.p?'&p='+L.p:''))}catch(e){if(q===LBQ)$('lbS').textContent="Can't reach the leaderboard right now";return}
+  lbChips();
+  if($('lbL').dataset.b!==key){$('lbL').innerHTML='';$('lbS').textContent='Loading…'}
+  let j;try{j=await lbReq('/top?b='+b+(cc?'&c='+cc:'')+(L.p?'&p='+L.p:''))}catch(e){if(q===LBQ)$('lbS').textContent="Can't reach the leaderboard right now";return}
   if(q!==LBQ)return;
-  // a row: rank, name, the Daily grid in small or the Endless shape count, score
-  const row=(e,i)=>`<li class="${e.me?'me':''}"><span class="rk">${i}</span><span class="nm">${esc(e.n)}</span>${e.r?`<span class="mini">${[...e.r].map(g=>`<i style="background:${GR[+g][3]}"></i>`).join('')}</span>`:e.h?`<small>${rings(e.h)}</small>`:''}<span class="sc">${e.s}</span></li>`;
+  if(j.cc&&j.cc!==LBCC){LBCC=j.cc;lbChips()}
+  // a row: rank, flag and name, the Daily grid in small or the Endless shape count, score
+  const row=(e,i)=>`<li class="${e.me?'me':''}"><span class="rk">${i}</span><span class="nm">${e.c?`<span class="fl" title="${esc(land(e.c))}">${flag(e.c)}</span>`:''}${esc(e.n)}</span>${e.r?`<span class="mini">${[...e.r].map(g=>`<i style="background:${GR[+g][3]}"></i>`).join('')}</span>`:e.h?`<small>${rings(e.h)}</small>`:''}<span class="sc">${e.s}</span></li>`;
   let h=j.top.map((e,i)=>row(e,i+1)).join('');
-  if(j.me&&j.me.rank>j.top.length)h+=`<li class="gap">···</li>`+row({n:L.n,s:j.me.s,me:1},j.me.rank);   // own row below the top 50
-  $('lbL').innerHTML=h;$('lbL').dataset.b=b;
-  const n=j.total,who=n===1?'player':'players';
-  $('lbS').textContent=j.me?`You're #${j.me.rank} of ${n} ${who}`:n?`${n} ${who}`+(t==='d'?' today':''):t==='d'?'No scores yet today. Be the first.':'No scores yet. Be the first.';
+  if(j.me&&j.me.rank>j.top.length)h+=`<li class="gap">···</li>`+row({n:L.n,c:j.me.c,s:j.me.s,me:1},j.me.rank);   // own row below the top 50
+  $('lbL').innerHTML=h;$('lbL').dataset.b=key;
+  const n=j.total,who=n===1?'player':'players',where=(cc?' in '+land(cc):'')+(t==='d'?' today':LBW?' this week':'');
+  $('lbS').textContent=j.me?`You're #${j.me.rank} of ${n} ${who}${where}`:n?`${n} ${who}${where}`:`No scores yet${where}. Be the first.`;
 }
 $('lb').addEventListener('click',e=>{
   const tb=e.target.closest('[data-lb]');if(tb){if(tb.dataset.lb!==LBT)lbTab(tb.dataset.lb);return}
+  const f=e.target.closest('[data-f]');
+  if(f){const k=f.dataset.f;if(k==='w'||k==='a')LBW=k==='w';else LBC=k==='c';lbTab(LBT);return}
   if(e.target.closest('#lbE'))lbJoin(true);
 });
 $('lbJ').addEventListener('submit',async e=>{

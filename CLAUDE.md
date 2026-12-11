@@ -133,16 +133,20 @@ the code.
 
 ## Leaderboard
 
-`server/` (see its README): Worker + D1, boards `d<N>` (Daily, first post per player counts) and `e`
-(Endless all time, best per player). Opt-in: nothing is sent until the player enters a name in the
-Leaderboard screen (`lbScreen()`, mode `lb`, tabs Daily/Endless; links in menu and end screen); then
-`lbFlush()` posts finished Dailies and new Endless bests on its own. A post carries the run's tap
+`server/` (see its README): Worker + D1, boards `d<N>` (Daily, first post per player counts), `w<N>`
+(Endless this week, `WEEK`: weeks start Monday 00:00 UTC, week 1 = 2026-12-07) and `e` (Endless all
+time); Endless keeps the best per player. Each row has the country Cloudflare reads from the request
+(`cc`, no IP stored): flag beside the name, and a World / own-country filter (`LBC`, `LBCC`). Opt-in: nothing is sent until the player enters a name in the
+Leaderboard screen (`lbScreen()`, mode `lb`, tabs Daily/Endless, chips This week/All time and
+World/country; links in menu and end screen); then `lbFlush()` posts finished Dailies and new
+Endless bests (of the week or of all time) on its own. A post carries the run's tap
 times (`G.taps`: seconds after each shape started, `null` = slipped past, an array for a Salvo; Daily
 saves them as `t` in `pulse_d<N>`) and Endless runs a seeded RNG (`G.seed`) so the server can replay
 the run; it stores its own score and refuses a mismatch. `server/rules.js` is generated from
 `index.html` (`node tools/gen_rules.mjs`, `--check`): re-run and redeploy after changing `GR`,
-`spec()`, `sr()`, `rad()` or `mulberry()`. Storage: `pulse_lb` (`{p,n,d,e,rd,re}`: player id,
-name, Daily posted, best Endless posted, last ranks), `pulse_lbr` (best Endless run not posted yet).
+`spec()`, `sr()`, `rad()` or `mulberry()`. Storage: `pulse_lb` (`{p,n,d,e,wk,rd,re}`: player id,
+name, Daily posted, best Endless posted, `[week, best that week]`, last ranks), `pulse_lbr` (best
+Endless run not posted yet, with its week `w`).
 `LB_` in `index.html` is the Worker URL; empty = leaderboard hidden.
 
 ## Next step
