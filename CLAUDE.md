@@ -37,6 +37,10 @@ the code.
   `node tools/gen_images.mjs`; `icon.svg` and `manifest.webmanifest` by hand. The `og:`/`twitter:`
   tags in `index.html` use absolute URLs on `URL_`'s host: change them with the domain.
 - `README.md` — public face of the repo; keep its claims (no tracking, one file) true.
+- `privacy.html` — privacy policy (GDPR Art. 13) and imprint, linked from the menu (`.legal`) and the
+  leaderboard name form. Describes every data flow; change it with the code (new storage key, new
+  request, new field in a post) and update its date. `docs/processing.md` is the matching record of
+  processing (Art. 30).
 - `music/*.mid` — every in-game song as MIDI, written by `node tools/gen_midi.mjs`. The game does
   not load them: `index.html` composes the notes at runtime and plays them with Web Audio. The
   exporter evaluates the code between `// <music>` and `// </music>` in `index.html`, so the song
@@ -180,6 +184,9 @@ game then asks for another name, `nb`). Names: letters with marks (NFC), digits,
 `spec()`, `sr()`, `rad()` or `mulberry()`. Storage: `pulse_lb` (`{p,n,d,e,wk,rd,re,nb}`: player id,
 name, Daily posted, best Endless posted, `[week, best that week]`, last ranks, name refused),
 `pulse_lbr` (best Endless run not posted yet, with its token `tok` and week `w`).
+Deleting: "Delete my scores" in the leaderboard (`lbForget()`) posts the pid to `/forget`, which
+deletes all its rows; then `pulse_lb` and `pulse_lbr` are cleared. Retention: a daily cron in the
+worker (`sweep()`) deletes Daily boards after 90 days and weekly boards after 13 weeks.
 Feature toggle: `LB_` in `index.html` is the Worker URL, empty = leaderboard hidden. No request before the
 player opens the leaderboard (keep it that way: "no tracking"); after they enter a name, posts (each
 with its Turnstile check) and `/start` go out on their own. Server down (6 s) or switched off

@@ -249,6 +249,41 @@ await t('rate limit for posts per IP, daily budget', async () => {
   histOk();
 });
 
+await t('forget: a player deletes all their rows, hist follows', async () => {
+  const p = pid(400), r = make('daily', SEED, 10, .012);
+  assert.equal((await call('POST', '/post', { p, n: 'Del', k: 'daily', d: day, taps: r.taps, s: r.s })).st, 200);
+  const seed = 4242, e = make('endless', seed, 15, .012), { j: { tok } } = await call('POST', '/start', { seed });
+  now += e.dur * 1000;
+  assert.equal((await call('POST', '/post', { p, n: 'Del', k: 'endless', seed, tok, taps: e.taps, s: e.s })).st, 200);
+  now -= e.dur * 1000;
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM scores WHERE pid=?').get(p).n, 3);
+  assert.ok((await call('GET', `/top?b=d${day}`)).j.top.some(x => x.n === 'Del'));
+  const f = await call('POST', '/forget', { p });
+  assert.equal(f.st, 200); assert.equal(f.j.gone, 3);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM scores WHERE pid=?').get(p).n, 0);
+  assert.ok(!(await call('GET', `/top?b=d${day}`)).j.top.some(x => x.n === 'Del'), 'cached top list busted');
+  histOk();
+  assert.equal((await call('POST', '/forget', { p })).j.gone, 0);
+  assert.equal((await call('POST', '/forget', { p: 'nope' })).st, 400);
+});
+
+await t('retention: old Daily and weekly boards go, all time stays', async () => {
+  const t0 = now; now = Date.UTC(2026, 11, 9) + (day + 90) * 864e5 + 3600e3;   // Daily #day+91: #day+1 is 90 days old
+  const old = 'd' + (day + 1), wk = 'w' + (Math.floor((now - Date.UTC(2026, 11, 7)) / 6048e5) + 1 - 13);
+  const ins = db.prepare("INSERT INTO scores (board,pid,name,cc,score,shapes,res,at) VALUES (?,?,'Old','AT',100,0,'',0)");
+  ins.run(old, pid(500)); ins.run(wk, pid(500)); ins.run('e', pid(500));
+  db.prepare("INSERT INTO hist (board,cc,b,n) VALUES (?, '', 10, 1), (?, 'AT', 10, 1), (?, '', 2, 1), (?, 'AT', 2, 1)").run(old, old, wk, wk);
+  db.prepare("INSERT INTO hist (board,cc,b,n) VALUES ('e','',2,1),('e','AT',2,1) ON CONFLICT(board,cc,b) DO UPDATE SET n=n+1").run();
+  histOk();
+  await W.sweep(env, now);
+  now = t0;
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM scores WHERE pid=?').get(pid(500)).n, 1, 'only the all-time row is left');
+  assert.equal(db.prepare('SELECT board FROM scores WHERE pid=?').get(pid(500)).board, 'e');
+  histOk();
+  await call('POST', '/forget', { p: pid(500) });
+  histOk();
+});
+
 await t('switched off', async () => {
   env.LB_OFF = '1';
   assert.equal((await call('GET', '/top?b=e')).st, 503);

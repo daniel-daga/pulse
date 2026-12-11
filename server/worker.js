@@ -13,6 +13,12 @@
 //        daily -> {rank, pct, total, s}; endless -> {rank, pct, total, s, week, wrank, wpct, wtotal, ws}
 //   rank is exact up to EXACT; beyond it rank is null and pct says "top pct %" (from the hist table).
 //   503 {error:'busy'}: today's post budget (LB_POSTS) is spent; the game keeps the run and retries.
+//   POST /forget {p} -> {gone}: deletes every row of that player (GDPR Art. 17, the game's "Delete my
+//        scores"). The player id is the only key: it never leaves the player's browser except to here
+//        and is never in an answer, so knowing it is the proof.
+// Retention (scheduled(), cron in wrangler.toml, daily): Daily boards older than KEEP_D days and
+// weekly Endless boards older than KEEP_W weeks are deleted with their hist rows; the all-time board
+// stays until its player deletes it. The ban table is kept (it holds no name).
 // Kept cheap for D1 Free (5 million rows read a day): no query reads a whole board. Totals and
 // "top %" come from hist, exact ranks count at most EXACT rows, top lists are cached TTL ms per
 // isolate, and every route is rate-limited per IP (counted by Cloudflare, never stored).
@@ -30,6 +36,7 @@ const RUN_TTL = 6 * 36e5;   // an Endless run must be posted within 6 h of its s
 const SLACK = 7000;         // ms: the /start request may arrive up to 6 s after the run started
 const SPREAD = 2;           // ms: taps scattering less than this are a script's (replay.js spreadOf)
 const F_EXACT = 1, F_STEADY = 2, F_FAST = 4, F_BAN = 8;   // flag bits, see above
+const KEEP_D = 90, KEEP_W = 13;   // retention: Daily boards (days), weekly boards (weeks)
 const POSTS = 6000;         // posts a UTC day (LB_POSTS overrides), so a flood can't use up D1's writes
 const NAME = /^(?!.*\p{M}{3})[\p{L}\p{N}][\p{L}\p{M}\p{N} _.\-]{1,13}$/u;
 const PID = /^[0-9a-f]{32}$/;
@@ -216,7 +223,35 @@ async function post(env, req) {
   return json({ ...A, s: ra.score, week, wrank: Wk.rank, wpct: Wk.pct, wtotal: Wk.total, ws: rw.score });
 }
 
+// a player deletes everything they posted: each shown row leaves hist first, in the same batch
+async function forget(env, req) {
+  if (await slow(env.RLI, ipOf(req))) return err('slow down', 429);
+  let q;
+  try { q = JSON.parse(await req.text()); } catch (e) { return err('json'); }
+  const p = q && typeof q.p === 'string' ? q.p : '';
+  if (!PID.test(p)) return err('player');
+  const db = env.DB, { results } = await db.prepare('SELECT board FROM scores WHERE pid=?').bind(p).all();
+  if (results.length) {
+    await db.batch([...results.flatMap(r => histRow(db, r.board, p, -1)), db.prepare('DELETE FROM scores WHERE pid=?').bind(p)]);
+    for (const r of results) bust(r.board);
+  }
+  return json({ gone: results.length });
+}
+
+// retention: drop old Daily and weekly boards, a few back in case a run of the cron was missed.
+// Each board by its key (primary key prefix), so no query reads a whole table.
+async function sweep(env, now = Date.now()) {
+  const db = env.DB, boards = [];
+  for (let i = 0; i < 14; i++) boards.push('d' + (dayNow(now) - KEEP_D - i), 'w' + (weekNow(now) - KEEP_W - Math.floor(i / 7)));
+  const old = [...new Set(boards)].filter(b => +b.slice(1) >= 1);
+  await db.batch(old.flatMap(b => [db.prepare('DELETE FROM scores WHERE board=?').bind(b), db.prepare('DELETE FROM hist WHERE board=?').bind(b)]));
+  await db.prepare('DELETE FROM budget WHERE day<?').bind(Math.floor(now / 864e5) - 7).run();
+  for (const b of old) bust(b);
+}
+
 export default {
+  async scheduled(ev, env, ctx) { ctx.waitUntil(sweep(env)); },
+  sweep,
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
@@ -227,6 +262,7 @@ export default {
       if (req.method === 'GET' && url.pathname === '/top') return await top(env, req, url);
       if (req.method === 'POST' && url.pathname === '/start') return await start(env, req);
       if (req.method === 'POST' && url.pathname === '/post') return await post(env, req);
+      if (req.method === 'POST' && url.pathname === '/forget') return await forget(env, req);
       return err('not found', 404);
     } catch (e) { return err('server', 500); }
   },

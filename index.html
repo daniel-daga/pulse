@@ -106,11 +106,14 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #menu.nudge .b2{animation-delay:.08s}
 /* tip jar: plain link (no Buy Me a Coffee script or image, so nothing loads from them), pinned to
    the bottom; the menu keeps room for it so the centred buttons never overlap it */
-#menu{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
+#menu{padding-bottom:calc(env(safe-area-inset-bottom) + 96px)}
 @media (max-height:700px){.logo{width:76px;margin-bottom:8px}#menu{gap:28px}#menu .b1,#menu .b2{min-height:72px}}
-.bmc{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft);color:var(--ink);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
+.bmc{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 38px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft);color:var(--ink);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
 .bmc:active{transform:translateX(-50%) scale(.96)}
 .bmc:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+/* privacy policy and imprint (privacy.html): a quiet text link under the coffee link */
+.legal{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 10px);transform:translateX(-50%);color:var(--ink);opacity:.6;font-size:12px;white-space:nowrap;text-underline-offset:3px}
+.legal:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .row{display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px}
 /* menu: Leaderboard and Achievements are two quiet tiles under the mode buttons (icon + count or
    rank on top, label below); How to play is the "?" in the top-left corner */
@@ -133,6 +136,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
     <div class="duo"><button class="lbo" id="bLbM"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5"/></svg><span id="lbM"></span></b>Leaderboard</button><button id="bAch"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span id="aN"></span></b>Achievements</button></div>
   </div>
   <a class="bmc" href="https://buymeacoffee.com/danielfraisl" target="_blank" rel="noopener"><span aria-hidden="true">☕</span>Buy me a coffee</a>
+  <a class="legal" href="privacy.html">Privacy · Imprint</a>
 </section>
 
 <style>
@@ -199,6 +203,7 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 #lbJ input{font:600 17px "DM Sans",system-ui,sans-serif;color:var(--ink);background:rgba(0,0,0,.25);border:0;border-radius:12px;padding:12px 14px;box-shadow:inset 0 0 0 1.5px var(--line);user-select:text;-webkit-user-select:text}
 #lbJ input:focus{outline:2px solid var(--neon)}
 #lbJ small,#lbW{font-size:13px;opacity:.85;text-align:center}
+#lbJ a,#lbW a{color:inherit;text-underline-offset:3px}
 #lbW button{display:inline;background:none;min-height:0;padding:0 2px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 #lb .btns{margin:22px auto 0}
 #lbF{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
@@ -215,7 +220,7 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
     <div class="tabs" role="tablist"><button role="tab" data-lb="d" id="lbTd">Daily</button><button role="tab" data-lb="e">Endless</button></div>
     <div id="lbF"></div>
     <p class="sub" id="lbS"></p>
-    <form id="lbJ" class="hide"><input id="lbN" maxlength="14" autocomplete="nickname" placeholder="Your name" aria-label="Your name" enterkeyhint="done"><button class="b1" id="lbGo"><span>Post my scores</span></button><small>Your name, country and scores show up here for everyone. No account, no tracking. Each post passes a quick Cloudflare bot check.</small></form>
+    <form id="lbJ" class="hide"><input id="lbN" maxlength="14" autocomplete="nickname" placeholder="Your name" aria-label="Your name" enterkeyhint="done"><button class="b1" id="lbGo"><span>Post my scores</span></button><small>Your name, country and scores show up here for everyone, so don't use your real name. No account, no tracking. Each post passes a quick Cloudflare bot check. <a href="privacy.html">Privacy</a></small></form>
     <p id="lbW" class="hide"></p>
     <ol class="lbl" id="lbL"></ol>
     <div class="btns"><button class="b2" id="bLbB"><span>Back</span></button></div>
@@ -1350,7 +1355,7 @@ function lbJoin(edit){
   const L=lbs(),on=edit||!L.n;
   $('lbJ').classList.toggle('hide',!on);$('lbW').classList.toggle('hide',on);
   if(on){$('lbN').value=L.n||'';$('lbN').placeholder=L.nb?'Please pick another name':'Your name'}
-  else $('lbW').innerHTML=`Posting as <b>${esc(L.n)}</b> · <button type="button" id="lbE">Change</button>`;
+  else $('lbW').innerHTML=`Posting as <b>${esc(L.n)}</b> · <button type="button" id="lbE">Change</button> · <button type="button" id="lbX">Delete my scores</button>`;
 }
 // the filter chips under the tabs: Week / All time (Endless only), World / own country (once known)
 function lbChips(){
@@ -1383,7 +1388,18 @@ $('lb').addEventListener('click',e=>{
   const f=e.target.closest('[data-f]');
   if(f){const k=f.dataset.f;if(k==='w'||k==='a')LBW=k==='w';else LBC=k==='c';lbTab(LBT);return}
   if(e.target.closest('#lbE'))lbJoin(true);
+  if(e.target.closest('#lbX'))lbForget();
 });
+// "Delete my scores": the server deletes every row of this player id (GDPR right to erasure), then
+// the browser forgets the name, the id and any run waiting to be posted. Unreachable: nothing changes.
+async function lbForget(){
+  if(lbBusy)await lbBusy;
+  const L=lbs();
+  if(!L.p||!confirm('Delete all your scores and your name from the leaderboard? This cannot be undone.'))return;
+  try{await lbReq('/forget',{p:L.p})}catch(e){$('lbS').textContent="Can't reach the leaderboard right now. Nothing was deleted.";return}
+  store.set('pulse_lb',{});store.set('pulse_lbr',null);
+  $('lbL').dataset.b='';lbJoin(false);await lbTab(LBT);$('lbS').textContent='Your scores and name are deleted.';
+}
 $('lbJ').addEventListener('submit',async e=>{
   e.preventDefault();const n=lbName($('lbN').value);
   if(!LBN.test(n)){$('lbS').textContent='2–14 letters or digits, please';$('lbN').focus();return}

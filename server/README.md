@@ -12,6 +12,15 @@ grid, time, and for review a hidden-flag and how far the run's taps scatter (`sp
 cookies, no account. Nothing is sent until a player enters a name. Rate
 limits count requests per IP (Cloudflare's counter, nothing stored here).
 
+Deleting: `POST /forget {p}` deletes every row of a player (the game's "Delete my scores"; the
+player id is the proof, it is never in an answer). Retention: a daily cron (`[triggers]` in
+`wrangler.toml`, `scheduled()` in `worker.js`) deletes Daily boards older than 90 days and weekly
+boards older than 13 weeks, with their `hist` rows; the all-time board stays. To delete a player by
+hand (email request), find their pid by name and run the same as `/forget`:
+`npx wrangler d1 execute pulse-lb --remote --command "SELECT pid, board, score, at FROM scores WHERE name='…'"`,
+then rebuild `hist` by running `schema.sql` again after deleting the rows. Keep `privacy.html`
+true when any of this changes.
+
 ## Cheating
 
 The game posts the tap times of a run, not just the score. The server replays them against the

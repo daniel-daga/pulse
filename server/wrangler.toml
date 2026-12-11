@@ -12,6 +12,11 @@ LB_POSTS = "6000"
 # secret key that checks the token on every post (required), LB_BLOCK lists words names may not
 # contain (optional). See README.
 
+# Retention: once a day the worker deletes Daily boards older than 90 days and weekly boards older
+# than 13 weeks (scheduled() in worker.js).
+[triggers]
+crons = ["17 3 * * *"]
+
 [[d1_databases]]
 binding = "DB"
 database_name = "pulse-lb"

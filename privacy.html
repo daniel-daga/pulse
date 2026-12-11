@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pulse · Privacy and imprint</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<!-- Privacy policy (GDPR Art. 13) and imprint. Keep it true: every data flow of index.html and
+     server/ is described here. Change it with the code, and the date at the bottom. -->
+<style>
+@font-face{font-family:Unbounded;font-style:normal;font-weight:200 900;font-display:swap;src:url(fonts/unbounded.woff2) format('woff2')}
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:100 1000;font-display:swap;src:url(fonts/dmsans.woff2) format('woff2')}
+:root{color-scheme:dark;--ink:#fff8ee;--neon:#ff6a47}
+body{margin:0;background:#0d0403;color:var(--ink);font:16px/1.6 "DM Sans",system-ui,sans-serif}
+main{max-width:680px;margin:0 auto;padding:32px 20px calc(env(safe-area-inset-bottom) + 48px)}
+h1,h2{font-family:Unbounded,system-ui,sans-serif;font-weight:600;line-height:1.25;text-shadow:0 0 14px var(--neon)}
+h1{font-size:28px;margin:12px 0 8px}
+h2{font-size:18px;margin:36px 0 8px}
+a{color:var(--ink);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--neon);outline-offset:3px}
+.back{display:inline-block;font-weight:600}
+ul{padding-left:22px}
+li{margin:4px 0}
+code{font-size:14px;background:rgba(255,255,255,.08);padding:1px 5px;border-radius:5px}
+.box{padding:12px 16px;border-radius:14px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--neon) 55%,transparent);background:rgba(255,255,255,.04)}
+small{opacity:.7}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="./">← Back to the game</a>
+<h1>Privacy and imprint</h1>
+
+<p class="box"><b>In short:</b> no ads, no tracking, no cookies, no accounts. Your progress stays in your browser.
+Only if you choose to join the leaderboard by entering a name, your name, country and scores go to our
+server, and you can delete them there at any time.</p>
+
+<h2>Who is responsible</h2>
+<p>Daniel Fraisl<br>Vienna, Austria<br>Email: <a href="mailto:pulse@fraisl.eu">pulse@fraisl.eu</a></p>
+<p>Pulse is a free hobby game without ads. Write to the address above about anything on this page,
+including requests about your data.</p>
+
+<h2>Visiting the game</h2>
+<p>The game is hosted on GitHub Pages (GitHub, Inc., USA, a Microsoft company). Like any web server,
+GitHub receives your IP address and browser details when you load the page and may log them for
+security. We don't get these logs. GitHub is certified under the EU-US Data Privacy Framework.
+Legal basis: our legitimate interest in delivering the game (Art. 6(1)(f) GDPR). See
+<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub's privacy statement</a>.</p>
+<p>Fonts, music and images come from the same place. The game loads nothing from other sites, except
+the bot check described below, and only if you post scores.</p>
+
+<h2>On your device</h2>
+<p>The game keeps your progress in your browser's local storage: Daily results and tap times, Endless
+bests, achievements, statistics, chosen looks and song, sound on/off, whether you did the warm-up,
+and, if you join the leaderboard, your name and a random player id. It never leaves your device
+unless you join the leaderboard. This storage is needed for the game you asked for, so it needs no
+consent (§ 165(3) TKG 2021). Clear your browser's site data to delete it. There are no cookies.</p>
+<p>"Share result" uses your device's share sheet or clipboard. What you share and with whom is up to
+you; nothing goes to us.</p>
+
+<h2>Leaderboard (only if you join)</h2>
+<p>Nothing is sent before you open the leaderboard. Opening it loads the top lists from our server
+(Cloudflare Workers, below). Once you enter a name, the game posts your finished Dailies and new
+Endless bests on its own. A post contains:</p>
+<ul>
+<li>the name you chose (shown publicly, so please don't use your real name),</li>
+<li>a random player id the game made (not linked to anything else),</li>
+<li>your score, the grades of a Daily and the number of shapes of an Endless run,</li>
+<li>the time of each tap in that run, and for Endless the run's random seed and a signed start time.</li>
+</ul>
+<p>The tap times and the seed are only used to check the score and are not stored; only how far your
+taps scatter is kept, as a single number. Our server stores the rest together with the time of the
+post and your country, which Cloudflare derives from your IP address. The country is shown as a flag next to your name and lets players
+filter by country. <b>Your IP address is not stored.</b> It is only counted for a few seconds to
+limit how many requests one address can make.</p>
+<p><b>Fair play.</b> The server replays your tap times to check every score. Runs that look
+computer-made (taps too exact or too steady, posted sooner than the run can have taken) are hidden
+from other players but kept, as are posts of players we block by hand. This only affects your place
+on the leaderboard and nothing else.</p>
+<p><b>Legal basis:</b> providing the leaderboard you asked for (Art. 6(1)(b) GDPR) and our legitimate
+interest in a fair leaderboard without bots (Art. 6(1)(f) GDPR).</p>
+<p><b>How long:</b> Daily boards are deleted after 90 days, weekly Endless boards after 13 weeks. Your
+all-time Endless best stays until you delete it or the leaderboard shuts down. A block on a player
+id is kept; it holds no name.</p>
+<p><b>Delete it yourself:</b> in the leaderboard, tap "Delete my scores". This deletes all your scores
+and your name from the server at once, and the name and id from your browser. "Change" uses a new name from your next post on; Daily entries
+already posted keep the old one (delete your scores to remove it). If you no longer have the browser you played in,
+write to us with your name and roughly when you played; we can only delete what we can match to you.</p>
+
+<h2>Cloudflare</h2>
+<p>The leaderboard runs on Cloudflare Workers and a Cloudflare D1 database (Cloudflare, Inc., USA, as
+our processor under its Data Processing Addendum). Cloudflare is certified under the EU-US Data
+Privacy Framework; its addendum also includes the EU Standard Contractual Clauses.</p>
+<p><b>Bot check:</b> before each post, Cloudflare Turnstile checks that a person's browser is posting,
+not a script. For this the game loads Cloudflare's Turnstile script, which reads technical signals
+from your browser (for example browser and device properties) and sends them, with your IP address,
+to Cloudflare. It sets no cookies and is usually invisible; sometimes it asks for a click. It runs
+only when you post, never for players who don't join. Legal basis: our legitimate interest in keeping
+bots off the leaderboard (Art. 6(1)(f) GDPR); reading these signals is needed for the posting you
+asked for (§ 165(3) TKG 2021). See
+<a href="https://www.cloudflare.com/turnstile-privacy-policy/" rel="noopener">Cloudflare's Turnstile privacy addendum</a> and
+<a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">privacy policy</a>.</p>
+
+<h2>"Buy me a coffee"</h2>
+<p>A plain link to buymeacoffee.com. Nothing from that site loads in the game. If you follow it, their
+privacy policy applies.</p>
+
+<h2>Your rights</h2>
+<p>You have the right to access your data, to have it corrected or deleted, to restrict its
+processing, to data portability, and to object to processing based on our legitimate interest
+(Art. 15–21 GDPR). Write to us at the address above. You can also complain to a data protection
+authority, for example the Austrian one: Datenschutzbehörde, Barichgasse 40–42, 1030 Wien,
+<a href="https://www.dsb.gv.at" rel="noopener">dsb.gv.at</a>.</p>
+<p>There are no automated decisions with legal or similarly significant effects (Art. 22 GDPR).
+You don't have to join the leaderboard; the game works fully without it.</p>
+
+<h2>Imprint</h2>
+<p>Media owner and publisher (§ 25 MedienG, § 5 ECG): Daniel Fraisl, Vienna, Austria.<br>
+Email: <a href="mailto:pulse@fraisl.eu">pulse@fraisl.eu</a><br>
+Purpose: a free one-tap timing game, without ads. Source code:
+<a href="https://github.com/daniel-daga/pulse" rel="noopener">github.com/daniel-daga/pulse</a>.</p>
+
+<p><small>Last updated: 11 December 2026</small></p>
+</main>
+</body>
+</html>

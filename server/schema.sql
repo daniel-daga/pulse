@@ -22,6 +22,8 @@ DROP INDEX IF EXISTS scores_rank;
 DROP INDEX IF EXISTS scores_cc;
 CREATE INDEX IF NOT EXISTS scores_top ON scores (board, flag, score DESC, at);
 CREATE INDEX IF NOT EXISTS scores_top_cc ON scores (board, cc, flag, score DESC, at);
+-- a player's rows, for /forget (deleting one's own scores)
+CREATE INDEX IF NOT EXISTS scores_pid ON scores (pid);
 
 -- Score histogram per board and country (cc '' = world), shown rows only: n players whose score falls in bucket b
 -- (Daily: score/10, Endless: score/50, at most 400). Gives totals and "top N %" without reading a

@@ -19,6 +19,8 @@
 - The daily shapes come from a seeded PRNG (mulberry32, seeded with the date), so everyone gets the same Daily without a backend.
 - The music (13 chiptune songs) is composed in code and played live with Web Audio. `node tools/gen_midi.mjs` exports it to `music/*.mid`.
 
+- Leaderboard data can be deleted by the player at any time ("Delete my scores"); Daily boards are deleted after 90 days, weekly ones after 13 weeks. GitHub Pages, which hosts the game, keeps its own access logs. Details: [privacy.html](privacy.html).
+
 To run it locally, open `index.html` in a browser, or serve the folder with any static server.
 
 ## Credits
