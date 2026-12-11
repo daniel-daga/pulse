@@ -25,5 +25,5 @@ function spec(n,rnd,kind){
   return{type,rt,r0:.62,v:type==='out'?v*.55:v};
 }
 function sr(R,i,t){return R.r0-R.v*(t-R.at[i])}
-function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.type==='wob')return R.r0-R.v*(t-.7*Math.sin(5*t)/5);return R.r0-R.v*t}
+function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.type==='wob')return R.r0-R.v*(t-.5*Math.sin(5*t)/5);return R.r0-R.v*t}
 export { GR, mulberry, spec, sr, rad };

@@ -720,7 +720,7 @@ function spots(R){const m=(R.r0+.05)*S,ax=Math.max(0,W/2-m-12),ay=Math.max(0,H/2
       if(sc>bs){bs=sc;b=c}}
     out.push(b)}
   return out}
-function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.type==='wob')return R.r0-R.v*(t-.7*Math.sin(5*t)/5);return R.r0-R.v*t}
+function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.type==='wob')return R.r0-R.v*(t-.5*Math.sin(5*t)/5);return R.r0-R.v*t}
 
 /* Game time is a virtual clock vt(): it stops while paused and stays frozen for HOLD ms after
    Resume. Every game timer (t0, hitT, labelT, pend) runs on it; ripples/particles/shake on real time. */
@@ -1172,8 +1172,8 @@ function frame(now){
       const r=rad(R,t);
       if(R.type==='out'?r>R.rt+.04:r<R.rt-.04){G.tt=null;judge(r)}
       else{let a=Math.min(1,t/.15),lw=0;if(R.type==='ghost')a*=Math.max(0,Math.min(1,(r-R.rt-.07)/.1));
-        if(R.type==='wob'){   // Wobble shows its speed (rad(): 0.3x-1.7x): thin and dim when slow, thick, bright and trailing when it surges
-          const f=(.7-.7*Math.cos(5*t))/1.4,c=tint(R,r);lw=Math.max(3,S*.016)*(.7+.7*f);a*=.55+.45*f;
+        if(R.type==='wob'){   // Wobble shows its speed (rad(): 0.5x-1.5x): thin and dim when slow, thick, bright and trailing when it surges
+          const f=(.5-.5*Math.cos(5*t)),c=tint(R,r);lw=Math.max(3,S*.016)*(.7+.7*f);a*=.55+.45*f;
           for(let k=3;k>=1;k--){const tk=t-k*.04;if(tk>0){const q=rad(R,tk);ring(X,Y,q*S,a*.32*f*f/k,c,lw*.8,R.sh,ang(R,q))}}}
         ring(X,Y,r*S,a,tint(R,r),lw,R.sh,ang(R,r))}
     }
