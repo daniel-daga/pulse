@@ -104,13 +104,16 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .bmc{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:rgba(0,0,0,.18);color:var(--ink);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
 .bmc:active{transform:translateX(-50%) scale(.96)}
 .bmc:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.row{display:flex;justify-content:center;gap:6px}
+.row .b3{padding:10px 10px;flex-direction:row;gap:6px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 30%,transparent)}
 </style>
 <section class="ov" id="menu">
   <div><div class="logo" id="logo"></div><h1>Pulse</h1><p class="sub">A one-tap timing game.</p></div>
   <div class="btns">
     <button class="b1" id="bDaily"><span id="dT">Daily Challenge</span><small id="dS">10 shapes · same for everyone</small><div class="mini" id="dM"></div></button>
     <button class="b2" id="bEndless"><span>Endless</span><small id="bestTxt">Best 0</small></button>
-    <button class="b3" id="bHow">How to play</button>
+    <div class="row"><button class="b3" id="bHow">How to play</button><button class="b3" id="bAch">Achievements</button></div>
   </div>
   <a class="bmc" href="https://buymeacoffee.com/danielfraisl" target="_blank" rel="noopener"><span aria-hidden="true">☕</span>Buy me a coffee</a>
 </section>
@@ -155,6 +158,59 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
   </div>
   <p class="tiny" id="eNext"></p>
 </section>
+<style>
+/* achievements + looks: a scrolling sheet on the plain field colour; picking a theme recolours it at once */
+#ach{justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;padding-top:calc(env(safe-area-inset-top) + 72px)}
+#ach .in{width:min(440px,100%);display:flex;flex-direction:column;gap:10px;text-align:left}
+#ach .head{text-align:center;margin-bottom:6px}
+#ach .pt{font-size:clamp(30px,9vw,44px)}
+#pkB{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#ach h3{font:600 15px/1.2 Unbounded,system-ui,sans-serif;margin-top:16px;opacity:.92}
+#bBack{position:fixed;top:calc(env(safe-area-inset-top) + 16px);left:20px;z-index:5;min-height:0;width:44px;height:44px;padding:0;border-radius:14px;background:rgba(0,0,0,.18)}
+#bBack svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pk{min-height:0;padding:10px 4px 8px;border-radius:16px;background:rgba(0,0,0,.16);gap:6px;font-size:12px;font-weight:600;line-height:1.2}
+.pk .sw{position:relative;display:block;width:44px;height:44px;border-radius:50%;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.pk .sw canvas{position:static;display:block;width:100%;height:100%;border-radius:50%;background:var(--deep)}
+.pk.on{box-shadow:inset 0 0 0 3px var(--ink)}
+.pk.lock{opacity:.55}
+.pk.lock .sw::after{content:'';position:absolute;inset:0;border-radius:50%;background:rgba(0,0,0,.5)}
+.pk .lk{position:absolute;z-index:1;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;fill:var(--ink)}
+#pkH{min-height:1.5em;font-size:14px;opacity:.9;text-align:center}
+.alist{list-style:none;display:flex;flex-direction:column;gap:8px}
+.alist li{display:flex;gap:12px;align-items:center;padding:10px 14px 10px 10px;border-radius:16px;background:rgba(0,0,0,.14)}
+.alist li.got{background:var(--deep)}
+.alist .ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:19px;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ink) 40%,transparent);opacity:.7}
+.alist .got .ic{background:var(--ink);color:var(--deep);box-shadow:none;opacity:1}
+.alist .tx{flex:1}
+.alist b{display:block;font:600 15px/1.25 Unbounded,system-ui,sans-serif}
+.alist small{display:block;font-size:13px;opacity:.85;line-height:1.35}
+.alist .rw{opacity:1;font-weight:600}
+.pr{display:flex;align-items:center;gap:10px;margin-top:6px}
+.pr small{flex:none;font-weight:600;font-variant-numeric:tabular-nums}
+.bar{flex:1;display:block;height:6px;border-radius:3px;background:rgba(0,0,0,.22);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--ink)}
+.nw{font:600 10px/1 Unbounded,system-ui,sans-serif;font-style:normal;background:var(--ink);color:var(--deep);padding:3px 6px;border-radius:6px;margin-left:8px;vertical-align:2px}
+#ach .btns{margin:22px auto 0}
+/* unlock toast: drops in under the HUD, one at a time */
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 76px);transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 40px);padding:10px 18px 11px 10px;border-radius:18px;background:var(--ink);color:var(--deep);box-shadow:0 5px 0 rgba(0,0,0,.25);pointer-events:none;animation:drop .45s cubic-bezier(.3,1.4,.5,1);transition:opacity .25s,transform .25s}
+.toast.out{opacity:0;transform:translate(-50%,-14px)}
+.toast .ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--deep);color:var(--ink);font-size:19px}
+.toast b{display:block;font:800 16px/1.2 Unbounded,system-ui,sans-serif}
+.toast small{display:block;font-size:13px;font-weight:600;opacity:.8}
+</style>
+<section class="ov hide" id="ach">
+  <button id="bBack" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div class="in">
+    <div class="head"><h2 class="pt">Achievements</h2><p class="sub" id="aSub"></p></div>
+    <h3>Theme</h3><div class="picks" id="pkT"></div>
+    <h3>Perfect burst</h3><div class="picks" id="pkB"></div>
+    <p id="pkH"></p>
+    <h3>Achievements</h3><ul class="alist" id="aList"></ul>
+    <div class="btns"><button class="b2" id="bAchBack"><span>Back</span></button></div>
+  </div>
+</section>
+<div class="toast hide" id="toast" role="status"><span class="ic" aria-hidden="true">★</span><span><b id="toT"></b><small id="toS"></small></span></div>
 <button id="bMus" class="hide" aria-label="Music" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V5.5l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/><line class="x" x1="3" y1="3" x2="21" y2="21"/></svg></button>
 <style>
 /* music toggle: corner icon on menu, pause and end screens (in play the HUD owns the corners) */
@@ -193,13 +249,85 @@ function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1
 let W=0,H=0,S=0,DPR=1,pi=0,pal=PAL[0],ac=null;
 const G={mode:'menu',kind:'',paused:false,off:0,vfrz:0,resumeAt:0,pauseReal:0,pend:null,step:0,after:null,res:[],score:0,combo:0,ring:null,phase:'',t0:0,hitR:0,hitT:0,grade:0,rng:Math.random,label:'',labelT:0,shakeT:-1e9,ac:-1,share:''};
 const rip=[],parts=[],waves=[];
+
+/* ---------- achievements + unlocks ----------
+   Earned only by playing (and sharing), never bought. Some achievements unlock a look: a theme (the
+   field palettes) or a Perfect burst (the particles on a Perfect). Looks are purely cosmetic and never
+   touch spec(), rad() or the Daily RNG. */
+const THEMES=[
+  {id:'classic',n:'Classic',pal:PAL},
+  {id:'ocean',n:'Ocean',need:'daily1',pal:[['#1f6fd1','#07264f'],['#0b8ea3','#03353e'],['#3552d4','#0e1a55'],['#0f7d94','#04303a'],['#2a63b8','#0a2247'],['#167f86','#053235']]},
+  {id:'sunset',n:'Sunset',need:'d800',pal:[['#e0452b','#4f1108'],['#d2365f','#4b0a22'],['#e56a12','#542500'],['#b5357c','#40092b'],['#cf4a2a','#4a1309'],['#9e3d9e','#380b38']]},
+  {id:'forest',n:'Forest',need:'streak3',pal:[['#2e8a4c','#0a3118'],['#5a8a26','#1e3308'],['#1c7d68','#062d25'],['#6f7a22','#292d07'],['#3a7a36','#10300e'],['#2f6f5a','#0b2b22']]},
+  {id:'candy',n:'Candy',need:'e25',pal:[['#e2468f','#560b31'],['#8f4fe0','#2c0e5c'],['#ef5b78','#5a1020'],['#c246d4','#470b4f'],['#f0608e','#5c1230'],['#6a5af0','#1d1560']]},
+  {id:'midnight',n:'Midnight',need:'streak7',pal:[['#1b1f3a','#05060f'],['#251640','#0a0414'],['#10283a','#030b12'],['#2a1530','#0c040e'],['#162a2e','#040c0e']]},
+  {id:'noir',n:'Noir',need:'combo10',pal:[['#3b3b3b','#0d0d0d'],['#2a2a2a','#080808'],['#4a4a4a','#141414'],['#333333','#0a0a0a']]},
+  {id:'gold',n:'Gold',need:'d1000',pal:[['#b07d12','#3d2800'],['#9c6c0a','#352300'],['#c08a18','#432e00'],['#8f6410','#2e1f00'],['#a87414','#3a2700']]}];
+const BURSTS=[{id:'dots',n:'Dots'},{id:'stars',n:'Stars',need:'nomiss'},{id:'sparks',n:'Sparks',need:'combo5'},{id:'confetti',n:'Confetti',need:'e50'},{id:'hearts',n:'Hearts',need:'share'}];
+// [id, name, how to get it, goal, progress()] — goal/progress only for the counted ones
+const ACH=[
+  ['warm','Warmed up','Finish the warm-up'],
+  ['perf1','Bullseye','Hit a Perfect'],
+  ['daily1','Daily player','Finish a Daily Challenge'],
+  ['d800','Sharp','Score 800 or more in a Daily Challenge'],
+  ['nomiss','Clean sheet','Finish a Daily Challenge without a Miss'],
+  ['d1000','Flawless','Score 1000 in a Daily Challenge'],
+  ['streak3','Habit','Play the Daily Challenge 3 days in a row',3,()=>streak()],
+  ['streak7','Ritual','Play the Daily Challenge 7 days in a row',7,()=>streak()],
+  ['e10','Ten','Hit 10 shapes in one Endless run',10,()=>best()],
+  ['e25','Locked in','Hit 25 shapes in one Endless run',25,()=>best()],
+  ['e50','Unbreakable','Hit 50 shapes in one Endless run',50,()=>best()],
+  ['combo5','On fire','5 Perfects in a row',5,()=>ST.c],
+  ['combo10','In the zone','10 Perfects in a row',10,()=>ST.c],
+  ['blind','Blindfold','A Perfect on a Blind shape'],
+  ['salvo','Salvo','Clear a Salvo without a Miss'],
+  ['p100','Centurion','100 Perfects in total',100,()=>ST.p],
+  ['share','Spread the pulse','Share a result']];
+const ST=store.get('pulse_stat',null)||{p:0,c:0};   // p: Perfects in total, c: longest Perfect run (Daily + Endless)
+const A=store.get('pulse_ach',{});                   // achievement id -> time unlocked
+const got=id=>!id||!!A[id];
+const dayDone=d=>{const v=store.get('pulse_d'+d,null);return v&&v.r.length>=10};
+function streak(){let d=dayDone(DAY)?DAY:DAY-1,n=0;while(d>=1&&dayDone(d)){n++;d--}return n}   // today still open keeps yesterday's streak
+function best(){return Math.max(store.get('pulse_best',0),G.kind==='endless'&&G.mode==='play'?G.rings:0)}   // Endless: most shapes hit in one run
+function look(){const l=store.get('pulse_look',{}),t=THEMES.find(q=>q.id===l.t),b=BURSTS.find(q=>q.id===l.b);return{t:t&&got(t.need)?t:THEMES[0],b:b&&got(b.need)?b:BURSTS[0]}}
+function reward(id){const t=THEMES.find(q=>q.need===id);if(t)return['theme',t.n];const b=BURSTS.find(q=>q.need===id);return b?['Perfect burst',b.n]:null}
+function ach(id,quiet){if(A[id])return;A[id]=Date.now();store.set('pulse_ach',A);if(!quiet)toast(id)}
+function milestones(quiet){   // the counted ones; cheap enough to run after every scored ring
+  const s=streak(),b=best();
+  if(s>=3)ach('streak3',quiet);if(s>=7)ach('streak7',quiet);
+  if(b>=10)ach('e10',quiet);if(b>=25)ach('e25',quiet);if(b>=50)ach('e50',quiet);
+  if(ST.c>=5)ach('combo5',quiet);if(ST.c>=10)ach('combo10',quiet);if(ST.p>=100)ach('p100',quiet);
+}
+function dailyAch(s,r,quiet){ach('daily1',quiet);if(s>=800)ach('d800',quiet);if(s>=1000)ach('d1000',quiet);if(!r.includes(3))ach('nomiss',quiet)}
+// Credit what was played before achievements existed (silently; the menu shows them as new).
+function retro(){
+  const fresh=!store.get('pulse_stat',null);
+  if(store.get('pulse_tut',0))ach('warm',1);
+  for(let d=1;d<=DAY;d++){const v=store.get('pulse_d'+d,null);if(!v)continue;
+    if(v.r.includes(0))ach('perf1',1);
+    if(fresh){let run=0;for(const g of v.r){if(g===0){ST.p++;run++;ST.c=Math.max(ST.c,run)}else run=0}}
+    if(v.r.length>=10)dailyAch(v.s,v.r,1)}
+  store.set('pulse_stat',ST);milestones(1);
+}
+// toasts: one at a time, queued; they wait while the warm-up banner holds the same spot
+const TQ=[];let tOn=false;
+function toast(id){TQ.push(id);if(!tOn)nextToast()}
+function nextToast(){
+  if(!TQ.length){tOn=false;return}tOn=true;
+  if(!$('ban').classList.contains('hide')){setTimeout(nextToast,400);return}
+  const id=TQ.shift(),a=ACH.find(q=>q[0]===id),r=reward(id),el=$('toast');
+  $('toT').textContent=a[1];$('toS').textContent=r?'New '+r[0]+': '+r[1]:a[2];
+  el.classList.remove('hide','out');
+  tone(784,.14,'triangle',.1);tone(1175,.26,'triangle',.08,0,.1);
+  setTimeout(()=>{el.classList.add('out');setTimeout(()=>{el.classList.add('hide');nextToast()},260)},2600);
+}
 const CALM=matchMedia('(prefers-reduced-motion: reduce)');
 const WD=3200;   // ms a menu wave takes to cross the whole screen
 
 function size(){DPR=Math.min(devicePixelRatio||1,2.5);W=innerWidth;H=innerHeight;S=Math.min(W,H,640);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px'}
 addEventListener('resize',size);size();
 
-function setPal(i){pi=i;pal=PAL[((i%PAL.length)+PAL.length)%PAL.length];root.style.setProperty('--bg',pal[0]);root.style.setProperty('--deep',pal[1]);$('tc').setAttribute('content',pal[0])}
+function setPal(i){pi=i;const P=look().t.pal;pal=P[((i%P.length)+P.length)%P.length];root.style.setProperty('--bg',pal[0]);root.style.setProperty('--deep',pal[1]);$('tc').setAttribute('content',pal[0])}
 
 /* ---------- audio + haptics ---------- */
 function audio(){if(!ac){try{const A=window.AudioContext||window.webkitAudioContext;if(A)ac=new A()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});if(ac&&!M&&MW)music(MW)}
@@ -428,7 +556,7 @@ function saveBest(){
   G.newBest=G.score>store.get('pulse_hi',0);if(G.newBest)store.set('pulse_hi',G.score);
   if(G.rings>store.get('pulse_best',0))store.set('pulse_best',G.rings);
 }
-function show(id){for(const s of ['menu','end','pause'])$(s).classList.toggle('hide',id!==s);$('bMus').classList.toggle('hide',!id)}
+function show(id){for(const s of ['menu','end','pause','ach'])$(s).classList.toggle('hide',id!==s);$('bMus').classList.toggle('hide',!id)}
 function hint(txt){$('hint').textContent=txt;$('hint').classList.toggle('hide',!txt)}
 
 function start(kind){
@@ -470,17 +598,22 @@ function judge(r){
   G.hitR=r;G.hitT=v;G.grade=g;G.combo=g===0?G.combo+1:0;
   rip.push({t:now,r:R.rt,sh:R.sh});if(g===0)burst(R.rt,now);if(g===3)G.shakeT=now;
   buzz(g);
+  if(g===0&&G.kind!=='tut'){   // every Perfect tap counts, Salvo taps included
+    ST.p++;ST.c=Math.max(ST.c,G.combo);store.set('pulse_stat',ST);
+    ach('perf1');if(R.type==='ghost')ach('blind');milestones();
+  }
   if(R.type==='salvo'){
     sfx(g,R.k);R.sub.push(g);R.k++;G.labelT=-1e9;
     if(R.k<R.n)return;   // more rings to come in this Salvo
     // the Salvo counts as one ring: Miss if more than half its taps missed, else their rounded mean
     g=G.grade=R.sub.filter(q=>q===3).length*2>R.n?3:Math.round(R.sub.reduce((a,b)=>a+b,0)/R.n);
+    if(!R.sub.includes(3))ach('salvo');
   }else sfx(g);
   G.phase='hit';G.res.push(g);
-  if(G.kind!=='tut')G.score+=GR[g][2];if(G.kind==='endless'&&g<3)G.rings++;
+  if(G.kind!=='tut')G.score+=GR[g][2];if(G.kind==='endless'&&g<3){G.rings++;milestones()}
   if(G.kind==='tut'){
     G.retry=g===3;if(g<3)G.step++;hud();
-    if(G.step>=TUT.length){store.set('pulse_tut',1);hint('');$('banT').textContent="You're ready";$('banS').textContent=G.after==='daily'?'Here comes Daily Challenge #'+DAY:G.after==='endless'?'Here comes Endless':'Pick a mode in the menu';G.pend={at:v+1200,fn:endTutorial}}
+    if(G.step>=TUT.length){store.set('pulse_tut',1);ach('warm');hint('');$('banT').textContent="You're ready";$('banS').textContent=G.after==='daily'?'Here comes Daily Challenge #'+DAY:G.after==='endless'?'Here comes Endless':'Pick a mode in the menu';G.pend={at:v+1200,fn:endTutorial}}
     else G.pend={at:v+(g===3?950:700),fn:next};
     return;
   }
@@ -527,13 +660,35 @@ function quit(){
   if(G.kind==='endless')saveBest();
   menu();
 }
-function burst(rt,now){for(let i=0;i<26;i++){const a=Math.random()*Math.PI*2;parts.push({a,d:rt*S,sp:140+Math.random()*260,t:now,s:2+Math.random()*4})}}
+// Perfect burst in the chosen style; o = {x,y,st} for a preview at a point (achievements screen)
+const CONF=['#8af5a8','#ffe066','#ffa94d','#ff6b6b','#7cc8ff',INK];
+function burst(rt,now,o){
+  const st=o&&o.st||look().b.id,n=st==='sparks'?18:st==='confetti'?32:26;
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2;
+    parts.push({a,d:o?6:rt*S,sp:140+Math.random()*260,t:now,s:2+Math.random()*4,st,r:Math.random()*6,
+      c:st==='hearts'?(i%3?'#ff8fab':INK):CONF[i%CONF.length],ox:o&&o.x,oy:o&&o.y})}
+}
+function star(c,X,Y,R,rot){c.beginPath();for(let i=0;i<10;i++){const a=rot+i*Math.PI/5,q=i%2?R*.45:R;c.lineTo(X+Math.cos(a)*q,Y+Math.sin(a)*q)}c.closePath();c.fill()}
+function heart(c,X,Y,s){c.beginPath();c.moveTo(X,Y+s*.9);c.bezierCurveTo(X-s*1.5,Y-s*.1,X-s*.6,Y-s*1.25,X,Y-s*.4);c.bezierCurveTo(X+s*.6,Y-s*1.25,X+s*1.5,Y-s*.1,X,Y+s*.9);c.fill()}
+// one particle at age k (0-1) around centre X,Y
+function pdraw(c,p,X,Y,k){
+  const d=p.d+p.sp*k*.65,ca=Math.cos(p.a),sa=Math.sin(p.a),sz=p.s*(1-k)+.5;
+  let px=X+ca*d,py=Y+sa*d;
+  c.save();c.globalAlpha=1-k;c.fillStyle=c.strokeStyle=INK;
+  if(p.st==='stars')star(c,px,py,sz*1.9,p.r+k*4);
+  else if(p.st==='sparks'){const L=4+p.sp*.1*(1-k);c.lineWidth=Math.max(1,sz*.75);c.lineCap='round';c.beginPath();c.moveTo(px-ca*L,py-sa*L);c.lineTo(px,py);c.stroke()}
+  else if(p.st==='confetti'){py+=k*k*p.sp*.35;c.translate(px,py);c.rotate(p.r+k*9);c.fillStyle=p.c;c.fillRect(-sz*1.3,-sz*.7,sz*2.6,sz*1.4)}
+  else if(p.st==='hearts'){c.fillStyle=p.c;heart(c,px,py,sz*1.5)}
+  else{c.beginPath();c.arc(px,py,sz,0,7);c.fill()}
+  c.restore();
+}
 
 /* ---------- results ---------- */
 function finish(){
   G.mode='over';G.pend=null;music('over');
-  if(G.kind==='daily')store.set('pulse_d'+DAY,{s:G.score,r:G.res});
+  if(G.kind==='daily'){store.set('pulse_d'+DAY,{s:G.score,r:G.res});dailyAch(G.score,G.res)}
   else saveBest();
+  milestones();
   go(()=>{$('hud').classList.add('hide');hint('');result(G.kind,G.score,G.res)});   // grows out of the disc
 }
 function result(kind,score,res){
@@ -575,8 +730,42 @@ function menu(){
   $('dM').innerHTML=done?d.r.map(g=>`<i style="background:${GR[g][3]}"></i>`).join(''):'';
   $('dS').textContent=done?'Played today':d?'Continue · '+d.r.length+' / 10':store.get('pulse_tut',0)?'10 shapes · same for everyone':'Short warm-up, then 10 shapes';
   $('bestTxt').textContent=store.get('pulse_tut',0)?'Best '+store.get('pulse_hi',0):'Short warm-up first';
+  const seen=store.get('pulse_achv',0),n=ACH.filter(a=>A[a[0]]).length;
+  $('bAch').innerHTML=`Achievements ${n}/${ACH.length}`+(ACH.some(a=>A[a[0]]>seen)?' <i class="dot" title="New"></i>':'');
   tick();
 }
+
+/* ---------- achievements screen ---------- */
+const LOCK='<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
+const achOf=id=>ACH.find(a=>a[0]===id);
+function picks(){
+  const l=look(),pk=(it,k,on,sw)=>`<button class="pk${on?' on':''}${got(it.need)?'':' lock'}" data-k="${k}" data-id="${it.id}" aria-pressed="${on}" aria-label="${it.n}${got(it.need)?'':' (locked)'}">${sw}${it.n}</button>`;
+  $('pkT').innerHTML=THEMES.map(t=>pk(t,'t',l.t===t,`<i class="sw" style="background:conic-gradient(${t.pal.map((p,i,a)=>`${p[0]} ${i/a.length*360}deg ${(i+1)/a.length*360}deg`).join(',')})">${got(t.need)?'':LOCK}</i>`)).join('');
+  $('pkB').innerHTML=BURSTS.map(b=>pk(b,'b',l.b===b,`<i class="sw"><canvas data-st="${b.id}"></canvas>${got(b.need)?'':LOCK}</i>`)).join('');
+  // still preview of each burst style in its swatch
+  for(const c of $('pkB').querySelectorAll('canvas')){
+    const D=Math.min(devicePixelRatio||1,2.5),cx=c.getContext('2d'),st=c.dataset.st;c.width=c.height=Math.round(44*D);cx.scale(D,D);
+    for(let i=0;i<8;i++)pdraw(cx,{a:i/8*Math.PI*2+.3,d:6,sp:26,s:i%2?3:3.8,st,r:i,c:st==='hearts'?(i%3?'#ff8fab':INK):CONF[i%CONF.length]},22,22,.3)}
+}
+function achScreen(){
+  G.mode='ach';G.ring=null;show('ach');$('ach').scrollTop=0;$('pkH').textContent='';
+  const seen=store.get('pulse_achv',0),n=ACH.filter(a=>A[a[0]]).length,looks=THEMES.concat(BURSTS);
+  $('aSub').textContent=`${n} of ${ACH.length} · ${looks.filter(q=>got(q.need)).length} of ${looks.length} looks`;
+  picks();
+  $('aList').innerHTML=ACH.map(([id,name,how,goal,prog])=>{
+    const g=!!A[id],r=reward(id),v=goal&&!g?Math.min(goal,prog()):0;
+    return`<li class="${g?'got':''}"><span class="ic" aria-hidden="true">${g?'★':'☆'}</span><span class="tx"><b>${name}${g&&A[id]>seen?'<em class="nw">NEW</em>':''}</b><small>${how}</small>${r?`<small class="rw">${g?'Unlocked':'Unlocks'} ${r[0]} ${r[1]}</small>`:''}${goal&&!g?`<span class="pr"><span class="bar"><i style="width:${v/goal*100}%"></i></span><small>${v} / ${goal}</small></span>`:''}</span></li>`}).join('');
+  store.set('pulse_achv',Date.now());
+}
+$('ach').addEventListener('click',e=>{
+  const b=e.target.closest('.pk');if(!b)return;
+  const k=b.dataset.k,it=(k==='t'?THEMES:BURSTS).find(q=>q.id===b.dataset.id),c=centre(b);
+  if(k==='b')burst(0,performance.now(),{x:c.x,y:c.y,st:it.id});   // locked ones preview too: a teaser
+  if(!got(it.need)){const a=achOf(it.need);$('pkH').textContent=`🔒 ${it.n}: ${a[2]} (“${a[1]}”)`;buzz(2);return}
+  const l=store.get('pulse_look',{});l[k]=it.id;store.set('pulse_look',l);$('pkH').textContent='';
+  if(k==='t')setPal(DAY);
+  picks();
+});
 
 /* ---------- drawing ---------- */
 // path of a ring: circle, or a polygon with circumradius r, first corner at angle an
@@ -671,7 +860,7 @@ function frame(now){
   }
 
   for(let i=parts.length-1;i>=0;i--){const p=parts[i],k=(now-p.t)/650;if(k>=1){parts.splice(i,1);continue}
-    const d=p.d+p.sp*k*.65;x.fillStyle=`rgba(255,248,238,${1-k})`;x.beginPath();x.arc(X+Math.cos(p.a)*d,Y+Math.sin(p.a)*d,p.s*(1-k)+.5,0,7);x.fill()}
+    pdraw(x,p,p.ox??X,p.oy??Y,k)}
 
   requestAnimationFrame(frame);
 }
@@ -681,6 +870,7 @@ addEventListener('pointerdown',e=>{audio();if(G.mode==='play'&&!G.paused&&!e.tar
   // a tap beside the buttons in the menu makes the buttons bounce: "pick one of these"
   else if(G.mode==='menu'&&!e.target.closest('button,a')){const m=$('menu');m.classList.remove('nudge');void m.offsetWidth;m.classList.add('nudge')}},{passive:false});
 addEventListener('keydown',e=>{
+  if(G.mode==='ach'&&e.code==='Escape'){go(menu,centre($('bBack')));return}
   if(G.mode!=='play')return;
   if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();G.paused?resume():pause();return}   // both from the pause button
   if(!G.paused&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();audio();tap()}});
@@ -692,6 +882,9 @@ function act(id,fn){$(id).onclick=e=>go(fn,from(e,id))}   // screen change grows
 act('bDaily',()=>{const d=store.get('pulse_d'+DAY,null);if(d&&d.r.length>=10){G.newBest=false;G.ring=null;result('daily',d.s,d.r)}else if(!tutDone()&&!d)tutorial('daily');else start('daily')});
 act('bEndless',()=>tutDone()?start('endless'):tutorial('endless'));
 act('bHow',()=>tutorial(null));
+act('bAch',achScreen);
+act('bBack',menu);
+act('bAchBack',menu);
 $('bPause').onclick=pause;
 act('bResume',()=>resume());
 act('bRestart',()=>G.kind==='tut'?endTutorial():start(G.kind));
@@ -730,13 +923,13 @@ $('bCopy').onclick=async()=>{
   try{if(navigator.share&&matchMedia('(pointer:coarse)').matches){
     const b=await card(),file=b&&new File([b],'pulse.png',{type:'image/png'});
     const data=file&&navigator.canShare&&navigator.canShare({files:[file]})?{files:[file],text:txt}:{text:txt};
-    await navigator.share(data);return;
+    await navigator.share(data);ach('share');return;
   }}catch(e){if(e&&e.name==='AbortError')return}
   // Desktop: copy the text (emoji grid + link).
-  try{navigator.clipboard.writeText(txt).then(()=>ok('Copied · paste it anywhere'),fail)}catch(e){fail()}
+  try{navigator.clipboard.writeText(txt).then(()=>{ok('Copied · paste it anywhere');ach('share')},fail)}catch(e){fail()}
 };
 
-menu();requestAnimationFrame(frame);
+retro();menu();requestAnimationFrame(frame);
 // Audio unlock. Browsers only let sound start inside a user gesture, and on phones pointerdown does not
 // count (touchend/pointerup/click do), so the first tap on Daily/Endless used to stay silent. Try on
 // every gesture kind; also try once at load, which plays at once where the browser allows autoplay.

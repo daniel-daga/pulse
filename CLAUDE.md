@@ -61,7 +61,17 @@ the code.
   at the first Miss.
 - Storage: `localStorage` keys `pulse_hi` (Endless best points), `pulse_best` (Endless best shapes), `pulse_d<N>` (`{s,r}`; written after every shape, so
   fewer than 10 entries in `r` = a Daily left halfway, which the menu offers to continue — the RNG
-  is restored by replaying `spec()` for the shapes already played), `pulse_tut` (tutorial done).
+  is restored by replaying `spec()` for the shapes already played), `pulse_tut` (tutorial done),
+  `pulse_ach` (achievement id -> unlock time), `pulse_achv` (last visit of the Achievements screen,
+  for the NEW tags and the menu dot), `pulse_stat` (`{p,c}`: Perfects in total, longest Perfect run),
+  `pulse_look` (`{t,b}`: chosen theme and Perfect burst).
+- Achievements + unlocks: `ACH` (17, earned only by playing or sharing; no real money, ever). Some
+  unlock a look: a theme (`THEMES`, its own `[bg, deep]` palettes, used by `setPal()` and the share
+  card) or a Perfect burst (`BURSTS`, particle style in `pdraw()`); `need` = the achievement id.
+  Looks are cosmetic only and must never touch `spec()`, `rad()` or any RNG. `ach(id)` unlocks and
+  queues a toast (`#toast`); `milestones()` checks the counted ones (streak, Endless shapes, Perfect
+  runs/totals); `retro()` at load silently credits play from before achievements existed. Screen:
+  "Achievements" link in the menu (`achScreen()`, mode `ach`), theme and burst pickers on top.
 - Game time runs on a virtual clock `vt()` that stops while paused and stays frozen `HOLD` ms after
   Resume. All game timers (`t0`, `hitT`, `labelT`, `G.pend`) use it; never schedule game steps with
   `setTimeout` (it keeps running during pause). `G.pend` runs at the top of `frame()`, before the
