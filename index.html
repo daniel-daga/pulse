@@ -1123,7 +1123,11 @@ function frame(now){
     else if(G.phase==='play'&&t>=0){
       const r=rad(R,t);
       if(R.type==='out'?r>R.rt+.04:r<R.rt-.04){G.tt=null;judge(r)}
-      else{let a=Math.min(1,t/.15);if(R.type==='ghost')a*=Math.max(0,Math.min(1,(r-R.rt-.07)/.1));ring(X,Y,r*S,a,tint(R,r),0,R.sh,ang(R,r))}
+      else{let a=Math.min(1,t/.15),lw=0;if(R.type==='ghost')a*=Math.max(0,Math.min(1,(r-R.rt-.07)/.1));
+        if(R.type==='wob'){   // Wobble shows its speed (rad(): 0.3x-1.7x): thin and dim when slow, thick, bright and trailing when it surges
+          const f=(.7-.7*Math.cos(5*t))/1.4,c=tint(R,r);lw=Math.max(3,S*.016)*(.7+.7*f);a*=.55+.45*f;
+          for(let k=3;k>=1;k--){const tk=t-k*.04;if(tk>0){const q=rad(R,tk);ring(X,Y,q*S,a*.32*f*f/k,c,lw*.8,R.sh,ang(R,q))}}}
+        ring(X,Y,r*S,a,tint(R,r),lw,R.sh,ang(R,r))}
     }
     if(G.phase==='hit'||sub){
       const k=(v-G.hitT)/560;ring(X,Y,G.hitR*S,1-k*.6,GR[G.grade][3],0,R.sh,ang(R,G.hitR));
