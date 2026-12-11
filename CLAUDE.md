@@ -17,8 +17,9 @@ the code.
 - Goal: spread by sharing, not by ads. No monetisation, no tracking, for now. Only exception, at the
   owner's request: a plain "Buy me a coffee" link at the bottom of the menu (`.bmc`, no script or
   image from them).
-- Cheap: one `index.html` (canvas + vanilla JS), no server, no accounts, no backend, no build.
-  No feature that needs a server without the owner's explicit OK.
+- Cheap: one `index.html` (canvas + vanilla JS), no accounts, no build. No feature that needs a
+  server without the owner's explicit OK. Only server so far (OK'd 2026-12-11): the optional online
+  leaderboard in `server/` (Cloudflare Worker + D1).
 - Web game by link first; App Store / Google Play (via Capacitor) only once it works.
 - Game UI in English with minimal text. Talk to the owner in German, direct and short.
 - Test every idea for virality: understood in one second? Do people want to share it?
@@ -57,8 +58,8 @@ the code.
   The menu logo does the same: one shape per 3.4 s cycle (`msh()`, `G.msh`/`G.mnx`, never the same
   twice in a row), morphing after the pulse has faded so the next shape comes in with the new shape.
 - Grade windows (`GR`): radius error < 0.008 / 0.02 / 0.04 of the short screen side.
-- Endless score: points per grade as in the Daily (`GR`), plus `G.rings` (shapes hit). The run ends
-  at the first Miss.
+- Endless score: points per grade as in the Daily (`GR`); `G.rings` (shapes hit) is shown beside
+  it. The run ends at the first Miss.
 - Storage: `localStorage` keys `pulse_hi` (Endless best points), `pulse_best` (Endless best shapes), `pulse_d<N>` (`{s,r}`; written after every shape, so
   fewer than 10 entries in `r` = a Daily left halfway, which the menu offers to continue — the RNG
   is restored by replaying `spec()` for the shapes already played), `pulse_tut` (tutorial done),
@@ -129,6 +130,20 @@ the code.
 ## Sharing
 
 "Share result" (`#bCopy`): on touch devices the native share sheet with a 1080x1350 PNG card (`card()`, drawn like the end screen at 3x: neon field, glowing Unbounded score, glowing grid panel) plus the text; elsewhere it copies the text. The text (`G.share`) is the emoji grid with "can you beat it?" plus the site link (`URL_`), always; the card has no link.
+
+## Leaderboard
+
+`server/` (see its README): Worker + D1, boards `d<N>` (Daily, first post per player counts) and `e`
+(Endless all time, best per player). Opt-in: nothing is sent until the player enters a name in the
+Leaderboard screen (`lbScreen()`, mode `lb`, tabs Daily/Endless; links in menu and end screen); then
+`lbFlush()` posts finished Dailies and new Endless bests on its own. A post carries the run's tap
+times (`G.taps`: seconds after each shape started, `null` = slipped past, an array for a Salvo; Daily
+saves them as `t` in `pulse_d<N>`) and Endless runs a seeded RNG (`G.seed`) so the server can replay
+the run; it stores its own score and refuses a mismatch. `server/rules.js` is generated from
+`index.html` (`node tools/gen_rules.mjs`, `--check`): re-run and redeploy after changing `GR`,
+`spec()`, `sr()`, `rad()` or `mulberry()`. Storage: `pulse_lb` (`{p,n,d,e,rd,re}`: player id,
+name, Daily posted, best Endless posted, last ranks), `pulse_lbr` (best Endless run not posted yet).
+`LB_` in `index.html` is the Worker URL; empty = leaderboard hidden.
 
 ## Next step
 

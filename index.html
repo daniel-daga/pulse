@@ -110,8 +110,8 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .bmc{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft);color:var(--ink);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
 .bmc:active{transform:translateX(-50%) scale(.96)}
 .bmc:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-.row{display:flex;justify-content:center;gap:6px}
-.row .b3{padding:10px 10px;flex-direction:row;gap:6px}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px}
+.row .b3{padding:10px 10px;flex-direction:row;gap:6px;white-space:nowrap}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px var(--soft),0 0 10px var(--neon)}
 </style>
 <section class="ov" id="menu">
@@ -119,7 +119,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
   <div class="btns">
     <button class="b1" id="bDaily"><span id="dT">Daily Challenge</span><small id="dS">10 shapes · same for everyone</small><div class="mini" id="dM"></div></button>
     <button class="b2" id="bEndless"><span>Endless</span><small id="bestTxt">Best 0</small></button>
-    <div class="row"><button class="b3" id="bHow">How to play</button><button class="b3" id="bAch">Achievements</button></div>
+    <div class="row"><button class="b3" id="bHow">How to play</button><button class="b3" id="bAch">Achievements</button><button class="b3 lbo" id="bLbM">Leaderboard</button></div>
   </div>
   <a class="bmc" href="https://buymeacoffee.com/danielfraisl" target="_blank" rel="noopener"><span aria-hidden="true">☕</span>Buy me a coffee</a>
 </section>
@@ -137,7 +137,7 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 @supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){
   #pause{background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}
   #ach.fromP{background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}
-  #end{background:color-mix(in srgb,var(--bg) 50%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}}
+  #end,#lb{background:color-mix(in srgb,var(--bg) 50%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}}
 /* every screen change is a circle growing out of where it was triggered: go() in JS runs it as a
    View Transition and animates the new view's clip-path; the old view stays put underneath */
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
@@ -161,9 +161,43 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
     <button class="b1" id="bCopy"><span id="cT">Share result</span></button>
     <textarea id="eTxt" class="hide" readonly></textarea>
     <button class="b2" id="bAgain"><span id="aT">Play endless</span></button>
-    <button class="b3" id="bHome">Menu</button>
+    <div class="row"><button class="b3 lbo" id="bLb">Leaderboard</button><button class="b3" id="bHome">Menu</button></div>
   </div>
   <p class="tiny" id="eNext"></p>
+</section>
+<style>
+/* online leaderboard: a scrolling sheet like the achievements screen */
+#lb{justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;padding-top:calc(env(safe-area-inset-top) + 72px)}
+#lb .in{width:min(440px,100%);display:flex;flex-direction:column;gap:10px;text-align:left}
+#lb .pt{font-size:clamp(30px,9vw,44px);text-align:center;margin-bottom:6px}
+#lbS{text-align:center;margin:2px 0 4px;font-size:15px;min-height:1.4em}
+.lbl{list-style:none;display:flex;flex-direction:column;gap:6px}
+.lbl li{display:flex;align-items:center;gap:12px;padding:9px 14px;border-radius:14px;background:rgba(255,255,255,.04);font-variant-numeric:tabular-nums}
+.lbl li.me{background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--neon),0 0 14px var(--soft)}
+.lbl .rk{flex:none;width:2.2em;font-weight:600;opacity:.8;text-align:right}
+.lbl .nm{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbl .sc{flex:none;font:600 15px/1.2 Unbounded,system-ui,sans-serif}
+.lbl .mini{margin:0;gap:2px}.lbl .mini i{width:8px;height:8px;border-radius:2px;box-shadow:none}
+.lbl small{flex:none;font-size:13px;opacity:.8}
+.lbl .gap{justify-content:center;background:none;opacity:.6;padding:0}
+#lbJ{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:18px;background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--line),0 0 14px var(--soft)}
+#lbJ input{font:600 17px "DM Sans",system-ui,sans-serif;color:var(--ink);background:rgba(0,0,0,.25);border:0;border-radius:12px;padding:12px 14px;box-shadow:inset 0 0 0 1.5px var(--line);user-select:text;-webkit-user-select:text}
+#lbJ input:focus{outline:2px solid var(--neon)}
+#lbJ small,#lbW{font-size:13px;opacity:.85;text-align:center}
+#lbW button{display:inline;background:none;min-height:0;padding:0 2px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#lb .btns{margin:22px auto 0}
+</style>
+<section class="ov hide" id="lb">
+  <button id="bLbX" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div class="in">
+    <h2 class="pt">Leaderboard</h2>
+    <div class="tabs" role="tablist"><button role="tab" data-lb="d" id="lbTd">Daily</button><button role="tab" data-lb="e">Endless</button></div>
+    <p class="sub" id="lbS"></p>
+    <form id="lbJ" class="hide"><input id="lbN" maxlength="14" autocomplete="nickname" placeholder="Your name" aria-label="Your name" enterkeyhint="done"><button class="b1" id="lbGo"><span>Post my scores</span></button><small>Your name and scores show up here for everyone. No account, no tracking.</small></form>
+    <p id="lbW" class="hide"></p>
+    <ol class="lbl" id="lbL"></ol>
+    <div class="btns"><button class="b2" id="bLbB"><span>Back</span></button></div>
+  </div>
 </section>
 <style>
 /* achievements + looks: a scrolling sheet on the neon field; picking a theme recolours it at once */
@@ -173,8 +207,8 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 #ach .pt{font-size:clamp(30px,9vw,44px)}
 #pkB{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 #ach h3{font:600 15px/1.2 Unbounded,system-ui,sans-serif;margin-top:16px;opacity:.92}
-#bBack{position:fixed;top:calc(env(safe-area-inset-top) + 16px);left:20px;z-index:5;min-height:0;width:44px;height:44px;padding:0;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft)}
-#bBack svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#bBack,#bLbX{position:fixed;top:calc(env(safe-area-inset-top) + 16px);left:20px;z-index:5;min-height:0;width:44px;height:44px;padding:0;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft)}
+#bBack svg,#bLbX svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .pk{min-height:0;padding:10px 4px 8px;border-radius:16px;background:var(--panel);gap:6px;font-size:12px;font-weight:600;line-height:1.2}
 .pk .sw{position:relative;display:block;width:44px;height:44px;border-radius:50%;box-shadow:0 0 14px var(--soft)}
@@ -646,19 +680,22 @@ function hud(){
 // Bests: pulse_hi (points), pulse_best (rings; was the only Endless best before points existed).
 function rings(n){return n+(n===1?' shape':' shapes')}
 function saveBest(){
+  lbKeep();
   G.newBest=G.score>store.get('pulse_hi',0);if(G.newBest)store.set('pulse_hi',G.score);
   if(G.rings>store.get('pulse_best',0))store.set('pulse_best',G.rings);
 }
-function show(id){for(const s of ['menu','end','pause','ach'])$(s).classList.toggle('hide',id!==s);$('bMus').classList.toggle('hide',!id)}
+function show(id){for(const s of ['menu','end','pause','ach','lb'])$(s).classList.toggle('hide',id!==s);$('bMus').classList.toggle('hide',!id)}
 function hint(txt){$('hint').textContent=txt;$('hint').classList.toggle('hide',!txt)}
 
 function start(kind){
   music(kind==='tut'?'menu':kind,kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.run={wob:0,out:0,bp:0};G.combo=0;G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;
-  G.rng=kind==='daily'?mulberry(SEED):Math.random;
+  // Endless: a fresh seed per run, so the leaderboard server can replay it (G.seed, G.taps)
+  G.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;G.taps=kind==='tut'?null:[];G.tt=null;
+  G.rng=kind==='daily'?mulberry(SEED):kind==='endless'?mulberry(G.seed):Math.random;
   if(kind==='daily'){
     // continue a daily left halfway: replay spec() for the rings already played to restore the RNG
     const d=store.get('pulse_d'+DAY,null);
-    if(d&&d.r.length<10){G.res=d.r.slice();G.score=d.s;for(let i=0;i<G.res.length;i++)spec(i,G.rng,'daily')}
+    if(d&&d.r.length<10){G.res=d.r.slice();G.score=d.s;G.taps=d.t&&d.t.length===d.r.length?d.t.slice():null;for(let i=0;i<G.res.length;i++)spec(i,G.rng,'daily')}
   }
   show(null);$('hud').classList.remove('hide');$('ban').classList.toggle('hide',kind!=='tut');
   hint(kind==='tut'?TUT[0].cap:G.res.length?'':'Tap anywhere when the shapes line up');
@@ -683,10 +720,10 @@ function next(first){
 function tap(){
   const n=performance.now();
   if(G.mode!=='play'||G.paused||G.phase!=='play'||n<G.resumeAt)return;
-  const t=(vt(n)-G.t0)/1000;if(t<0)return;judge(G.ring.type==='salvo'?sr(G.ring,G.ring.k,t):rad(G.ring,t));
+  const t=(vt(n)-G.t0)/1000;if(t<0)return;G.tt=t;judge(G.ring.type==='salvo'?sr(G.ring,G.ring.k,t):rad(G.ring,t));
 }
 function judge(r){
-  const R=G.ring,e=Math.abs(r-R.rt),now=performance.now(),v=vt(now);
+  const R=G.ring,e=Math.abs(r-R.rt),now=performance.now(),v=vt(now),tt=G.tt;G.tt=null;   // tt: tap time for the leaderboard replay, null = slipped past
   let g=GR.findIndex(q=>e<q[0]);
   G.hitR=r;G.hitT=v;G.grade=g;G.combo=g===0?G.combo+1:0;
   rip.push({t:now,r:R.rt,sh:R.sh});if(g<3&&!CALM.matches)FL.wv.push({t:now,g,r:R.rt*S,X:W/2,Y:H*.5});if(g===0){burst(R.rt,now);FL.flash=now}if(g===3){G.shakeT=now;FL.miss=now}
@@ -696,13 +733,13 @@ function judge(r){
     ach('perf1');if(R.type==='ghost')ach('blind');milestones();
   }
   if(R.type==='salvo'){
-    sfx(g,R.k);R.sub.push(g);R.k++;G.labelT=-1e9;
+    sfx(g,R.k);R.sub.push(g);(R.ts=R.ts||[]).push(tt);R.k++;G.labelT=-1e9;
     if(R.k<R.n)return;   // more rings to come in this Salvo
     // the Salvo counts as one ring: Miss if more than half its taps missed, else their rounded mean
     g=G.grade=R.sub.filter(q=>q===3).length*2>R.n?3:Math.round(R.sub.reduce((a,b)=>a+b,0)/R.n);
     if(!R.sub.includes(3))ach('salvo');if(R.sub.every(q=>q===0))ach('salvoP');
   }else sfx(g);
-  G.phase='hit';G.res.push(g);
+  G.phase='hit';G.res.push(g);if(G.taps)G.taps.push(R.type==='salvo'?R.ts:tt);
   if(G.kind!=='tut'){   // per-run counts (G.run, reset in start())
     const c=G.run;if(R.type==='wob'&&g<3&&++c.wob>=3)ach('wob3');if(R.type==='out'&&g<3&&++c.out>=5)ach('out5');if(R.type==='ghost'&&g===0&&++c.bp>=3)ach('blind3')}
   if(G.kind!=='tut')G.score+=GR[g][2];if(G.kind==='endless'&&g<3){G.rings++;milestones()}
@@ -713,7 +750,7 @@ function judge(r){
     return;
   }
   hud();hint('');
-  if(G.kind==='daily')store.set('pulse_d'+DAY,{s:G.score,r:G.res});   // progress survives quit/reload
+  if(G.kind==='daily')store.set('pulse_d'+DAY,{s:G.score,r:G.res,t:G.taps});   // progress survives quit/reload
   const over=G.kind==='daily'?G.res.length>=10:g===3;
   G.pend={at:v+(over?950:560),fn:over?finish:next};
 }
@@ -781,7 +818,7 @@ function pdraw(c,p,X,Y,k){
 /* ---------- results ---------- */
 function finish(){
   G.mode='over';G.pend=null;music('over');
-  if(G.kind==='daily'){store.set('pulse_d'+DAY,{s:G.score,r:G.res});dailyAch(G.score,G.res);const h=new Date().getHours();if(h<7)ach('early');if(h>=23)ach('owl')}
+  if(G.kind==='daily'){store.set('pulse_d'+DAY,{s:G.score,r:G.res,t:G.taps});lbFlush();dailyAch(G.score,G.res);const h=new Date().getHours();if(h<7)ach('early');if(h>=23)ach('owl')}
   else saveBest();
   milestones();
   go(()=>{$('hud').classList.add('hide');hint('');result(G.kind,G.score,G.res)});   // grows out of the disc
@@ -799,7 +836,7 @@ function result(kind,score,res){
   const c=[0,1,2,3].map(i=>res.filter(g=>g===i).length);
   $('eStats').textContent=`${c[0]} perfect · ${c[1]} great · ${c[2]} okay · ${c[3]} miss`;
   $('aT').textContent=kind==='daily'?'Play endless':'Play again';
-  $('cT').textContent='Share result';$('eTxt').classList.add('hide');
+  $('cT').textContent='Share result';$('eTxt').classList.add('hide');lbTag();
   tick();show('end');
 }
 function nextIn(){   // '05:12:33' until the next daily, or '' once a new one is out
@@ -818,7 +855,7 @@ setInterval(tick,1000);
 // Menu logo shape: circle (null) or 3-6 sides at the same resting angle as in play (look only).
 function msh(n){return n?{n,rot:-Math.PI/2+(n%2?0:Math.PI/n)}:null}
 function menu(){
-  music('menu');musLab();G.mode='menu';G.mc=null;G.msh=null;G.mnx=null;G.ring=null;G.paused=false;G.pend=null;rip.length=0;parts.length=0;waves.length=0;show('menu');$('hud').classList.add('hide');$('ban').classList.add('hide');hint('');setPal(DAY);
+  LBF=null;music('menu');musLab();G.mode='menu';G.mc=null;G.msh=null;G.mnx=null;G.ring=null;G.paused=false;G.pend=null;rip.length=0;parts.length=0;waves.length=0;show('menu');$('hud').classList.add('hide');$('ban').classList.add('hide');hint('');setPal(DAY);
   const d=store.get('pulse_d'+DAY,null),done=d&&d.r.length>=10;
   $('bDaily').className=done?'b2 done':'b1';$('bEndless').className=done?'b1':'b2';
   $('dT').textContent=done?'✓ Daily Challenge #'+DAY+' · '+d.s:'Daily Challenge #'+DAY;
@@ -1038,12 +1075,12 @@ function frame(now){
     const m=G.morph&&{sh:G.morph.sh,r:G.morph.r*S,k:1-(1-Math.max(0,mk))**3};
     disc(X,Y,R.rt*S,G.phase==='hit'||sub?Math.max(0,1-(v-G.hitT)/220):0,R.sh,m);
     if(G.phase==='play'&&t>=0&&R.type==='salvo'){
-      const r=sr(R,R.k,t);if(r<R.rt-.04)judge(r);
+      const r=sr(R,R.k,t);if(r<R.rt-.04){G.tt=null;judge(r)}
       if(G.phase==='play'){const a=Math.min(1,t/.15);for(let i=R.k;i<R.n;i++){const q=sr(R,i,t);ring(X,Y,q*S,a,tint(R,q),0,R.sh,ang(R,q))}}
     }
     else if(G.phase==='play'&&t>=0){
       const r=rad(R,t);
-      if(R.type==='out'?r>R.rt+.04:r<R.rt-.04)judge(r);
+      if(R.type==='out'?r>R.rt+.04:r<R.rt-.04){G.tt=null;judge(r)}
       else{let a=Math.min(1,t/.15);if(R.type==='ghost')a*=Math.max(0,Math.min(1,(r-R.rt-.07)/.1));ring(X,Y,r*S,a,tint(R,r),0,R.sh,ang(R,r))}
     }
     if(G.phase==='hit'||sub){
@@ -1071,6 +1108,7 @@ addEventListener('pointerdown',e=>{audio();if(G.mode==='play'&&!G.paused&&!e.tar
   else if(G.mode==='menu'&&!e.target.closest('button,a')){const m=$('menu');m.classList.remove('nudge');void m.offsetWidth;m.classList.add('nudge')}},{passive:false});
 addEventListener('keydown',e=>{
   if((G.mode==='ach'||JBP)&&e.code==='Escape'){go(achBack,centre($('bBack')));return}
+  if(LBF&&e.code==='Escape'){go(lbBack,centre($('bLbX')));return}
   if(JBP)return;   // jukebox over a paused run: no pause keys
   if(G.mode!=='play')return;
   if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();G.paused?resume():pause();return}   // both from the pause button
@@ -1094,6 +1132,10 @@ act('bQuit',quit);
 $('bMus').onclick=musToggle;
 act('bAgain',()=>start('endless'));
 act('bHome',menu);
+act('bLb',()=>lbScreen());
+act('bLbM',()=>lbScreen());
+act('bLbX',lbBack);
+act('bLbB',lbBack);
 const URL_='https://daniel-daga.github.io/pulse/';
 // Share card: a 1080x1350 PNG drawn like the end screen at 3x (same fonts, neon field, glowing grid panel). No link: that goes in the text.
 const mix=(h1,h2,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h1.substr(i,2),16)*(1-t)+parseInt(h2.substr(i,2),16)*t).toString(16).padStart(2,'0')).join('');
@@ -1133,6 +1175,91 @@ $('bCopy').onclick=async()=>{
   // Desktop: copy the text (emoji grid + link).
   try{navigator.clipboard.writeText(txt).then(()=>{ok('Copied · paste it anywhere');ach('share')},fail)}catch(e){fail()}
 };
+
+/* ---------- online leaderboard ----------
+   Opt-in: nothing is sent until the player enters a name ("Post my scores"); from then on finished
+   Dailies and new Endless bests post on their own. A post is the run's tap times (G.taps), not just
+   the score: the server (server/, a Cloudflare Worker) replays them against the same rules and keeps
+   what it computes. pulse_lb: {p: random player id, n: name, d: last Daily posted, e: best Endless
+   posted}; pulse_lbr: the best Endless run not posted yet ({seed,taps,s}). LB_ = '' hides it all. */
+const LB_='';
+const LBN=/^[\p{L}\p{N}][\p{L}\p{N} _.\-]{1,13}$/u;
+let LBF=null,LBT='d',LBQ=0;   // LBF: screen to return to; LBT: tab; LBQ: request counter (late answers are dropped)
+const lbs=()=>store.get('pulse_lb',{});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function lbReq(path,body){
+  return fetch(LB_+path,body?{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)}:{cache:'no-store'})
+    .then(r=>r.json().then(j=>r.ok?j:Promise.reject(j)));
+}
+// remember the run just ended if it beats every Endless run posted or waiting (called by saveBest)
+function lbKeep(){
+  if(!LB_||G.kind!=='endless'||!G.taps||!G.taps.length||G.score<=0)return;
+  const w=store.get('pulse_lbr',null);
+  if(G.score>(lbs().e||0)&&(!w||G.score>w.s))store.set('pulse_lbr',{seed:G.seed,taps:G.taps,s:G.score});
+}
+let lbBusy=null;
+function lbFlush(){   // post whatever is waiting; resolves when done (never rejects)
+  if(!LB_||!lbs().n)return Promise.resolve();
+  if(lbBusy)return lbBusy;
+  const go1=async()=>{
+    const L=lbs(),base={p:L.p,n:L.n},d=store.get('pulse_d'+DAY,null),w=store.get('pulse_lbr',null);
+    // a 4xx means this run will never be accepted (wrong day, rules changed): drop it, don't retry forever
+    const gone=e=>e&&e.error&&e.error!=='slow down'&&e.error!=='server';
+    if(d&&d.r.length>=10&&d.t&&d.t.length===10&&L.d!==DAY){
+      try{const j=await lbReq('/post',{...base,k:'daily',d:DAY,taps:d.t,s:d.s});L.d=DAY;L.rd=[j.rank,j.total]}catch(e){if(gone(e))L.d=DAY}
+    }
+    if(w&&w.s>(L.e||0)){
+      try{const j=await lbReq('/post',{...base,k:'endless',seed:w.seed,taps:w.taps,s:w.s});L.e=j.s;L.re=[j.rank,j.total];store.set('pulse_lbr',null)}catch(e){if(gone(e))store.set('pulse_lbr',null)}
+    }
+    store.set('pulse_lb',L);lbTag();
+  };
+  return lbBusy=go1().catch(()=>{}).finally(()=>{lbBusy=null});
+}
+// end screen: the Leaderboard link shows the rank once this result is posted
+function lbTag(){
+  const L=lbs(),r=G.kind==='daily'?L.d===DAY&&L.rd:L.re;
+  $('bLb').textContent=G.mode==='over'&&r?`Leaderboard · #${r[0]} of ${r[1]}`:'Leaderboard';
+}
+function lbScreen(t){
+  LBF=G.mode==='over'?'end':'menu';if(LBF==='menu'){G.mode='lb';G.ring=null}
+  LBT=t||(G.mode==='over'&&G.kind==='endless'?'e':'d');
+  $('lbTd').textContent='Daily #'+DAY;show('lb');lbJoin(false);lbTab(LBT);
+  lbFlush().then(()=>{if(LBF)lbTab(LBT)});
+}
+function lbBack(){const f=LBF;LBF=null;if(f==='end'){lbTag();show('end')}else menu()}
+// the name form: shown until the player has a name, or to change it
+function lbJoin(edit){
+  const L=lbs(),on=edit||!L.n;
+  $('lbJ').classList.toggle('hide',!on);$('lbW').classList.toggle('hide',on);
+  if(on)$('lbN').value=L.n||'';
+  else $('lbW').innerHTML=`Posting as <b>${esc(L.n)}</b> · <button type="button" id="lbE">Change</button>`;
+}
+async function lbTab(t){
+  LBT=t;const q=++LBQ,L=lbs(),b=t==='d'?'d'+DAY:'e';
+  for(const el of document.querySelectorAll('[data-lb]'))el.setAttribute('aria-selected',el.dataset.lb===t);
+  if(!$('lbL').children.length||$('lbL').dataset.b!==b){$('lbL').innerHTML='';$('lbS').textContent='Loading…'}
+  let j;try{j=await lbReq('/top?b='+b+(L.p?'&p='+L.p:''))}catch(e){if(q===LBQ)$('lbS').textContent="Can't reach the leaderboard right now";return}
+  if(q!==LBQ)return;
+  // a row: rank, name, the Daily grid in small or the Endless shape count, score
+  const row=(e,i)=>`<li class="${e.me?'me':''}"><span class="rk">${i}</span><span class="nm">${esc(e.n)}</span>${e.r?`<span class="mini">${[...e.r].map(g=>`<i style="background:${GR[+g][3]}"></i>`).join('')}</span>`:e.h?`<small>${rings(e.h)}</small>`:''}<span class="sc">${e.s}</span></li>`;
+  let h=j.top.map((e,i)=>row(e,i+1)).join('');
+  if(j.me&&j.me.rank>j.top.length)h+=`<li class="gap">···</li>`+row({n:L.n,s:j.me.s,me:1},j.me.rank);   // own row below the top 50
+  $('lbL').innerHTML=h;$('lbL').dataset.b=b;
+  const n=j.total,who=n===1?'player':'players';
+  $('lbS').textContent=j.me?`You're #${j.me.rank} of ${n} ${who}`:n?`${n} ${who}`+(t==='d'?' today':''):t==='d'?'No scores yet today. Be the first.':'No scores yet. Be the first.';
+}
+$('lb').addEventListener('click',e=>{
+  const tb=e.target.closest('[data-lb]');if(tb){if(tb.dataset.lb!==LBT)lbTab(tb.dataset.lb);return}
+  if(e.target.closest('#lbE'))lbJoin(true);
+});
+$('lbJ').addEventListener('submit',async e=>{
+  e.preventDefault();const n=$('lbN').value.trim().replace(/\s+/g,' ');
+  if(!LBN.test(n)){$('lbS').textContent='2–14 letters or digits, please';$('lbN').focus();return}
+  const L=lbs();L.n=n;if(!L.p)L.p=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  store.set('pulse_lb',L);$('lbN').blur();lbJoin(false);
+  await lbFlush();lbTab(LBT);
+});
+for(const b of document.querySelectorAll('.lbo'))b.classList.toggle('hide',!LB_);
 
 retro();menu();requestAnimationFrame(frame);
 // Audio unlock. Browsers only let sound start inside a user gesture, and on phones pointerdown does not
