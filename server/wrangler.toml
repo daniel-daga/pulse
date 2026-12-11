@@ -2,9 +2,11 @@ name = "pulse-lb"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 
-# Kill switch: "1" hides the leaderboard in the game (/ping says off) and refuses /top and /post.
+# Kill switch: "1" hides the leaderboard in the game (/ping says off) and refuses the other routes.
 [vars]
 LB_OFF = "0"
+# Secrets (not in this file): LB_KEY signs Endless run tokens (required), LB_BLOCK lists words
+# names may not contain (optional). See README.
 
 [[d1_databases]]
 binding = "DB"
@@ -16,3 +18,9 @@ database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"
 name = "RL"
 namespace_id = "1001"
 simple = { limit = 10, period = 60 }
+
+# 60 requests per minute per IP, all routes (the IP is only counted, never stored)
+[[ratelimits]]
+name = "RLI"
+namespace_id = "1002"
+simple = { limit = 60, period = 60 }
