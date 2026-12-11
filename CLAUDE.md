@@ -12,7 +12,9 @@ the code.
 
 ## Hard constraints
 
-- Goal: spread by sharing, not by ads. No monetisation, no tracking, for now.
+- Goal: spread by sharing, not by ads. No monetisation, no tracking, for now. Only exception, at the
+  owner's request: a plain "Buy me a coffee" link at the bottom of the menu (`.bmc`, no script or
+  image from them).
 - Cheap: one `index.html` (canvas + vanilla JS), no server, no accounts, no backend, no build.
   No feature that needs a server without the owner's explicit OK.
 - Web game by link first; App Store / Google Play (via Capacitor) only once it works.

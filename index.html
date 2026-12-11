@@ -81,6 +81,12 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 @keyframes nudge{0%,100%{transform:none}35%{transform:scale(1.06)}65%{transform:scale(.98)}}
 #menu.nudge .b1,#menu.nudge .b2{animation:nudge .42s ease-out}
 #menu.nudge .b2{animation-delay:.08s}
+/* tip jar: plain link (no Buy Me a Coffee script or image, so nothing loads from them), pinned to
+   the bottom; the menu keeps room for it so the centred buttons never overlap it */
+#menu{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
+.bmc{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:rgba(0,0,0,.18);color:var(--ink);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
+.bmc:active{transform:translateX(-50%) scale(.96)}
+.bmc:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 </style>
 <section class="ov" id="menu">
   <div><div class="logo" id="logo"></div><h1>Pulse</h1><p class="sub">A one-tap timing game.</p></div>
@@ -89,6 +95,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
     <button class="b2" id="bEndless"><span>Endless</span><small id="bestTxt">Best 0</small></button>
     <button class="b3" id="bHow">How to play</button>
   </div>
+  <a class="bmc" href="https://buymeacoffee.com/danielfraisl" target="_blank" rel="noopener"><span aria-hidden="true">☕</span>Buy me a coffee</a>
 </section>
 
 <style>
@@ -655,7 +662,7 @@ function frame(now){
 /* ---------- input ---------- */
 addEventListener('pointerdown',e=>{audio();if(G.mode==='play'&&!G.paused&&!e.target.closest('button')){e.preventDefault();tap()}
   // a tap beside the buttons in the menu makes the buttons bounce: "pick one of these"
-  else if(G.mode==='menu'&&!e.target.closest('button')){const m=$('menu');m.classList.remove('nudge');void m.offsetWidth;m.classList.add('nudge')}},{passive:false});
+  else if(G.mode==='menu'&&!e.target.closest('button,a')){const m=$('menu');m.classList.remove('nudge');void m.offsetWidth;m.classList.add('nudge')}},{passive:false});
 addEventListener('keydown',e=>{
   if(G.mode!=='play')return;
   if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();G.paused?resume():pause();return}   // both from the pause button
