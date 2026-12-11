@@ -76,13 +76,13 @@ the code.
   Looks are cosmetic only and must never touch `spec()`, `rad()` or any RNG. `ach(id)` unlocks and
   queues a toast (`#toast`); `milestones()` checks the counted ones (streak, Endless shapes, Perfect
   runs/totals); `retro()` at load silently credits play from before achievements existed. Screen:
-  "Achievements" link in the menu (`achScreen()`, mode `ach`), three tabs (`tab()`): Achievements
+  "Achievements" tile in the menu (`achScreen()`, mode `ach`), three tabs (`tab()`): Achievements
   (the list, opens first), Looks (theme and burst pickers), Music (jukebox: shuffle or one song on
   repeat in runs, `jbox()`; a tap previews it). New things are marked with the dot, never a badge.
 - Now playing (`#np`, `npUp()`, polled by the music scheduler): song name at the bottom edge. In a
   run only a faint label (`pointer-events:none`, the whole screen is the tap target; hidden while the
-  hint shows and in the warm-up); on menu (above the coffee link) and pause a button that opens the
-  Music tab (`achScreen('m')`). From pause the run stays paused behind it (`JBP`, blurred like the
+  hint shows and in the warm-up); on menu and pause a button in the top bar, between the corner
+  buttons, that opens the Music tab (`achScreen('m')`). From pause the run stays paused behind it (`JBP`, blurred like the
   pause screen), Back/Esc return to pause, and a picked song becomes `PL.cur` so Resume plays it.
   Hidden when muted, on the end screen and on the Achievements screen.
 - Game time runs on a virtual clock `vt()` that stops while paused and stays frozen `HOLD` ms after
@@ -94,6 +94,13 @@ the code.
 - Tutorial (`TUT`): five slow shapes (normal, triangle, Reverse, Wobble, Blind); a miss repeats the step. Runs
   before the first Daily/Endless, or from "How to play" in the menu; skippable in the pause menu.
   Shown to players as "Warm-up" with a banner (`#ban`) saying it is not scored and what follows.
+- Menu: logo, Daily, Endless, then two quiet tiles (`.duo`: Leaderboard with today's rank, Achievements
+  with count and the new-dot); "How to play" is the `?` top left (`#bHow`), mute top right, now playing
+  between them, coffee link at the bottom. Without `LB_` only the Achievements tile shows (full width).
+- Backgrounds: the menu shows the field sharp; every other screen (pause, end, achievements,
+  leaderboard) sits on the same frosted glass (one CSS rule: 52 % `--bg` + 22 px blur). The scrolling
+  sheets (`#ach`, `#lb`) have a sticky strip (`::before`) under the corner buttons so lists fade out
+  there instead of running under them.
 - Screen changes all go through `go(fn, origin)`: a View Transition whose new view grows as a circle
   from the tap point (pause: the pause button; end screen and tutorial end: the disc). Never call
   `show()` for a visible screen change outside `go()`. Without View Transitions it just switches.
