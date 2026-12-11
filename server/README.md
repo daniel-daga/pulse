@@ -40,6 +40,14 @@ npx wrangler d1 execute pulse-lb --local --file schema.sql
 npx wrangler dev                         # http://localhost:8787, set LB_ to that in a local copy
 ```
 
+## Free plan
+
+Built to stay inside Cloudflare's free limits (D1: 5 million rows read, 100,000 written a day): no
+query reads a whole board. Totals and "top N %" come from the `hist` table (score buckets per board
+and country, kept in step by the worker), exact ranks are counted only up to place 1000, and top
+lists are cached for 20 s in each worker instance. If `hist` ever drifts (rows deleted by hand),
+running `schema.sql` again rebuilds it from `scores`.
+
 ## Switching it off
 
 - In the game: `const LB_=''` in `index.html` hides everything and sends nothing.
@@ -54,4 +62,5 @@ npx wrangler dev                         # http://localhost:8787, set LB_ to tha
 ```sh
 npx wrangler d1 execute pulse-lb --remote --command "SELECT board,pid,name,score FROM scores ORDER BY at DESC LIMIT 50"
 npx wrangler d1 execute pulse-lb --remote --command "DELETE FROM scores WHERE name='...'"
+npx wrangler d1 execute pulse-lb --remote --file schema.sql   # afterwards: rebuild the counts
 ```

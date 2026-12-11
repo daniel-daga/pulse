@@ -1,10 +1,14 @@
 // Pulse leaderboard: a Cloudflare Worker with a D1 database (see server/README.md).
 //   GET  /ping -> {on} (health check; the game does not call it). LB_OFF="1" (wrangler.toml [vars]):
 //        on is false and /top and /post answer 503 {error:'off'}
-//   GET  /top?b=d12|w3|e[&c=AT][&p=<pid>]  -> {top:[{n,c,s,h,r,me}], me:{rank,s,c}|null, total, cc}
+//   GET  /top?b=d12|w3|e[&c=AT][&p=<pid>]  -> {top:[{n,c,s,h,r,me}], me:{rank,pct,s,c}|null, total, cc}
 //        c filters to one country; cc is the caller's country as Cloudflare sees it
 //   POST /post {p, n, k:'daily'|'endless', d?, seed?, taps, s}
-//        daily -> {rank, total, s}; endless -> {rank, total, s, week, wrank, wtotal, ws}
+//        daily -> {rank, pct, total, s}; endless -> {rank, pct, total, s, week, wrank, wpct, wtotal, ws}
+//   rank is exact up to EXACT; beyond it rank is null and pct says "top pct %" (from the hist table).
+// Kept cheap for D1 Free (5 million rows read a day): no query reads a whole board. Totals and
+// "top %" come from hist, exact ranks count at most EXACT rows, top lists are cached TTL ms per
+// isolate.
 // The server never trusts a score: it replays the tap times against the same rules as the game and
 // stores what it computes. Daily: the first post per player counts. Endless: best post per player,
 // all time ('e') and this week ('w<N>').
@@ -22,33 +26,57 @@ const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods
 const json = (o, st = 200, extra = {}) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json', ...cors, ...extra } });
 const err = (m, st = 400) => json({ error: m }, st);
 
-// rank of a score on a board (ties: earlier first), optionally within one country
+const EXACT = 1000, TTL = 20000;
+const bucket = (board, s) => board[0] === 'd' ? Math.floor(s / 10) : Math.min(Math.floor(s / 50), 400);
+const total = async (db, board, cc = '') => (await db.prepare('SELECT COALESCE(SUM(n),0) AS n FROM hist WHERE board=? AND cc=?').bind(board, cc).first()).n;
+// place of a score on a board (ties: earlier first), optionally within one country: exact rank up to
+// EXACT, else pct = top % from the histogram
 async function rank(db, board, score, at, cc = '') {
   const f = cc ? ' AND cc=?4' : '', args = cc ? [board, score, at, cc] : [board, score, at];
-  const r = await db.prepare(`SELECT (SELECT COUNT(*) FROM scores WHERE board=?1${f} AND (score>?2 OR (score=?2 AND at<?3)))+1 AS rank, (SELECT COUNT(*) FROM scores WHERE board=?1${f}) AS total`).bind(...args).first();
-  return { rank: r.rank, total: r.total };
+  const k = (await db.prepare(`SELECT COUNT(*) AS k FROM (SELECT 1 FROM scores WHERE board=?1${f} AND (score>?2 OR (score=?2 AND at<?3)) LIMIT ${EXACT})`).bind(...args).first()).k;
+  const t = Math.max(await total(db, board, cc), k + 1);
+  if (k < EXACT) return { rank: k + 1, pct: null, total: t };
+  const above = (await db.prepare('SELECT COALESCE(SUM(n),0) AS n FROM hist WHERE board=? AND cc=? AND b>?').bind(board, cc, bucket(board, score)).first()).n;
+  return { rank: null, pct: Math.min(100, Math.max(1, Math.ceil((Math.max(above, EXACT) + 1) / t * 100))), total: t };
 }
+// hist: +d players in a score's bucket, for the world and (if known) the country
+const HIST = 'INSERT INTO hist (board,cc,b,n) VALUES (?,?,?,?) ON CONFLICT(board,cc,b) DO UPDATE SET n=n+excluded.n';
+const hist = (db, board, cc, score, d) => [db.prepare(HIST).bind(board, '', bucket(board, score), d)].concat(cc ? [db.prepare(HIST).bind(board, cc, bucket(board, score), d)] : []);
+// top lists per isolate, so a busy leaderboard does not read the same 50 rows again and again
+const CACHE = new Map();
+const bust = board => { for (const k of CACHE.keys()) if (k.startsWith(board + '|')) CACHE.delete(k); };
 
 async function top(env, req, url) {
   const b = url.searchParams.get('b') || '', p = url.searchParams.get('p') || '', c = url.searchParams.get('c') || '';
   if (!/^([dw][1-9]\d{0,5}|e)$/.test(b)) return err('board');
   if (c && !/^[A-Z]{2}$/.test(c)) return err('country');
-  const f = c ? ' AND cc=?' : '', args = c ? [b, c, TOP] : [b, TOP];
-  const { results } = await env.DB.prepare(`SELECT name, cc, score, shapes, res, pid FROM scores WHERE board=?${f} ORDER BY score DESC, at LIMIT ?`).bind(...args).all();
-  let me = null, total;
+  const key = b + '|' + c, now = Date.now();
+  let hit = CACHE.get(key);
+  if (!hit || now - hit.t > TTL) {
+    const f = c ? ' AND cc=?' : '', args = c ? [b, c, TOP] : [b, TOP];
+    const { results } = await env.DB.prepare(`SELECT name, cc, score, shapes, res, pid FROM scores WHERE board=?${f} ORDER BY score DESC, at LIMIT ?`).bind(...args).all();
+    hit = { t: now, rows: results, total: await total(env.DB, b, c) };
+    CACHE.set(key, hit);
+  }
+  let me = null, tot = hit.total;
   const row = PID.test(p) ? await env.DB.prepare('SELECT score, at, cc FROM scores WHERE board=? AND pid=?').bind(b, p).first() : null;
-  if (row && (!c || row.cc === c)) { const r = await rank(env.DB, b, row.score, row.at, c); me = { rank: r.rank, s: row.score, c: row.cc }; total = r.total; }
-  else total = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM scores WHERE board=?${f}`).bind(...args.slice(0, -1)).first()).n;
-  const top = results.map(r => ({ n: r.name, c: r.cc || undefined, s: r.score, h: r.shapes, r: r.res, me: r.pid === p || undefined }));
-  return json({ top, me, total, cc: ccOf(req) || undefined }, 200, { 'Cache-Control': 'no-store' });
+  if (row && (!c || row.cc === c)) { const r = await rank(env.DB, b, row.score, row.at, c); me = { rank: r.rank, pct: r.pct, s: row.score, c: row.cc }; tot = r.total; }
+  const top = hit.rows.map(r => ({ n: r.name, c: r.cc || undefined, s: r.score, h: r.shapes, r: r.res, me: r.pid === p || undefined }));
+  return json({ top, me, total: tot, cc: ccOf(req) || undefined }, 200, { 'Cache-Control': 'no-store' });
 }
 
-// keep the better of the stored and the new Endless score; the name and country always follow the latest post
-const BEST = `INSERT INTO scores (board,pid,name,cc,score,shapes,res,at) VALUES (?,?,?,?,?,?,'',?)
-  ON CONFLICT(board,pid) DO UPDATE SET name=excluded.name, cc=excluded.cc,
-    shapes=CASE WHEN excluded.score>score THEN excluded.shapes ELSE shapes END,
-    at=CASE WHEN excluded.score>score THEN excluded.at ELSE at END,
-    score=CASE WHEN excluded.score>score THEN excluded.score ELSE score END`;
+// Endless: keep the better of the stored and the new score; name and country follow the latest
+// post. Returns the statements, hist included (old bucket/country out, new in).
+async function best(db, board, p, n, cc, run, at) {
+  const old = await db.prepare('SELECT score, cc FROM scores WHERE board=? AND pid=?').bind(board, p).first();
+  if (!old) return [db.prepare("INSERT INTO scores (board,pid,name,cc,score,shapes,res,at) VALUES (?,?,?,?,?,?,'',?)").bind(board, p, n, cc, run.score, run.shapes, at), ...hist(db, board, cc, run.score, 1)];
+  const up = run.score > old.score, s = up ? run.score : old.score;
+  const q = [up
+    ? db.prepare('UPDATE scores SET name=?, cc=?, score=?, shapes=?, at=? WHERE board=? AND pid=?').bind(n, cc, run.score, run.shapes, at, board, p)
+    : db.prepare('UPDATE scores SET name=?, cc=? WHERE board=? AND pid=?').bind(n, cc, board, p)];
+  if (up || old.cc !== cc) q.push(...hist(db, board, old.cc, old.score, -1), ...hist(db, board, cc, s, 1));
+  return q;
+}
 
 async function post(env, req) {
   let q;
@@ -72,15 +100,17 @@ async function post(env, req) {
   const at = Date.now(), db = env.DB, get = b => db.prepare('SELECT score, at FROM scores WHERE board=? AND pid=?').bind(b, p).first();
   if (q.k === 'daily') {
     const b = 'd' + q.d;
-    await db.prepare('INSERT OR IGNORE INTO scores (board,pid,name,cc,score,shapes,res,at) VALUES (?,?,?,?,?,0,?,?)').bind(b, p, n, cc, run.score, run.res.join(''), at).run();
+    const r = await db.prepare('INSERT OR IGNORE INTO scores (board,pid,name,cc,score,shapes,res,at) VALUES (?,?,?,?,?,0,?,?)').bind(b, p, n, cc, run.score, run.res.join(''), at).run();
+    if (r.meta && r.meta.changes) { await db.batch(hist(db, b, cc, run.score, 1)); bust(b); }   // first post of the day only
     const row = await get(b);
     return json({ ...(await rank(db, b, row.score, row.at)), s: row.score });
   }
   const week = weekNow(), wb = 'w' + week;
-  await db.batch([db.prepare(BEST).bind('e', p, n, cc, run.score, run.shapes, at), db.prepare(BEST).bind(wb, p, n, cc, run.score, run.shapes, at)]);
+  await db.batch([...(await best(db, 'e', p, n, cc, run, at)), ...(await best(db, wb, p, n, cc, run, at))]);
+  bust('e'); bust(wb);
   const [ra, rw] = [await get('e'), await get(wb)];
   const A = await rank(db, 'e', ra.score, ra.at), Wk = await rank(db, wb, rw.score, rw.at);
-  return json({ ...A, s: ra.score, week, wrank: Wk.rank, wtotal: Wk.total, ws: rw.score });
+  return json({ ...A, s: ra.score, week, wrank: Wk.rank, wpct: Wk.pct, wtotal: Wk.total, ws: rw.score });
 }
 
 export default {

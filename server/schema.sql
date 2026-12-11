@@ -15,3 +15,21 @@ CREATE TABLE IF NOT EXISTS scores (
 );
 CREATE INDEX IF NOT EXISTS scores_rank ON scores (board, score DESC, at);
 CREATE INDEX IF NOT EXISTS scores_cc ON scores (board, cc, score DESC, at);
+
+-- Score histogram per board and country (cc '' = world): n players whose score falls in bucket b
+-- (Daily: score/10, Endless: score/50, at most 400). Gives totals and "top N %" without reading a
+-- whole board (D1 Free: 5 million rows read a day). The worker keeps it in step with scores.
+CREATE TABLE IF NOT EXISTS hist (
+  board TEXT NOT NULL,
+  cc TEXT NOT NULL,
+  b INTEGER NOT NULL,
+  n INTEGER NOT NULL,
+  PRIMARY KEY (board, cc, b)
+);
+
+-- Rebuild hist from scores (safe to run again at any time; this file is idempotent).
+DELETE FROM hist;
+INSERT INTO hist (board, cc, b, n)
+  SELECT board, '', CASE WHEN board LIKE 'd%' THEN score / 10 ELSE MIN(score / 50, 400) END AS bk, COUNT(*) FROM scores GROUP BY board, bk;
+INSERT INTO hist (board, cc, b, n)
+  SELECT board, cc, CASE WHEN board LIKE 'd%' THEN score / 10 ELSE MIN(score / 50, 400) END AS bk, COUNT(*) FROM scores WHERE cc <> '' GROUP BY board, cc, bk;
