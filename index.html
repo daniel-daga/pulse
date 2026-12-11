@@ -703,7 +703,7 @@ function hud(){
 // Bests: pulse_hi (points), pulse_best (rings; was the only Endless best before points existed).
 function rings(n){return n+(n===1?' shape':' shapes')}
 function saveBest(){
-  lbKeep();lbFlush();
+  lbKeep();
   G.newBest=G.score>store.get('pulse_hi',0);if(G.newBest)store.set('pulse_hi',G.score);
   if(G.rings>store.get('pulse_best',0))store.set('pulse_best',G.rings);
 }
@@ -713,7 +713,8 @@ function hint(txt){$('hint').textContent=txt;$('hint').classList.toggle('hide',!
 function start(kind){
   music(kind==='tut'?'menu':kind,kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.run={wob:0,out:0,bp:0};G.combo=0;G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;
   // Endless: a fresh seed per run, so the leaderboard server can replay it (G.seed, G.taps)
-  G.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;G.taps=kind==='tut'?null:[];G.tt=null;
+  G.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;G.taps=kind==='tut'?null:[];G.tt=null;G.tok=null;
+  if(kind==='endless')lbStart();
   G.rng=kind==='daily'?mulberry(SEED):kind==='endless'?mulberry(G.seed):Math.random;
   if(kind==='daily'){
     // continue a daily left halfway: replay spec() for the rings already played to restore the RNG
@@ -1208,14 +1209,20 @@ $('bCopy').onclick=async()=>{
    against the same rules and keeps what it computes, plus the country Cloudflare reads from the
    request (no IP stored). Boards: d<N> (Daily #N), w<N> (Endless, week N from Monday 2026-12-07 UTC),
    e (Endless, all time); each can be filtered to one country.
+   Endless runs need a token from the server (lbStart(), asked at the start of every Endless run of
+   a player with a name): it signs the run's seed and start time, so a run can't be posted sooner
+   than it can have taken, nor more than 6 h later. Runs played before entering a name can't post.
    pulse_lb: {p: random player id, n: name, d: last Daily posted, e: best Endless posted, wk: [week,
-   best posted that week], rd/re: last ranks}; pulse_lbr: the best Endless run not posted yet
-   ({seed,taps,s,w}). Feature toggle: LB_ = '' hides it all. Nothing goes to the server before the
-   player opens the leaderboard: if it is down there, or switched off (LB_OFF in server/wrangler.toml,
-   answers 503 "off"), the screen says so and the links hide until the next load (LBON). */
+   best posted that week], rd/re: last ranks, nb: the server refused the name}; pulse_lbr: the best
+   Endless run not posted yet ({seed,tok,taps,s,w}). Feature toggle: LB_ = '' hides it all. Nothing
+   goes to the server before the player enters a name, except loading the leaderboard screen: if it is
+   down there, or switched off (LB_OFF in server/wrangler.toml, answers 503 "off"), the screen says
+   so and the links hide until the next load (LBON). */
 const LB_='';
 let LBON=!!LB_;
-const LBN=/^[\p{L}\p{N}][\p{L}\p{N} _.\-]{1,13}$/u;
+// names: 2-14 letters (accents and other marks included, at most 2 in a row), digits, space _ . -
+const LBN=/^(?!.*\p{M}{3})[\p{L}\p{N}][\p{L}\p{M}\p{N} _.\-]{1,13}$/u;
+const lbName=s=>s.normalize('NFC').trim().replace(/\s+/g,' ');
 const WEEK=Math.floor((Date.now()-Date.UTC(2026,11,7))/6048e5)+1;
 // LBF: screen to return to; LBT: tab d/e; LBW: Endless this week (else all time); LBC: own country
 // only; LBCC: the player's country as the server sees it; LBQ: request counter (late answers dropped)
@@ -1226,38 +1233,53 @@ const flag=c=>c?String.fromCodePoint(...[...c].map(ch=>127397+ch.charCodeAt(0)))
 const land=c=>{try{return new Intl.DisplayNames(['en'],{type:'region'}).of(c)}catch(e){return c}};
 const wkBest=L=>L.wk&&L.wk[0]===WEEK?L.wk[1]:0;
 const num=n=>n.toLocaleString('en');
-// a place: exact rank up to 1000 on the server, beyond that only "top pct %"
+// a place: exact rank up to 100 on the server, beyond that only "top pct %"
 const place=(rank,pct)=>rank?'#'+num(rank):'top '+pct+' %';
 function lbReq(path,body){   // 6 s, then it counts as not reachable
   const ab=new AbortController(),tm=setTimeout(()=>ab.abort(),6000);
   return fetch(LB_+path,{...(body?{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)}:{cache:'no-store'}),signal:ab.signal})
     .then(r=>r.json().then(j=>r.ok?j:Promise.reject(j))).finally(()=>clearTimeout(tm));
 }
-// remember the run just ended if it beats what was posted this week (or ever) and what is waiting
+// Endless run token for G.seed (see above); G.tokP resolves once it is there or has failed
+function lbStart(){
+  if(!LBON||!lbs().n){G.tokP=null;return}
+  const seed=G.seed;
+  G.tokP=lbReq('/start',{seed}).then(j=>{if(G.seed===seed)G.tok=j.tok;return j.tok}).catch(()=>null);
+}
+// remember the run just ended if it beats what was posted this week (or ever) and what is waiting,
+// then post; a run whose token has not come back yet waits for it
 function lbKeep(){
-  if(!LB_||G.kind!=='endless'||!G.taps||!G.taps.length||G.score<=0)return;
-  const L=lbs(),w=store.get('pulse_lbr',null);
-  if((G.score>wkBest(L)||G.score>(L.e||0))&&(!w||w.w!==WEEK||G.score>w.s))store.set('pulse_lbr',{seed:G.seed,taps:G.taps,s:G.score,w:WEEK});
+  if(!LB_||G.kind!=='endless'||!G.taps||!G.taps.length||G.score<=0){lbFlush();return}
+  const run={seed:G.seed,taps:G.taps.slice(),s:G.score,w:WEEK},keep=tok=>{
+    if(!tok)return;
+    const L=lbs(),w=store.get('pulse_lbr',null);
+    if((run.s>wkBest(L)||run.s>(L.e||0))&&(!w||w.w!==WEEK||run.s>w.s))store.set('pulse_lbr',{...run,tok});
+  };
+  if(G.tok){keep(G.tok);lbFlush()}else if(G.tokP)G.tokP.then(t=>{keep(t);lbFlush()});else lbFlush();
 }
 let lbBusy=null;
-function lbFlush(){   // post whatever is waiting; resolves when done (never rejects)
-  if(!LBON||!lbs().n)return Promise.resolve();
+function lbFlush(){   // post whatever is waiting; resolves to true if something was posted (never rejects)
+  if(!LBON||!lbs().n)return Promise.resolve(false);
   if(lbBusy)return lbBusy;
   const go1=async()=>{
     const L=lbs(),base={p:L.p,n:L.n},d=store.get('pulse_d'+DAY,null),w=store.get('pulse_lbr',null);
-    // a 4xx means this run will never be accepted (wrong day, rules changed): drop it, don't retry forever
-    const gone=e=>e&&e.error&&!['slow down','server','off'].includes(e.error);
+    let sent=false;
+    // a 4xx means this run will never be accepted (wrong day, rules changed, too late): drop it, don't
+    // retry forever. 'name': the server refused the name; the runs wait until the player picks another
+    const keep=['slow down','server','off','name'],gone=e=>e&&e.error&&!keep.includes(e.error);
+    const named=e=>{if(e&&e.error==='name'){delete L.n;L.nb=1}};
     if(d&&d.r.length>=10&&d.t&&d.t.length===10&&L.d!==DAY){
-      try{const j=await lbReq('/post',{...base,k:'daily',d:DAY,taps:d.t,s:d.s});L.d=DAY;L.rd=[j.rank,j.total,j.pct]}catch(e){if(gone(e))L.d=DAY}
+      try{const j=await lbReq('/post',{...base,k:'daily',d:DAY,taps:d.t,s:d.s});L.d=DAY;L.rd=[j.rank,j.total,j.pct];sent=true}catch(e){if(gone(e))L.d=DAY;named(e)}
     }
-    if(w&&(w.s>(L.e||0)||w.w===WEEK&&w.s>wkBest(L))){
-      try{const j=await lbReq('/post',{...base,k:'endless',seed:w.seed,taps:w.taps,s:w.s});
-        L.e=Math.max(L.e||0,j.s);L.wk=[j.week,j.ws];L.re=[j.wrank,j.wtotal,j.wpct];store.set('pulse_lbr',null)}
-      catch(e){if(gone(e))store.set('pulse_lbr',null)}
+    if(L.n&&w&&w.tok&&(w.s>(L.e||0)||w.w===WEEK&&w.s>wkBest(L))){
+      try{const j=await lbReq('/post',{...base,k:'endless',seed:w.seed,tok:w.tok,taps:w.taps,s:w.s});
+        L.e=Math.max(L.e||0,j.s);L.wk=[j.week,j.ws];L.re=[j.wrank,j.wtotal,j.wpct];store.set('pulse_lbr',null);sent=true}
+      catch(e){if(gone(e))store.set('pulse_lbr',null);named(e)}
     }
-    store.set('pulse_lb',L);lbTag();
+    store.set('pulse_lb',L);lbTag();if(L.nb&&LBF)lbJoin(false);
+    return sent;
   };
-  return lbBusy=go1().catch(()=>{}).finally(()=>{lbBusy=null});
+  return lbBusy=go1().catch(()=>false).finally(()=>{lbBusy=null});
 }
 // end screen: the Leaderboard link shows the rank once this result is posted (Endless: this week)
 function lbTag(){
@@ -1269,14 +1291,14 @@ function lbScreen(t){
   LBF=G.mode==='over'?'end':'menu';if(LBF==='menu'){G.mode='lb';G.ring=null}
   LBT=t||(G.mode==='over'&&G.kind==='endless'?'e':'d');
   $('lbTd').textContent='Daily #'+DAY;show('lb');lbJoin(false);lbTab(LBT);
-  lbFlush().then(()=>{if(LBF)lbTab(LBT)});
+  lbFlush().then(sent=>{if(sent&&LBF)lbTab(LBT)});   // reload only if a post changed the board
 }
 function lbBack(){const f=LBF;LBF=null;if(f==='end'){lbTag();show('end')}else menu()}
 // the name form: shown until the player has a name, or to change it
 function lbJoin(edit){
   const L=lbs(),on=edit||!L.n;
   $('lbJ').classList.toggle('hide',!on);$('lbW').classList.toggle('hide',on);
-  if(on)$('lbN').value=L.n||'';
+  if(on){$('lbN').value=L.n||'';$('lbN').placeholder=L.nb?'Please pick another name':'Your name'}
   else $('lbW').innerHTML=`Posting as <b>${esc(L.n)}</b> · <button type="button" id="lbE">Change</button>`;
 }
 // the filter chips under the tabs: Week / All time (Endless only), World / own country (once known)
@@ -1311,9 +1333,9 @@ $('lb').addEventListener('click',e=>{
   if(e.target.closest('#lbE'))lbJoin(true);
 });
 $('lbJ').addEventListener('submit',async e=>{
-  e.preventDefault();const n=$('lbN').value.trim().replace(/\s+/g,' ');
+  e.preventDefault();const n=lbName($('lbN').value);
   if(!LBN.test(n)){$('lbS').textContent='2–14 letters or digits, please';$('lbN').focus();return}
-  const L=lbs();L.n=n;if(!L.p)L.p=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  const L=lbs();L.n=n;delete L.nb;if(!L.p)L.p=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
   store.set('pulse_lb',L);$('lbN').blur();lbJoin(false);
   await lbFlush();lbTab(LBT);
 });

@@ -27,6 +27,12 @@ CREATE TABLE IF NOT EXISTS hist (
   PRIMARY KEY (board, cc, b)
 );
 
+-- Banned players: their posts are refused (403 'banned'). See README, Moderation.
+CREATE TABLE IF NOT EXISTS ban (
+  pid TEXT PRIMARY KEY,
+  at INTEGER NOT NULL DEFAULT (unixepoch())
+);
+
 -- Rebuild hist from scores (safe to run again at any time; this file is idempotent).
 DELETE FROM hist;
 INSERT INTO hist (board, cc, b, n)

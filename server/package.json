@@ -4,7 +4,8 @@
   "description": "Pulse leaderboard (Cloudflare Worker + D1)",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test": "node --no-warnings test.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.173.1"
