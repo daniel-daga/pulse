@@ -1266,7 +1266,7 @@ function lbFlush(){   // post whatever is waiting; resolves to true if something
     let sent=false;
     // a 4xx means this run will never be accepted (wrong day, rules changed, too late): drop it, don't
     // retry forever. 'name': the server refused the name; the runs wait until the player picks another
-    const keep=['slow down','server','off','name'],gone=e=>e&&e.error&&!keep.includes(e.error);
+    const keep=['slow down','server','off','busy','name'],gone=e=>e&&e.error&&!keep.includes(e.error);
     const named=e=>{if(e&&e.error==='name'){delete L.n;L.nb=1}};
     if(d&&d.r.length>=10&&d.t&&d.t.length===10&&L.d!==DAY){
       try{const j=await lbReq('/post',{...base,k:'daily',d:DAY,taps:d.t,s:d.s});L.d=DAY;L.rd=[j.rank,j.total,j.pct];sent=true}catch(e){if(gone(e))L.d=DAY;named(e)}

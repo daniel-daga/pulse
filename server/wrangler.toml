@@ -5,6 +5,9 @@ compatibility_date = "2026-12-01"
 # Kill switch: "1" hides the leaderboard in the game (/ping says off) and refuses the other routes.
 [vars]
 LB_OFF = "0"
+# Posts a UTC day, all players together (default 6000). D1 Free writes 100,000 rows a day and a post
+# writes up to about 15; past the budget posts answer 503 "busy" and wait in the game until tomorrow.
+LB_POSTS = "6000"
 # Secrets (not in this file): LB_KEY signs Endless run tokens (required), LB_BLOCK lists words
 # names may not contain (optional). See README.
 
@@ -18,6 +21,12 @@ database_id = "840d4e25-d49a-4f01-bdd0-a107753d0b28"
 name = "RL"
 namespace_id = "1001"
 simple = { limit = 10, period = 60 }
+
+# 20 posts per minute per IP
+[[ratelimits]]
+name = "RLP"
+namespace_id = "1003"
+simple = { limit = 20, period = 60 }
 
 # 60 requests per minute per IP, all routes (the IP is only counted, never stored)
 [[ratelimits]]

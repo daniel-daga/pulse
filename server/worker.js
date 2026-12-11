@@ -9,18 +9,25 @@
 //   POST /post {p, n, k:'daily'|'endless', d?, seed?, tok?, taps, s}
 //        daily -> {rank, pct, total, s}; endless -> {rank, pct, total, s, week, wrank, wpct, wtotal, ws}
 //   rank is exact up to EXACT; beyond it rank is null and pct says "top pct %" (from the hist table).
+//   503 {error:'busy'}: today's post budget (LB_POSTS) is spent; the game keeps the run and retries.
 // Kept cheap for D1 Free (5 million rows read a day): no query reads a whole board. Totals and
 // "top %" come from hist, exact ranks count at most EXACT rows, top lists are cached TTL ms per
 // isolate, and every route is rate-limited per IP (counted by Cloudflare, never stored).
 // The server never trusts a score: it replays the tap times against the same rules as the game and
 // stores what it computes. Daily: the first post per player counts. Endless: best post per player,
-// all time ('e') and this week ('w<N>'). Runs whose taps are machine-exact are refused, players in
-// the ban table and names containing an LB_BLOCK word too.
+// all time ('e') and this week ('w<N>'). Names containing an LB_BLOCK word are refused.
+// Suspect runs are not refused but hidden (shadow ban): stored with flag <> 0, left out of top lists,
+// ranks and hist, while their player sees them at the place they would have, so a cheater learns
+// nothing about what gave them away. Flags (bits): 1 taps machine-exact, 2 taps too steady (spread
+// under SPREAD ms), 4 posted sooner than the run can have taken, 8 player in the ban table.
 import { replay, seedOf, dayNow } from './replay.js';
 
 const TOP = 50, EXACT = 100, TTL = 20000, MAXC = 500;
 const RUN_TTL = 6 * 36e5;   // an Endless run must be posted within 6 h of its start
 const SLACK = 7000;         // ms: the /start request may arrive up to 6 s after the run started
+const SPREAD = 2;           // ms: taps scattering less than this are a script's (replay.js spreadOf)
+const F_EXACT = 1, F_STEADY = 2, F_FAST = 4, F_BAN = 8;   // flag bits, see above
+const POSTS = 6000;         // posts a UTC day (LB_POSTS overrides), so a flood can't use up D1's writes
 const NAME = /^(?!.*\p{M}{3})[\p{L}\p{N}][\p{L}\p{M}\p{N} _.\-]{1,13}$/u;
 const PID = /^[0-9a-f]{32}$/;
 const WEEK0 = Date.UTC(2026, 11, 7);   // Monday; week 1
@@ -28,7 +35,7 @@ const weekNow = (now = Date.now()) => Math.floor((now - WEEK0) / 6048e5) + 1;
 // country of the request; T1 (Tor) and XX (unknown) count as none
 const ccOf = req => { const c = req.cf && req.cf.country; return /^[A-Z]{2}$/.test(c || '') && c !== 'T1' && c !== 'XX' ? c : ''; };
 const ipOf = req => req.headers.get('cf-connecting-ip') || '';
-// rate limits (wrangler.toml): RLI per IP for every route, RL per player for posts
+// rate limits (wrangler.toml): RLI per IP for every route, RLP per IP and RL per player for posts
 const slow = async (lim, key) => !!(lim && key) && !(await lim.limit({ key })).success;
 // LB_BLOCK (a secret, comma-separated words): names containing one, ignoring case, accents,
 // spaces and punctuation, are refused
@@ -57,22 +64,23 @@ const seedOk = s => Number.isInteger(s) && s >= 1 && s <= 0xffffffff;
 const bucket = (board, s) => board[0] === 'd' ? Math.floor(s / 10) : Math.min(Math.floor(s / 50), 400);
 const BK = "CASE WHEN board LIKE 'd%' THEN score / 10 ELSE MIN(score / 50, 400) END";   // bucket() in SQL
 const total = async (db, board, cc = '') => (await db.prepare('SELECT COALESCE(SUM(n),0) AS n FROM hist WHERE board=? AND cc=?').bind(board, cc).first()).n;
-// place of a score on a board (ties: earlier first), optionally within one country: exact rank up to
-// EXACT, else pct = top % from the histogram. tot: the board's total if already known
-async function rank(db, board, score, at, cc = '', tot = null) {
+// place of a score on a board among the shown rows (ties: earlier first), optionally within one
+// country: exact rank up to EXACT, else pct = top % from the histogram. tot: the board's total if
+// already known; flag: the row's own flag (a hidden row is not in tot, so its player counts it in)
+async function rank(db, board, score, at, cc = '', tot = null, flag = 0) {
   const f = cc ? ' AND cc=?4' : '', args = cc ? [board, score, at, cc] : [board, score, at];
-  const k = (await db.prepare(`SELECT COUNT(*) AS k FROM (SELECT 1 FROM scores WHERE board=?1${f} AND (score>?2 OR (score=?2 AND at<?3)) LIMIT ${EXACT})`).bind(...args).first()).k;
-  const t = Math.max(tot ?? await total(db, board, cc), k + 1);
+  const k = (await db.prepare(`SELECT COUNT(*) AS k FROM (SELECT 1 FROM scores WHERE board=?1${f} AND flag=0 AND (score>?2 OR (score=?2 AND at<?3)) LIMIT ${EXACT})`).bind(...args).first()).k;
+  const t = Math.max((tot ?? await total(db, board, cc)) + (flag ? 1 : 0), k + 1);
   if (k < EXACT) return { rank: k + 1, pct: null, total: t };
   const above = (await db.prepare('SELECT COALESCE(SUM(n),0) AS n FROM hist WHERE board=? AND cc=? AND b>?').bind(board, cc, bucket(board, score)).first()).n;
   return { rank: null, pct: Math.min(100, Math.max(1, Math.ceil((Math.max(above, EXACT) + 1) / t * 100))), total: t };
 }
-// hist from the row a player has on a board right now: d = -1 takes it out, +1 puts it in (world,
-// and the country if known). Read from scores inside the same batch, so it stays right however
-// posts interleave.
+// hist from the row a player has on a board right now, if shown: d = -1 takes it out, +1 puts it in
+// (world, and the country if known). Read from scores inside the same batch, so it stays right
+// however posts interleave.
 const histRow = (db, board, p, d) => [
-  db.prepare(`INSERT INTO hist (board,cc,b,n) SELECT board, '', ${BK}, ?3 FROM scores WHERE board=?1 AND pid=?2 ON CONFLICT(board,cc,b) DO UPDATE SET n=n+excluded.n`).bind(board, p, d),
-  db.prepare(`INSERT INTO hist (board,cc,b,n) SELECT board, cc, ${BK}, ?3 FROM scores WHERE board=?1 AND pid=?2 AND cc<>'' ON CONFLICT(board,cc,b) DO UPDATE SET n=n+excluded.n`).bind(board, p, d),
+  db.prepare(`INSERT INTO hist (board,cc,b,n) SELECT board, '', ${BK}, ?3 FROM scores WHERE board=?1 AND pid=?2 AND flag=0 ON CONFLICT(board,cc,b) DO UPDATE SET n=n+excluded.n`).bind(board, p, d),
+  db.prepare(`INSERT INTO hist (board,cc,b,n) SELECT board, cc, ${BK}, ?3 FROM scores WHERE board=?1 AND pid=?2 AND flag=0 AND cc<>'' ON CONFLICT(board,cc,b) DO UPDATE SET n=n+excluded.n`).bind(board, p, d),
 ];
 // top lists per isolate, so a busy leaderboard does not read the same 50 rows again and again
 const CACHE = new Map();
@@ -88,22 +96,29 @@ async function top(env, req, url) {
   let hit = CACHE.get(key);
   if (!hit || now - hit.t > TTL) {
     const f = c ? ' AND cc=?' : '', args = c ? [b, c, TOP] : [b, TOP];
-    const { results } = await env.DB.prepare(`SELECT name, cc, score, shapes, res, pid FROM scores WHERE board=?${f} ORDER BY score DESC, at LIMIT ?`).bind(...args).all();
+    const { results } = await env.DB.prepare(`SELECT name, cc, score, shapes, res, pid, at FROM scores WHERE board=?${f} AND flag=0 ORDER BY score DESC, at LIMIT ?`).bind(...args).all();
     hit = { t: now, rows: results, total: await total(env.DB, b, c) };
     if (CACHE.size >= MAXC) for (const [k, v] of CACHE) if (now - v.t > TTL) CACHE.delete(k);
     if (CACHE.size >= MAXC) CACHE.clear();
     CACHE.set(key, hit);
   }
-  let me = null, tot = Math.max(hit.total, hit.rows.length);
+  let me = null, tot = Math.max(hit.total, hit.rows.length), rows = hit.rows;
   if (PID.test(p)) {
-    const i = hit.rows.findIndex(r => r.pid === p);   // in the top list: the rank is its place there
-    if (i >= 0) me = { rank: i + 1, pct: null, s: hit.rows[i].score, c: hit.rows[i].cc };
+    const i = rows.findIndex(r => r.pid === p);   // in the top list: the rank is its place there
+    if (i >= 0) me = { rank: i + 1, pct: null, s: rows[i].score, c: rows[i].cc };
     else {
-      const row = await env.DB.prepare('SELECT score, at, cc FROM scores WHERE board=? AND pid=?').bind(b, p).first();
-      if (row && (!c || row.cc === c)) { const r = await rank(env.DB, b, row.score, row.at, c, hit.total); me = { rank: r.rank, pct: r.pct, s: row.score, c: row.cc }; tot = r.total; }
+      const row = await env.DB.prepare('SELECT name, cc, score, shapes, res, at, flag FROM scores WHERE board=? AND pid=?').bind(b, p).first();
+      if (row && (!c || row.cc === c)) {
+        if (row.flag) {   // hidden: its player alone sees it, in the top list at the place it would have
+          let j = rows.findIndex(r => r.score < row.score || (r.score === row.score && r.at > row.at));
+          if (j < 0 && rows.length < TOP) j = rows.length;
+          if (j >= 0) { rows = [...rows.slice(0, j), { ...row, pid: p }, ...rows.slice(j)].slice(0, TOP); me = { rank: j + 1, pct: null, s: row.score, c: row.cc }; tot = Math.max(hit.total + 1, rows.length); }
+        }
+        if (!me) { const r = await rank(env.DB, b, row.score, row.at, c, hit.total, row.flag); me = { rank: r.rank, pct: r.pct, s: row.score, c: row.cc }; tot = r.total; }
+      }
     }
   }
-  const top = hit.rows.map(r => ({ n: r.name, c: r.cc || undefined, s: r.score, h: r.shapes, r: r.res, me: r.pid === p || undefined }));
+  const top = rows.map(r => ({ n: r.name, c: r.cc || undefined, s: r.score, h: r.shapes, r: r.res, me: r.pid === p || undefined }));
   return json({ top, me, total: tot, cc: ccOf(req) || undefined }, 200, { 'Cache-Control': 'no-store' });
 }
 
@@ -115,18 +130,23 @@ async function start(env, req) {
   return json({ tok: await sign(env, q.seed, Math.floor(Date.now())) });
 }
 
-// Endless: keep the better of the stored and the new score; name and country follow the latest
-// post. Nothing to write if nothing changes (old: the row as read before; the batch itself does
-// not depend on it, so a stale read costs nothing but a needless write).
-function best(db, board, p, n, cc, run, at, old) {
+// Endless: keep the better of the stored and the new score, with its flag and spread; name and
+// country follow the latest post. Nothing to write if nothing changes (old: the row as read before;
+// the batch itself does not depend on it, so a stale read costs nothing but a needless write).
+function best(db, board, p, n, cc, run, flag, at, old) {
   if (old && run.score <= old.score && old.name === n && old.cc === cc) return [];
+  const better = c => `${c}=CASE WHEN excluded.score>score THEN excluded.${c} ELSE ${c} END`;
   return [...histRow(db, board, p, -1),
-    db.prepare(`INSERT INTO scores (board,pid,name,cc,score,shapes,res,at) VALUES (?1,?2,?3,?4,?5,?6,'',?7)
+    db.prepare(`INSERT INTO scores (board,pid,name,cc,score,shapes,res,at,flag,spread) VALUES (?1,?2,?3,?4,?5,?6,'',?7,?8,?9)
       ON CONFLICT(board,pid) DO UPDATE SET name=excluded.name, cc=excluded.cc,
-        shapes=CASE WHEN excluded.score>score THEN excluded.shapes ELSE shapes END,
-        at=CASE WHEN excluded.score>score THEN excluded.at ELSE at END,
-        score=MAX(score, excluded.score)`).bind(board, p, n, cc, run.score, run.shapes, at),
+        ${['shapes', 'at', 'flag', 'spread'].map(better).join(', ')},
+        score=MAX(score, excluded.score)`).bind(board, p, n, cc, run.score, run.shapes, at, flag, run.spread),
     ...histRow(db, board, p, 1)];
+}
+// one post off today's budget (UTC day): false once LB_POSTS posts have been taken
+async function spend(env, now) {
+  const max = +env.LB_POSTS || POSTS, day = Math.floor(now / 864e5);
+  return !!(await env.DB.prepare('INSERT INTO budget (day,n) VALUES (?1,1) ON CONFLICT(day) DO UPDATE SET n=n+1 WHERE n<?2 RETURNING n').bind(day, max).first());
 }
 
 async function post(env, req) {
@@ -137,7 +157,7 @@ async function post(env, req) {
   const p = typeof q.p === 'string' ? q.p : '', n = typeof q.n === 'string' ? q.n.normalize('NFC').trim().replace(/\s+/g, ' ') : '', cc = ccOf(req);
   if (!PID.test(p)) return err('player');
   if (!NAME.test(n) || blocked(env, n)) return err('name');
-  if (await slow(env.RLI, ipOf(req)) || await slow(env.RL, p)) return err('slow down', 429);
+  if (await slow(env.RLI, ipOf(req)) || await slow(env.RLP, ipOf(req)) || await slow(env.RL, p)) return err('slow down', 429);
   let seed;
   if (q.k === 'daily') {
     const d = q.d, now = dayNow();
@@ -150,30 +170,31 @@ async function post(env, req) {
   const run = replay(q.k, seed, q.taps);
   if (typeof run === 'string') return err('run: ' + run);
   if (run.score !== q.s) return err('score mismatch');   // the game and the server disagree: never store
-  if (run.exact > Math.max(5, run.hits / 4)) return err('run: machine');   // taps computed, not tapped
-  const at = Date.now(), db = env.DB, get = b => db.prepare('SELECT score, at, name, cc FROM scores WHERE board=? AND pid=?').bind(b, p).first();
+  const at = Date.now(), db = env.DB, get = b => db.prepare('SELECT score, at, name, cc, flag FROM scores WHERE board=? AND pid=?').bind(b, p).first();
+  let flag = (run.exact > Math.max(5, run.hits / 4) ? F_EXACT : 0) | (run.spread !== null && run.spread < SPREAD ? F_STEADY : 0);
   let t0 = null;
   if (q.k === 'endless') {
     t0 = await issued(env, q.tok, seed);
     if (t0 === null || at - t0 > RUN_TTL) return err('token');
-    if (at - t0 < run.dur * 1000 - SLACK) return err('too fast');
+    if (at - t0 < run.dur * 1000 - SLACK) flag |= F_FAST;
   }
-  if (await db.prepare('SELECT 1 FROM ban WHERE pid=?').bind(p).first()) return err('banned', 403);
+  if (await db.prepare('SELECT 1 FROM ban WHERE pid=?').bind(p).first()) flag |= F_BAN;
+  if (!(await spend(env, at))) return err('busy', 503);
   if (q.k === 'daily') {
     const b = 'd' + q.d, bk = bucket(b, run.score);
-    // first post of the day only: hist counts the player only if there is no row yet
-    const add = c => db.prepare('INSERT INTO hist (board,cc,b,n) SELECT ?1, ?2, ?3, 1 WHERE NOT EXISTS (SELECT 1 FROM scores WHERE board=?1 AND pid=?4) ON CONFLICT(board,cc,b) DO UPDATE SET n=n+1').bind(b, c, bk, p);
+    // first post of the day only: hist counts the player only if there is no row yet, and if shown
+    const add = c => db.prepare('INSERT INTO hist (board,cc,b,n) SELECT ?1, ?2, ?3, 1 WHERE ?5=0 AND NOT EXISTS (SELECT 1 FROM scores WHERE board=?1 AND pid=?4) ON CONFLICT(board,cc,b) DO UPDATE SET n=n+1').bind(b, c, bk, p, flag);
     await db.batch([add(''), ...(cc ? [add(cc)] : []),
-      db.prepare('INSERT OR IGNORE INTO scores (board,pid,name,cc,score,shapes,res,at) VALUES (?,?,?,?,?,0,?,?)').bind(b, p, n, cc, run.score, run.res.join(''), at)]);
+      db.prepare('INSERT OR IGNORE INTO scores (board,pid,name,cc,score,shapes,res,at,flag,spread) VALUES (?,?,?,?,?,0,?,?,?,?)').bind(b, p, n, cc, run.score, run.res.join(''), at, flag, run.spread)]);
     bust(b);
     const row = await get(b);
-    return json({ ...(await rank(db, b, row.score, row.at)), s: row.score });
+    return json({ ...(await rank(db, b, row.score, row.at, '', null, row.flag)), s: row.score });
   }
   const week = weekNow(t0), wb = 'w' + week;   // the week the run started in
-  const q2 = [...best(db, 'e', p, n, cc, run, at, await get('e')), ...best(db, wb, p, n, cc, run, at, await get(wb))];
+  const q2 = [...best(db, 'e', p, n, cc, run, flag, at, await get('e')), ...best(db, wb, p, n, cc, run, flag, at, await get(wb))];
   if (q2.length) { await db.batch(q2); bust('e'); bust(wb); }
   const [ra, rw] = [await get('e'), await get(wb)];
-  const A = await rank(db, 'e', ra.score, ra.at), Wk = await rank(db, wb, rw.score, rw.at);
+  const A = await rank(db, 'e', ra.score, ra.at, '', null, ra.flag), Wk = await rank(db, wb, rw.score, rw.at, '', null, rw.flag);
   return json({ ...A, s: ra.score, week, wrank: Wk.rank, wpct: Wk.pct, wtotal: Wk.total, ws: rw.score });
 }
 

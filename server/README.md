@@ -8,7 +8,8 @@ with `LB_ = ''` in `index.html` all leaderboard UI is hidden.
 Per player and board (`d<N>` = Daily #N, `w<N>` = Endless week N, `e` = Endless all time): a random
 player id (made by the game on the first post, not tied to anything), the chosen name, the country
 Cloudflare reads from the request (`request.cf.country`), score, Endless shape count, Daily grade
-grid, time. No IP, no cookies, no account. Nothing is sent until a player enters a name. Rate
+grid, time, and for review a hidden-flag and how far the run's taps scatter (`spread`, ms). No IP, no
+cookies, no account. Nothing is sent until a player enters a name. Rate
 limits count requests per IP (Cloudflare's counter, nothing stored here).
 
 ## Cheating
@@ -16,21 +17,36 @@ limits count requests per IP (Cloudflare's counter, nothing stored here).
 The game posts the tap times of a run, not just the score. The server replays them against the
 game's own rules (`rules.js`, generated from `index.html` by `node tools/gen_rules.mjs`) and stores
 the score it computes; a mismatch is refused. That stops edited scores. Since the rules are public,
-a script can still compute ideal tap times. Three things make that harder:
+a script can still compute ideal tap times. What makes that harder:
 
-- Machine-exact taps are refused (`run: machine`): more than max(5, a quarter) of the taps within
-  0.2 ms of the ideal time. People land there almost never (simulated: 0.2 % of Dailies at a
-  spread of 1 ms, none at 4 ms; real players spread 10 ms and more).
+- Suspect runs are hidden, not refused (shadow ban): stored with a `flag`, left out of every top
+  list, rank and count, while their player sees them where they would stand. So a script gets no
+  answer to tune against. Flag bits:
+  - 1: machine-exact, more than max(5, a quarter) of the taps within 0.2 ms of the ideal time.
+  - 2: too steady, `spread` under 2 ms over at least 10 taps. `spread` (replay.js `spreadOf`) is
+    the RMS distance of the taps from their own median after dropping the furthest 20 %, about 0.62
+    times their standard deviation. People scatter 15 ms and more (touch input alone jitters by
+    several ms); at 10 ms a person is taken for a script in about 0.2 % of Dailies. A script adding
+    2 ms of noise is caught in 96 % of Dailies, 3 ms in 61 %, 4 ms in 25 %, 6 ms in 3 %.
+  - 4: an Endless run posted sooner than it can have taken (below).
+  - 8: the player is in the `ban` table.
 - Endless runs need a token: at the start of every run the game (only once the player has a name)
   posts its seed to `/start` and gets it back signed with the time (`LB_KEY`). The post must carry
   it, may not arrive sooner than the run can have taken (tap times plus the pauses between shapes,
   minus 7 s for a slow `/start`) and not more than 6 h later; it counts for the week the run started
   in. A forged 3000-shape run takes about an hour to post, and very long runs can't be posted at all.
   Runs played before entering a name are not posted.
-- Rate limits: 60 requests a minute per IP, 10 posts a minute per player.
+- Rate limits: 60 requests a minute per IP, of them 20 posts, and 10 posts a minute per player.
+- A post budget: at most `LB_POSTS` posts a UTC day (6000, `wrangler.toml`), counted in the
+  `budget` table. Player ids cost nothing, so a flood of fake players could otherwise use up D1's
+  daily writes and stop the leaderboard for everyone. Past the budget posts answer 503 `busy`; the
+  game keeps the run and posts it later.
 
-None of this stops someone who adds human-like noise to computed taps and waits: no web leaderboard
-can. Ban such players by hand (Moderation, below).
+None of this stops a script that adds 6 ms or more of noise (it still makes about 980 of 1000 in
+the Daily), nor a slowed-down game (a userscript slowing `performance.now` and
+`requestAnimationFrame`) or practising the Daily in a private window first: no web leaderboard
+can. Hide such players by hand (Moderation, below). A shadow-banned player who looks at the board
+without their id (another browser) can tell; most won't.
 
 After changing `GR`, `spec()`, `sr()`, `rad()` or `mulberry()` in `index.html`: run
 `node tools/gen_rules.mjs` and redeploy, or new posts are refused as "score mismatch".
@@ -42,7 +58,7 @@ cd server
 npm install
 npx wrangler login
 npx wrangler d1 create pulse-lb          # copy the database_id into wrangler.toml
-npx wrangler d1 execute pulse-lb --remote --file schema.sql
+npx wrangler d1 execute pulse-lb --remote --file schema.sql   # a database from before 2026-12-12: migrate-1.sql first
 openssl rand -hex 32 | npx wrangler secret put LB_KEY   # signs Endless run tokens
 npx wrangler deploy                      # prints https://pulse-lb.<you>.workers.dev
 ```
@@ -85,14 +101,19 @@ running `schema.sql` again rebuilds it from `scores`.
 
 ## Moderation
 
-A banned player's posts are refused (403 "banned"; the game drops them quietly). Ban, then delete
-their rows, then rebuild the counts:
+A banned player's posts are taken but hidden (flag 8), like the runs the server flags itself. Look
+at the top and at what was hidden, ban (hide all their rows), or show a run wrongly taken for a
+script; after any change to `flag`, rebuild the counts:
 
 ```sh
-npx wrangler d1 execute pulse-lb --remote --command "SELECT board,pid,name,score FROM scores ORDER BY at DESC LIMIT 50"
+npx wrangler d1 execute pulse-lb --remote --command "SELECT board,pid,name,score,spread,flag FROM scores WHERE flag=0 ORDER BY score DESC LIMIT 30"
+npx wrangler d1 execute pulse-lb --remote --command "SELECT board,pid,name,score,spread,flag FROM scores WHERE flag<>0 ORDER BY at DESC LIMIT 50"
 npx wrangler d1 execute pulse-lb --remote --command "INSERT OR IGNORE INTO ban (pid) SELECT pid FROM scores WHERE name='...'"
-npx wrangler d1 execute pulse-lb --remote --command "DELETE FROM scores WHERE pid IN (SELECT pid FROM ban)"
+npx wrangler d1 execute pulse-lb --remote --command "UPDATE scores SET flag=flag|8 WHERE pid IN (SELECT pid FROM ban)"
+npx wrangler d1 execute pulse-lb --remote --command "UPDATE scores SET flag=0 WHERE board='...' AND pid='...'"   # wrongly hidden
 npx wrangler d1 execute pulse-lb --remote --file schema.sql   # afterwards: rebuild the counts
 ```
 
-The ban is per player id: someone who clears their browser data gets a new one.
+The ban is per player id: someone who clears their browser data gets a new one. `spread` of shown
+runs tells how people really scatter: if the lowest stay far above 2 ms, `SPREAD` in `worker.js` can
+go up.

@@ -1,6 +1,6 @@
 // Tests for the leaderboard worker against an in-memory SQLite standing in for D1: npm test
 // (Node 22.5+, no install needed). Runs are made like the game makes them: tap times near the
-// ideal ones with a person's spread, or exactly on them like a script would.
+// ideal ones with a person's spread, or exactly on them or a few ms off like a script would.
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -41,22 +41,26 @@ function make(kind, seed, len, sd) {
     taps.push(R.type === 'salvo' ? R.at.map((_, i) => t(u => sr(R, i, u))) : t(u => rad(R, u)));
   }
   const r = replay(kind, seed, taps);
+  assert.equal(typeof r, 'object', 'test run broken: ' + r);
   return { taps, s: r.score, dur: r.dur };
 }
-// hist must always equal what schema.sql would rebuild from scores
+// hist must always equal what schema.sql would rebuild from scores (shown rows only)
 const histOk = () => {
   const h = db.prepare("SELECT board, cc, b, n FROM hist WHERE n<>0 ORDER BY board, cc, b").all().map(r => [r.board, r.cc, r.b, r.n].join());
-  const want = db.prepare(`SELECT board, '' AS cc, CASE WHEN board LIKE 'd%' THEN score/10 ELSE MIN(score/50,400) END AS bk, COUNT(*) AS n FROM scores GROUP BY board, bk
-    UNION ALL SELECT board, cc, CASE WHEN board LIKE 'd%' THEN score/10 ELSE MIN(score/50,400) END AS bk, COUNT(*) FROM scores WHERE cc<>'' GROUP BY board, cc, bk ORDER BY 1, 2, 3`).all().map(r => [r.board, r.cc, r.bk, r.n].join());
+  const want = db.prepare(`SELECT board, '' AS cc, CASE WHEN board LIKE 'd%' THEN score/10 ELSE MIN(score/50,400) END AS bk, COUNT(*) AS n FROM scores WHERE flag=0 GROUP BY board, bk
+    UNION ALL SELECT board, cc, CASE WHEN board LIKE 'd%' THEN score/10 ELSE MIN(score/50,400) END AS bk, COUNT(*) FROM scores WHERE cc<>'' AND flag=0 GROUP BY board, cc, bk ORDER BY 1, 2, 3`).all().map(r => [r.board, r.cc, r.bk, r.n].join());
   assert.deepEqual(h, want, 'hist out of step with scores');
 };
 const pid = i => i.toString(16).padStart(32, '0');
+const flagOf = (b, p) => db.prepare('SELECT flag FROM scores WHERE board=? AND pid=?').get(b, p).flag;
+// a player's row in the top list: as others see it (no p) and as the player sees it
+const seen = async (b, p) => ({ other: (await call('GET', `/top?b=${b}`)).j, own: (await call('GET', `/top?b=${b}&p=${p}`)).j });
 const day = dayNow(), SEED = seedOf(day);
 let tests = 0;
 const t = async (name, fn) => { await fn(); tests++; console.log('ok', name); };
 
 await t('daily: a person\'s run counts once', async () => {
-  const r = make('daily', SEED, 10, .006);
+  const r = make('daily', SEED, 10, .012);
   let a = await call('POST', '/post', { p: pid(1), n: 'Ann', k: 'daily', d: day, taps: r.taps, s: r.s });
   assert.equal(a.st, 200, JSON.stringify(a.j)); assert.equal(a.j.rank, 1); assert.equal(a.j.s, r.s);
   const r2 = make('daily', SEED, 10, .03);
@@ -65,14 +69,25 @@ await t('daily: a person\'s run counts once', async () => {
   histOk();
 });
 
-await t('daily: computed taps are refused', async () => {
-  const r = make('daily', SEED, 10, 0);
-  const a = await call('POST', '/post', { p: pid(2), n: 'Bot', k: 'daily', d: day, taps: r.taps, s: r.s });
-  assert.equal(a.st, 400); assert.equal(a.j.error, 'run: machine');
+await t('daily: computed taps are hidden from everyone but their player', async () => {
+  // exactly on the ideal times, a fixed 0.5 ms off, or 1.5 ms of noise: all a script's
+  const bots = [[2, make('daily', SEED, 10, 0), 1], [3, { ...make('daily', SEED, 10, 0) }, 2], [4, make('daily', SEED, 10, .0015), 2]];
+  bots[1][1].taps = bots[1][1].taps.map(x => x + 5e-4);
+  for (const [i, r, f] of bots) {
+    const a = await call('POST', '/post', { p: pid(i), n: 'Bot' + i, k: 'daily', d: day, taps: r.taps, s: r.s });
+    assert.equal(a.st, 200, JSON.stringify(a.j)); assert.equal(a.j.s, r.s);
+    assert.equal(flagOf('d' + day, pid(i)) & f, f, 'flag ' + i);
+    const { other, own } = await seen('d' + day, pid(i));
+    assert.ok(!other.top.some(e => e.n === 'Bot' + i), 'others must not see it');
+    assert.equal(other.total, 1);
+    assert.ok(own.top.some(e => e.n === 'Bot' + i && e.me), 'its player sees it');
+    assert.equal(own.me.rank, a.j.rank); assert.equal(own.total, 2);
+  }
+  histOk();
 });
 
 await t('score mismatch, bad day, bad body', async () => {
-  const r = make('daily', SEED, 10, .01);
+  const r = make('daily', SEED, 10, .012);
   assert.equal((await call('POST', '/post', { p: pid(3), n: 'Cid', k: 'daily', d: day, taps: r.taps, s: r.s + 10 })).j.error, 'score mismatch');
   assert.equal((await call('POST', '/post', { p: pid(3), n: 'Cid', k: 'daily', d: day + 5, taps: r.taps, s: r.s })).j.error, 'day');
   for (const b of ['null', '[]', '7', '"x"', '{']) assert.equal((await call('POST', '/post', b)).st, 400, b);
@@ -81,44 +96,56 @@ await t('score mismatch, bad day, bad body', async () => {
 
 await t('names: scripts with marks pass, blocked words and junk do not', async () => {
   for (const n of ['राहुल', 'Nguyễn', 'สมชาย', 'Zoë 2']) {
-    const r = make('daily', SEED, 10, .01);
+    const r = make('daily', SEED, 10, .012);
     const a = await call('POST', '/post', { p: pid(10 + n.length), n: n.normalize('NFD'), k: 'daily', d: day, taps: r.taps, s: r.s });
     assert.equal(a.st, 200, n + ' ' + JSON.stringify(a.j));
   }
   db.exec('DELETE FROM scores'); db.exec('DELETE FROM hist');
   for (const n of ['B a d w o r d', 'xBÄDWORDx', 'a', 'e\u0301\u0301\u0301\u0301x', ' ']) {
-    const r = make('daily', SEED, 10, .01);
+    const r = make('daily', SEED, 10, .012);
     assert.equal((await call('POST', '/post', { p: pid(20), n, k: 'daily', d: day, taps: r.taps, s: r.s })).j.error, 'name', n);
   }
 });
 
 await t('endless: needs a token, not too fast, not too late, week of the start', async () => {
-  const seed = 4242, r = make('endless', seed, 30, .006);
+  const seed = 4242, r = make('endless', seed, 30, .01);
   const base = { p: pid(30), n: 'Eve', k: 'endless', seed, taps: r.taps, s: r.s };
   assert.equal((await call('POST', '/post', base)).j.error, 'token');
   const { j: { tok } } = await call('POST', '/start', { seed });
-  assert.equal((await call('POST', '/post', { ...base, tok })).j.error, 'too fast');
-  const o = make('endless', seed + 1, 30, .006);   // a token is for one seed only
+  const fast = await call('POST', '/post', { ...base, p: pid(32), tok });   // too fast: stored, hidden
+  assert.equal(fast.st, 200); assert.equal(flagOf('e', pid(32)), 4); assert.equal(fast.j.total, 1);
+  const o = make('endless', seed + 1, 30, .01);   // a token is for one seed only
   assert.equal((await call('POST', '/post', { ...base, seed: seed + 1, taps: o.taps, s: o.s, tok })).j.error, 'token');
   const forged = tok.replace(/^\d+/, String(now - 36e5));
   assert.equal((await call('POST', '/post', { ...base, tok: forged })).j.error, 'token');
   now += r.dur * 1000;
   const a = await call('POST', '/post', { ...base, tok });
   assert.equal(a.st, 200, JSON.stringify(a.j)); assert.equal(a.j.s, r.s); assert.equal(a.j.ws, r.s); assert.equal(a.j.rank, 1);
+  assert.equal(flagOf('e', pid(30)), 0);
   now += 7 * 36e5;
   assert.equal((await call('POST', '/post', { ...base, tok })).j.error, 'token');
   histOk();
 });
 
-await t('endless: computed taps are refused', async () => {
-  const seed = 99, r = make('endless', seed, 40, 0);
+await t('endless: computed taps are hidden, a better clean run shows again', async () => {
+  const seed = 99, r = make('endless', seed, 40, .001);
   const { j: { tok } } = await call('POST', '/start', { seed });
   now += r.dur * 1000;
-  assert.equal((await call('POST', '/post', { p: pid(31), n: 'Bot', k: 'endless', seed, tok, taps: r.taps, s: r.s })).j.error, 'run: machine');
+  const a = await call('POST', '/post', { p: pid(31), n: 'Bot', k: 'endless', seed, tok, taps: r.taps, s: r.s });
+  assert.equal(a.st, 200); assert.equal(flagOf('e', pid(31)), 2); assert.ok(db.prepare('SELECT spread FROM scores WHERE board=? AND pid=?').get('e', pid(31)).spread < 2);
+  const { other, own } = await seen('e', pid(31));
+  assert.ok(!other.top.some(e => e.n === 'Bot')); assert.equal(own.me.rank, a.j.rank); assert.ok(own.top.find(e => e.me).s === r.s);
+  histOk();
+  const h = make('endless', 7, 45, .01), { j: { tok: t2 } } = await call('POST', '/start', { seed: 7 });
+  assert.ok(h.s > r.s);
+  now += h.dur * 1000;
+  await call('POST', '/post', { p: pid(31), n: 'Bot', k: 'endless', seed: 7, tok: t2, taps: h.taps, s: h.s });
+  assert.equal(flagOf('e', pid(31)), 0); assert.ok((await seen('e', pid(31))).other.top.some(e => e.n === 'Bot'));
+  histOk();
 });
 
 await t('endless: posts at the same time keep the best, hist stays right', async () => {
-  const runs = [[1, 8], [2, 25], [3, 14]].map(([seed, len]) => ({ seed, ...make('endless', seed, len, .005) }));
+  const runs = [[1, 8], [2, 25], [3, 14]].map(([seed, len]) => ({ seed, ...make('endless', seed, len, .01) }));
   const toks = await Promise.all(runs.map(r => call('POST', '/start', { seed: r.seed })));
   now += 120000;
   cc = 'DE';
@@ -129,7 +156,7 @@ await t('endless: posts at the same time keep the best, hist stays right', async
   histOk();
   // a worse run later: score stays, country follows the latest post
   cc = 'IT';
-  const w = { seed: 5, ...make('endless', 5, 3, .005) }, { j: { tok } } = await call('POST', '/start', { seed: 5 });
+  const w = { seed: 5, ...make('endless', 5, 3, .01) }, { j: { tok } } = await call('POST', '/start', { seed: 5 });
   now += 60000;
   const a = await call('POST', '/post', { p: pid(40), n: 'Fay', k: 'endless', seed: 5, tok, taps: w.taps, s: w.s });
   assert.equal(a.j.s, best); assert.equal(db.prepare("SELECT cc FROM scores WHERE board='e' AND pid=?").get(pid(40)).cc, 'IT');
@@ -137,21 +164,24 @@ await t('endless: posts at the same time keep the best, hist stays right', async
   cc = 'AT';
 });
 
-await t('ban', async () => {
+await t('ban: posts are taken, but hidden', async () => {
   db.prepare('INSERT INTO ban (pid) VALUES (?)').run(pid(50));
-  const r = make('daily', SEED, 10, .01);
+  const r = make('daily', SEED, 10, .012);
   const a = await call('POST', '/post', { p: pid(50), n: 'Gus', k: 'daily', d: day, taps: r.taps, s: r.s });
-  assert.equal(a.st, 403); assert.equal(a.j.error, 'banned');
+  assert.equal(a.st, 200); assert.equal(flagOf('d' + day, pid(50)), 8);
+  assert.ok(!(await seen('d' + day, pid(50))).other.top.some(e => e.n === 'Gus'));
+  histOk();
 });
 
 await t('top: own rank, country filter, board range', async () => {
   for (let i = 0; i < 130; i++) {
     cc = i % 2 ? 'AT' : 'FR'; now += 1000;
-    const r = make('daily', SEED, 10, .004 + i * .0002);
+    const r = make('daily', SEED, 10, .01 + i * .0002);
     await call('POST', '/post', { p: pid(100 + i), n: 'P' + i, k: 'daily', d: day, taps: r.taps, s: r.s });
   }
   histOk();
-  const all = db.prepare('SELECT pid FROM scores WHERE board=? ORDER BY score DESC, at').all('d' + day).map(r => r.pid);
+  const all = db.prepare('SELECT pid FROM scores WHERE board=? AND flag=0 ORDER BY score DESC, at').all('d' + day).map(r => r.pid);
+  assert.ok(all.length > 120, 'people must not be taken for scripts: ' + all.length);
   for (const k of [0, 30, 80, all.length - 1]) {
     const { j } = await call('GET', `/top?b=d${day}&p=${all[k]}`);
     assert.equal(j.top.length, 50); assert.equal(j.total, all.length);
@@ -171,6 +201,25 @@ await t('rate limit per IP', async () => {
   for (let i = 0; i < 5; i++) st.push((await call('GET', '/top?b=e')).st);
   assert.deepEqual(st, [200, 200, 200, 429, 429]);
   delete env.RLI;
+});
+
+await t('rate limit for posts per IP, daily budget', async () => {
+  const seen = {}; env.RLP = { limit: async ({ key }) => ({ success: (seen[key] = (seen[key] || 0) + 1) <= 2 }) };
+  ip = '8.8.8.8';
+  const r = make('daily', SEED, 10, .012), st = [];
+  for (let i = 0; i < 3; i++) st.push((await call('POST', '/post', { p: pid(300 + i), n: 'Hal', k: 'daily', d: day, taps: r.taps, s: r.s })).st);
+  assert.deepEqual(st, [200, 200, 429]);
+  delete env.RLP; ip = '1.1.1.1';
+  env.LB_POSTS = String(db.prepare('SELECT n FROM budget WHERE day=?').get(Math.floor(now / 864e5)).n + 1);
+  assert.equal((await call('POST', '/post', { p: pid(310), n: 'Ida', k: 'daily', d: day, taps: r.taps, s: r.s })).st, 200);
+  const b = await call('POST', '/post', { p: pid(311), n: 'Jo', k: 'daily', d: day, taps: r.taps, s: r.s });
+  assert.equal(b.st, 503); assert.equal(b.j.error, 'busy');
+  assert.equal(db.prepare('SELECT 1 FROM scores WHERE pid=?').get(pid(311)), undefined);
+  now += 864e5;   // a new UTC day: a new budget
+  const r2 = make('daily', seedOf(day + 1), 10, .012);
+  assert.equal((await call('POST', '/post', { p: pid(311), n: 'Jo', k: 'daily', d: day + 1, taps: r2.taps, s: r2.s })).st, 200);
+  delete env.LB_POSTS; now -= 864e5;
+  histOk();
 });
 
 await t('switched off', async () => {

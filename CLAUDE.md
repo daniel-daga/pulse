@@ -154,12 +154,17 @@ totals and "top N %", exact ranks are counted only up to 100 (beyond: `rank` nul
 the row itself, so concurrent posts can't break it. A post carries the run's tap
 times (`G.taps`: seconds after each shape started, `null` = slipped past, an array for a Salvo; Daily
 saves them as `t` in `pulse_d<N>`) and Endless runs a seeded RNG (`G.seed`) so the server can replay
-the run; it stores its own score and refuses a mismatch. Anti-cheat (`server/README.md`): taps
-within 0.2 ms of the ideal time in more than max(5, a quarter) of a run are refused as computed;
-Endless runs need a token (`lbStart()` posts the seed to `/start` at run start, once the player has a
-name; `G.tok`, signed with the secret `LB_KEY`): no post sooner than the run can have taken, none
-after 6 h, and the run counts for the week it started in. Runs from before the name don't post.
-`ban` table (by player id) and the optional secret `LB_BLOCK` (words names may not contain; the
+the run; it stores its own score and refuses a mismatch. Anti-cheat (`server/README.md`): suspect
+runs are never refused but hidden (shadow ban, `flag` <> 0: out of top lists, ranks and `hist`, while
+their player still sees them at their place, so scripts get nothing to tune against): taps within
+0.2 ms of the ideal time in more than max(5, a quarter) of a run, taps scattering under 2 ms
+(`spread`, `spreadOf()` in `server/replay.js`, stored for review), an Endless post sooner than the
+run can have taken, players in the `ban` table. Endless runs need a token (`lbStart()` posts the
+seed to `/start` at run start, once the player has a name; `G.tok`, signed with the secret
+`LB_KEY`): none after 6 h, and the run counts for the week it started in. Runs from before the name
+don't post. Posts are capped per IP (20/min) and per UTC day (`LB_POSTS`, `budget` table; past it
+503 `busy`, which the game keeps and retries like `off`), so fake player ids can't use up D1's
+writes. Optional secret `LB_BLOCK` (words names may not contain; the
 game then asks for another name, `nb`). Names: letters with marks (NFC), digits, space `_.-`,
 2–14, at most 2 marks in a row (`LBN` in the game, `NAME` in the worker). Server tests:
 `cd server && npm test` (Node 22.5+, in-memory SQLite). `server/rules.js` is generated from

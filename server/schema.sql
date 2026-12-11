@@ -1,7 +1,10 @@
 -- One row per player and board. board: 'd<N>' (Daily #N), 'w<N>' (Endless, week N, weeks start
 -- Monday 00:00 UTC, week 1 = 2026-12-07) or 'e' (Endless, all time). cc: country Cloudflare reads
 -- from the request (ISO 3166 alpha-2), '' if unknown. pid is a random id the game makes on its
--- first post; no IP, no account.
+-- first post; no IP, no account. flag: 0 = shown; else hidden from everyone but its player (bits:
+-- 1 machine-exact taps, 2 taps too steady, 4 posted too fast, 8 banned; see worker.js). spread: how
+-- far the run's taps scatter, in ms (replay.js spreadOf; null under 10 taps), kept for review.
+-- A database made before flag/spread existed: run migrate-1.sql once, then this file.
 CREATE TABLE IF NOT EXISTS scores (
   board TEXT NOT NULL,
   pid TEXT NOT NULL,
@@ -11,12 +14,16 @@ CREATE TABLE IF NOT EXISTS scores (
   shapes INTEGER NOT NULL DEFAULT 0,
   res TEXT NOT NULL DEFAULT '',
   at INTEGER NOT NULL,
+  flag INTEGER NOT NULL DEFAULT 0,
+  spread REAL,
   PRIMARY KEY (board, pid)
 );
-CREATE INDEX IF NOT EXISTS scores_rank ON scores (board, score DESC, at);
-CREATE INDEX IF NOT EXISTS scores_cc ON scores (board, cc, score DESC, at);
+DROP INDEX IF EXISTS scores_rank;
+DROP INDEX IF EXISTS scores_cc;
+CREATE INDEX IF NOT EXISTS scores_top ON scores (board, flag, score DESC, at);
+CREATE INDEX IF NOT EXISTS scores_top_cc ON scores (board, cc, flag, score DESC, at);
 
--- Score histogram per board and country (cc '' = world): n players whose score falls in bucket b
+-- Score histogram per board and country (cc '' = world), shown rows only: n players whose score falls in bucket b
 -- (Daily: score/10, Endless: score/50, at most 400). Gives totals and "top N %" without reading a
 -- whole board (D1 Free: 5 million rows read a day). The worker keeps it in step with scores.
 CREATE TABLE IF NOT EXISTS hist (
@@ -27,15 +34,22 @@ CREATE TABLE IF NOT EXISTS hist (
   PRIMARY KEY (board, cc, b)
 );
 
--- Banned players: their posts are refused (403 'banned'). See README, Moderation.
+-- Banned players: their posts are stored hidden (flag 8). See README, Moderation.
 CREATE TABLE IF NOT EXISTS ban (
   pid TEXT PRIMARY KEY,
   at INTEGER NOT NULL DEFAULT (unixepoch())
 );
 
+-- Posts per UTC day (day = days since 1970-01-01); the worker takes no more than LB_POSTS a day, so
+-- a flood of posts can't use up D1's daily writes for everyone.
+CREATE TABLE IF NOT EXISTS budget (
+  day INTEGER PRIMARY KEY,
+  n INTEGER NOT NULL
+);
+
 -- Rebuild hist from scores (safe to run again at any time; this file is idempotent).
 DELETE FROM hist;
 INSERT INTO hist (board, cc, b, n)
-  SELECT board, '', CASE WHEN board LIKE 'd%' THEN score / 10 ELSE MIN(score / 50, 400) END AS bk, COUNT(*) FROM scores GROUP BY board, bk;
+  SELECT board, '', CASE WHEN board LIKE 'd%' THEN score / 10 ELSE MIN(score / 50, 400) END AS bk, COUNT(*) FROM scores WHERE flag = 0 GROUP BY board, bk;
 INSERT INTO hist (board, cc, b, n)
-  SELECT board, cc, CASE WHEN board LIKE 'd%' THEN score / 10 ELSE MIN(score / 50, 400) END AS bk, COUNT(*) FROM scores WHERE cc <> '' GROUP BY board, cc, bk;
+  SELECT board, cc, CASE WHEN board LIKE 'd%' THEN score / 10 ELSE MIN(score / 50, 400) END AS bk, COUNT(*) FROM scores WHERE cc <> '' AND flag = 0 GROUP BY board, cc, bk;

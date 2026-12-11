@@ -1,9 +1,10 @@
 // Replays a run from its tap times and grades it exactly like the game (rules.js is generated from
 // index.html). taps[i]: seconds after shape i started (null = it slipped past, a Miss); for a Salvo
-// an array, one entry per shape in it. Returns {score, res, shapes, hits, exact, dur} or an error
-// string. hits: taps (not slipped past); exact: taps within EXACT_S of the ideal time (a person
-// almost never lands there, a script that computes the times always does); dur: the least real
-// time in seconds the run can have taken (tap times plus the pauses between shapes).
+// an array, one entry per shape in it. Returns {score, res, shapes, hits, exact, spread, dur} or an
+// error string. hits: taps (not slipped past); exact: taps within EXACT_S of the ideal time (a
+// person almost never lands there, a script that computes the times always does); spread: how far
+// the taps scatter around their own median, in ms (null under SPREAD_N taps; see spreadOf); dur:
+// the least real time in seconds the run can have taken (tap times plus the pauses between shapes).
 import { GR, mulberry, spec, sr, rad } from './rules.js';
 
 export const EPOCH = Date.UTC(2026, 11, 9);   // Daily #1
@@ -11,6 +12,18 @@ export function seedOf(day) { const d = new Date(EPOCH + (day - 1) * 864e5); ret
 export function dayNow(now = Date.now()) { return Math.floor((now - EPOCH) / 864e5) + 1; }
 
 export const EXACT_S = 2e-4;
+export const SPREAD_N = 10;   // spread needs at least this many taps
+// Scatter of the tap errors (tap time minus ideal time, s) around their median, in ms: the RMS of
+// the deviations after dropping the furthest 20 %, so a few deliberately wild taps don't hide a
+// machine-steady rest. For normally scattered taps it is about 0.62 times their standard deviation.
+// People scatter 15 ms and more (touch input alone jitters by several ms); a script that adds a
+// little noise to computed times stays far below.
+export function spreadOf(e) {
+  if (e.length < SPREAD_N) return null;
+  const s = [...e].sort((a, b) => a - b), h = s.length >> 1, m = s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
+  const d = e.map(x => Math.abs(x - m)).sort((a, b) => a - b).slice(0, e.length - Math.ceil(e.length * .2));
+  return Math.round(Math.sqrt(d.reduce((a, b) => a + b * b, 0) / d.length) * 1e5) / 100;
+}
 const GAP = .9;   // the game waits 560 ms after a tap and 380 ms before the next shape starts
 const ok = t => t === null || (typeof t === 'number' && Number.isFinite(t) && t >= 0 && t < 60);
 const grade = (R, r) => GR.findIndex(q => Math.abs(r - R.rt) < q[0]);
@@ -28,7 +41,8 @@ export function replay(kind, seed, taps) {
   if (daily ? taps.length !== 10 : taps.length < 1 || taps.length > 3000) return 'length';
   const rng = mulberry(seed), res = [];
   let score = 0, shapes = 0, hits = 0, exact = 0, dur = GAP * (taps.length - 1);
-  const look = (f, rt, t) => { if (t === null) return; hits++; if (Math.abs(t - ideal(f, rt)) < EXACT_S) exact++; };
+  const err = [];
+  const look = (f, rt, t) => { if (t === null) return; hits++; const e = t - ideal(f, rt); err.push(e); if (Math.abs(e) < EXACT_S) exact++; };
   for (let n = 0; n < taps.length; n++) {
     if (!daily && res.includes(3)) return 'after miss';
     const R = spec(n, rng, kind), tp = taps[n];
@@ -48,5 +62,5 @@ export function replay(kind, seed, taps) {
     res.push(g); score += GR[g][2];
     if (!daily && g < 3) shapes++;
   }
-  return { score, res, shapes, hits, exact, dur };
+  return { score, res, shapes, hits, exact, spread: spreadOf(err), dur };
 }
