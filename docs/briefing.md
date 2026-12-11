@@ -183,15 +183,15 @@ Reihenfolge: Salve in Endless bauen, am Handy testen, erst dann über den Daily-
   aber an verschiedenen Stellen des Bildschirms, damit der Blick nicht immer in der Mitte klebt.
   Nah an „Zwei Scheiben“ oben, nur ohne Zwei-Daumen-Bedienung: weiter ein Tipp irgendwo zählt für
   die Form, die zeitlich dran ist.
-- **Form zerbricht beim Miss.** Beim Miss, der den Lauf beendet, zerspringt die Form in Splitter.
-  Reine Optik, gut für den Abschluss-Moment (und Clips). Reduced motion: ohne Splitter.
+- **Form zerbricht beim Miss.** Gebaut 2026-12-11: Beim Miss, der einen Endless-Lauf beendet,
+  zerspringt die Form in Splitter (`shatter()`, 0,9 s). Reine Optik. Reduced motion: ohne Splitter.
 - **Modus mit Leben.** Ein Miss kostet ein Leben statt den Lauf; Extraleben vielleicht mit Punkten
   erspielen (z. B. alle N Punkte, wie 1-Up). Noch zu bewerten: eigener Modus oder Endless-Variante,
   wie das zum Leaderboard passt (eigenes Board? Replay muss die Leben kennen).
 - **Visual Transition alle 10 Formen („Wellen“).** Ein sichtbarer Levelwechsel, z. B. Wechsel von
   Theme-Palette oder Feld. Passt zu den Levels oben: Welle 10 = Levelende.
-- **Spielfeldrand pulsiert im Beat.** Vignette bzw. Bildschirmrand leuchtet auf dem Beat
-  (`beatK()` gibt es schon für den Staub). Reduced motion: aus.
+- **Spielfeldrand pulsiert im Beat.** Gebaut 2026-12-11: Der Bildschirmrand leuchtet auf dem Beat
+  in der Neonfarbe auf, mit der Perfect-Serie stärker (`FL.beat` in `field()`). Reduced motion: aus.
 - **Formen aus Partikeln.** Die Form ist eine Wolke aus Partikeln statt einer Neonröhre. Jede
   getroffene Form vermischt sich mit der Zielform in der Mitte, die Wolke wird mit jeder Welle
   dichter. Bei Welle 10 ist sie fest, explodiert („bäm“), nächste Welle beginnt leer. Gibt dem

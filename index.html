@@ -351,7 +351,7 @@ function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1
 
 let W=0,H=0,S=0,DPR=1,pi=0,pal=PAL[0],ac=null;
 const G={mode:'menu',kind:'',paused:false,off:0,vfrz:0,resumeAt:0,pauseReal:0,pend:null,step:0,after:null,res:[],score:0,combo:0,ring:null,phase:'',t0:0,hitR:0,hitT:0,grade:0,rng:Math.random,label:'',labelT:0,shakeT:-1e9,ac:-1,share:''};
-const rip=[],parts=[],waves=[];
+const rip=[],parts=[],waves=[],shards=[];
 
 /* ---------- achievements + unlocks ----------
    Earned only by playing (and sharing), never bought. Some achievements unlock a look: a theme (the
@@ -727,7 +727,7 @@ function show(id){for(const s of ['menu','end','pause','ach','lb'])$(s).classLis
 function hint(txt){$('hint').textContent=txt;$('hint').classList.toggle('hide',!txt)}
 
 function start(kind){
-  music(kind==='tut'?'menu':kind,kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.run={wob:0,out:0,bp:0};G.combo=0;G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;
+  music(kind==='tut'?'menu':kind,kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.shat=false;G.run={wob:0,out:0,bp:0};G.combo=0;G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;
   // Endless: a fresh seed per run, so the leaderboard server can replay it (G.seed, G.taps); for a
   // player with a name the server's (lbTake(), before the first shape), else a local one
   G.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;G.taps=kind==='tut'?null:[];G.tt=null;G.tok=null;G.lbp=false;
@@ -792,6 +792,7 @@ function judge(r){
   hud();hint('');
   if(G.kind==='daily')store.set('pulse_d'+DAY,{s:G.score,r:G.res,t:G.taps});   // progress survives quit/reload
   const over=G.kind==='daily'?G.res.length>=10:g===3;
+  if(over&&g===3&&!CALM.matches){G.shat=true;shatter(W/2,H*.5,G.hitR*S,R.sh,ang(R,G.hitR),now)}   // the Miss that ends the run breaks the shape
   G.pend={at:v+(over?950:560),fn:over?finish:next};
 }
 function endTutorial(){store.set('pulse_tut',1);go(()=>G.after?start(G.after):menu())}
@@ -853,6 +854,20 @@ function pdraw(c,p,X,Y,k){
   else if(p.st==='hearts'){c.fillStyle=p.c;heart(c,px,py,sz*1.5)}
   else{c.beginPath();c.arc(px,py,sz,0,7);c.fill()}
   c.restore();
+}
+
+// The Miss that ends a run: the missed shape (outline at radius r, angle an) breaks into pieces that
+// tumble outward and fade (SHD ms). Look only: Math.random, never a game RNG; none with reduced motion.
+const SHD=900;
+function shatter(X,Y,r,sh,an,now){
+  const n=sh&&sh.n,at=u=>{if(!n){const q=an+u*Math.PI*2;return[X+Math.cos(q)*r,Y+Math.sin(q)*r]}
+    const e=Math.min(n-1,Math.floor(u*n)),f=u*n-e,a=an+e*Math.PI*2/n,b=a+Math.PI*2/n;
+    return[X+(Math.cos(a)*(1-f)+Math.cos(b)*f)*r,Y+(Math.sin(a)*(1-f)+Math.sin(b)*f)*r]};
+  const m=n?n*2:10,o=Math.random()/m,cut=Array.from({length:m+1},(_,i)=>o+(i+(i&&i<m?(Math.random()-.5)*.6:0))/m);
+  for(let i=0;i<m;i++){const u0=cut[i],u1=cut[i+1],us=[u0];for(let j=Math.ceil(u0*120);j<u1*120;j++)us.push(j/120);us.push(u1);
+    const pts=us.map(u=>at(((u%1)+1)%1)),cx=pts.reduce((a,p)=>a+p[0],0)/pts.length,cy=pts.reduce((a,p)=>a+p[1],0)/pts.length;
+    const dl=Math.hypot(cx-X,cy-Y)||1,v=S*(.1+.14*Math.random());
+    shards.push({t:now,cx,cy,dx:(cx-X)/dl*v,dy:(cy-Y)/dl*v,w:(Math.random()-.5)*3,p:pts.map(p=>[p[0]-cx,p[1]-cy])})}
 }
 
 /* ---------- results ---------- */
@@ -1068,6 +1083,9 @@ function field(now,X,Y){
     x.fillStyle=css(F.neon,a);x.beginPath();x.arc(px,py,r,0,7);x.fill()}
   x.restore();
   g=x.createRadialGradient(X,Y,S*.35,X,Y,Math.max(W,H)*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=g;x.fillRect(0,0,W,H);
+  if(FL.beat>.01){   // the edge of the field pulses with the beat: neon light creeping in from the screen edges
+    g=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.38,W/2,H/2,Math.hypot(W,H)*.52);g.addColorStop(0,css(F.neon,0));g.addColorStop(1,css(F.neon,(.15+.1*heat)*FL.beat*dim));
+    x.save();x.globalCompositeOperation='lighter';x.fillStyle=g;x.fillRect(0,0,W,H);x.restore()}
   const fk=(now-FL.flash)/260;   // Perfect: a short flash of light
   if(fk<1&&!calm){x.save();x.globalCompositeOperation='lighter';x.fillStyle=css(F.neon,.13*(1-fk)**2);x.fillRect(0,0,W,H);x.restore()}
 }
@@ -1108,7 +1126,7 @@ function frame(now){
     ring(LX,LY,hit?rt:r0-(r0-rt)*(calm?q:q**1.6),hit?1-(ph-tr)/.7:calm?q/.2:.08+.92*q*q,INK,Math.max(3,u*.06),sh,sh?sh.rot:0);
   }
   else if(G.mode==='over'&&G.ring){   // last disc and graded ring stay behind the blurred end screen
-    const R=G.ring;disc(X,Y,R.rt*S,0,R.sh);ring(X,Y,G.hitR*S,.9,GR[G.grade][3],0,R.sh,ang(R,G.hitR));
+    const R=G.ring;disc(X,Y,R.rt*S,0,R.sh);if(!G.shat)ring(X,Y,G.hitR*S,.9,GR[G.grade][3],0,R.sh,ang(R,G.hitR));
   }
   else if(G.mode==='play'&&G.ring){
     const v=vt(now),R=G.ring,t=(v-G.t0)/1000;
@@ -1130,7 +1148,7 @@ function frame(now){
         ring(X,Y,r*S,a,tint(R,r),lw,R.sh,ang(R,r))}
     }
     if(G.phase==='hit'||sub){
-      const k=(v-G.hitT)/560;ring(X,Y,G.hitR*S,1-k*.6,GR[G.grade][3],0,R.sh,ang(R,G.hitR));
+      const k=(v-G.hitT)/560;if(!G.shat)ring(X,Y,G.hitR*S,1-k*.6,GR[G.grade][3],0,R.sh,ang(R,G.hitR));
       const word=G.grade===0&&G.combo>1?`Perfect ×${G.combo}`:GR[G.grade][1];
       const pk=Math.min(1,(v-G.hitT)/180);
       text(word,X,Y-R.rt*S-S*.14,Math.min(S*.085,W/(word.length*.78)),1.4-k,1+.35*(1-pk)**3);
@@ -1140,6 +1158,9 @@ function frame(now){
     else if(G.label&&lk<1&&G.phase==='play')text(G.label,X,Y-R.rt*S-S*.14,S*.06,lk<.75?1:(1-lk)*4,1);
   }
 
+  for(let i=shards.length-1;i>=0;i--){const d=shards[i],k=(now-d.t)/SHD;if(k>=1){shards.splice(i,1);continue}
+    const e=1-(1-k)**2,cx=d.cx+d.dx*e,cy=d.cy+d.dy*e,q=d.w*e,c=Math.cos(q),s=Math.sin(q);
+    tube(()=>{x.beginPath();for(const[px,py]of d.p)x.lineTo(cx+px*c-py*s,cy+px*s+py*c)},glowOf(GR[3][3],.6),GR[3][3],Math.max(3,S*.016)*(1-.4*k),1-k*k)}
   x.globalCompositeOperation='lighter';   // particles glow on the dark field
   for(let i=parts.length-1;i>=0;i--){const p=parts[i],k=(now-p.t)/650;if(k>=1){parts.splice(i,1);continue}
     pdraw(x,p,p.ox??X,p.oy??Y,k)}
