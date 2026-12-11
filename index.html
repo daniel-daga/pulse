@@ -215,7 +215,7 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
     <div class="tabs" role="tablist"><button role="tab" data-lb="d" id="lbTd">Daily</button><button role="tab" data-lb="e">Endless</button></div>
     <div id="lbF"></div>
     <p class="sub" id="lbS"></p>
-    <form id="lbJ" class="hide"><input id="lbN" maxlength="14" autocomplete="nickname" placeholder="Your name" aria-label="Your name" enterkeyhint="done"><button class="b1" id="lbGo"><span>Post my scores</span></button><small>Your name, country and scores show up here for everyone. No account, no tracking.</small></form>
+    <form id="lbJ" class="hide"><input id="lbN" maxlength="14" autocomplete="nickname" placeholder="Your name" aria-label="Your name" enterkeyhint="done"><button class="b1" id="lbGo"><span>Post my scores</span></button><small>Your name, country and scores show up here for everyone. No account, no tracking. Each post passes a quick Cloudflare bot check.</small></form>
     <p id="lbW" class="hide"></p>
     <ol class="lbl" id="lbL"></ol>
     <div class="btns"><button class="b2" id="bLbB"><span>Back</span></button></div>
@@ -272,6 +272,9 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 /* unlock toast: drops in under the HUD, one at a time */
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 76px);transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 40px);padding:10px 18px 11px 10px;border-radius:18px;background:color-mix(in srgb,var(--bg) 88%,transparent);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line),0 0 24px var(--soft);pointer-events:none;animation:drop .45s cubic-bezier(.3,1.4,.5,1);transition:opacity .25s,transform .25s}
 .toast.out{opacity:0;transform:translate(-50%,-14px)}
+/* Turnstile, only when Cloudflare wants a click before a post (tsToken()) */
+#ts{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);z-index:7;width:min(340px,calc(100% - 40px));padding:12px 12px 10px;border-radius:18px;background:color-mix(in srgb,var(--bg) 92%,transparent);box-shadow:inset 0 0 0 1.5px var(--line),0 0 24px var(--soft);text-align:center}
+#ts small{display:block;margin-top:6px;font-size:12px;font-weight:600;opacity:.8}
 .toast .ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);box-shadow:0 0 14px var(--neon);font-size:19px}
 .toast b{display:block;font:800 16px/1.2 Unbounded,system-ui,sans-serif}
 .toast small{display:block;font-size:13px;font-weight:600;opacity:.8}
@@ -289,6 +292,7 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
     <div class="btns"><button class="b2" id="bAchBack"><span>Back</span></button></div>
   </div>
 </section>
+<div id="ts" class="hide"><div id="tsW"></div><small>Quick check before your score is posted</small></div>
 <div class="toast hide" id="toast" role="status"><span class="ic" aria-hidden="true">★</span><span><b id="toT"></b><small id="toS"></small></span></div>
 <button id="bMus" class="hide" aria-label="Music" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V5.5l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/><line class="x" x1="3" y1="3" x2="21" y2="21"/></svg></button>
 <button id="np" class="hide" aria-label="Now playing"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><b id="npT"></b></button>
@@ -1214,11 +1218,15 @@ $('bCopy').onclick=async()=>{
    than it can have taken, nor more than 6 h later. Runs played before entering a name can't post.
    pulse_lb: {p: random player id, n: name, d: last Daily posted, e: best Endless posted, wk: [week,
    best posted that week], rd/re: last ranks, nb: the server refused the name}; pulse_lbr: the best
-   Endless run not posted yet ({seed,tok,taps,s,w}). Feature toggle: LB_ = '' hides it all. Nothing
+   Endless run not posted yet ({seed,tok,taps,s,w}). Every post carries a fresh Cloudflare Turnstile
+   token (tsToken(), site key TS_), so only a browser that just passed the check can post, never a
+   bot on its own; its script loads on the first post, never for a player without a name.
+   Feature toggle: LB_ = '' hides it all. Nothing
    goes to the server before the player enters a name, except loading the leaderboard screen: if it is
    down there, or switched off (LB_OFF in server/wrangler.toml, answers 503 "off"), the screen says
    so and the links hide until the next load (LBON). */
 const LB_='https://pulse-lb.daniel-b55.workers.dev';
+const TS_='';   // Turnstile site key (Cloudflare dashboard, Turnstile); needed for posts once LB_ is set
 let LBON=!!LB_;
 // names: 2-14 letters (accents and other marks included, at most 2 in a row), digits, space _ . -
 const LBN=/^(?!.*\p{M}{3})[\p{L}\p{N}][\p{L}\p{M}\p{N} _.\-]{1,13}$/u;
@@ -1239,6 +1247,28 @@ function lbReq(path,body){   // 6 s, then it counts as not reachable
   const ab=new AbortController(),tm=setTimeout(()=>ab.abort(),6000);
   return fetch(LB_+path,{...(body?{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)}:{cache:'no-store'}),signal:ab.signal})
     .then(r=>r.json().then(j=>r.ok?j:Promise.reject(j))).finally(()=>clearTimeout(tm));
+}
+// a fresh Turnstile token for one post (single use, 5 min). One widget, rendered on first use and
+// reset for each token; invisible unless Cloudflare wants a click (then #ts shows, not during a run).
+// Rejects if the script can't load, the check fails or nobody clicks within 90 s.
+let TSL=null,TSW=null,TSQ=null;
+const tsLoad=()=>TSL||=new Promise((ok,no)=>{
+  if(!TS_)return no(new Error('no TS_'));
+  const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;
+  s.onload=()=>window.turnstile?ok(window.turnstile):no(new Error('ts'));s.onerror=()=>{TSL=null;s.remove();no(new Error('ts'))};
+  document.head.appendChild(s);
+});
+function tsToken(){
+  return tsLoad().then(ts=>new Promise((ok,no)=>{
+    const tm=setTimeout(()=>done(null),90000);
+    function done(t){if(TSQ!==done)return;TSQ=null;clearTimeout(tm);$('ts').classList.add('hide');t?ok(t):no(new Error('ts'))}
+    if(TSQ)TSQ(null);TSQ=done;
+    if(TSW===null)TSW=ts.render('#tsW',{sitekey:TS_,action:'post',theme:'dark',size:'flexible',appearance:'interaction-only',execution:'execute',
+      callback:t=>TSQ&&TSQ(t),'error-callback':()=>{if(TSQ)TSQ(null);return true},'timeout-callback':()=>TSQ&&TSQ(null),
+      'before-interactive-callback':()=>{if(G.mode!=='play')$('ts').classList.remove('hide')},'after-interactive-callback':()=>$('ts').classList.add('hide')});
+    else ts.reset(TSW);
+    ts.execute(TSW);
+  }));
 }
 // Endless run token for G.seed (see above); G.tokP resolves once it is there or has failed
 function lbStart(){
@@ -1266,13 +1296,15 @@ function lbFlush(){   // post whatever is waiting; resolves to true if something
     let sent=false;
     // a 4xx means this run will never be accepted (wrong day, rules changed, too late): drop it, don't
     // retry forever. 'name': the server refused the name; the runs wait until the player picks another
-    const keep=['slow down','server','off','busy','name'],gone=e=>e&&e.error&&!keep.includes(e.error);
+    // ('human': the Turnstile check failed; try again with a new token next time)
+    const keep=['slow down','server','off','busy','human','name'],gone=e=>e&&e.error&&!keep.includes(e.error);
+    const post=async b=>lbReq('/post',{...base,...b,ts:await tsToken()});
     const named=e=>{if(e&&e.error==='name'){delete L.n;L.nb=1}};
     if(d&&d.r.length>=10&&d.t&&d.t.length===10&&L.d!==DAY){
-      try{const j=await lbReq('/post',{...base,k:'daily',d:DAY,taps:d.t,s:d.s});L.d=DAY;L.rd=[j.rank,j.total,j.pct];sent=true}catch(e){if(gone(e))L.d=DAY;named(e)}
+      try{const j=await post({k:'daily',d:DAY,taps:d.t,s:d.s});L.d=DAY;L.rd=[j.rank,j.total,j.pct];sent=true}catch(e){if(gone(e))L.d=DAY;named(e)}
     }
     if(L.n&&w&&w.tok&&(w.s>(L.e||0)||w.w===WEEK&&w.s>wkBest(L))){
-      try{const j=await lbReq('/post',{...base,k:'endless',seed:w.seed,tok:w.tok,taps:w.taps,s:w.s});
+      try{const j=await post({k:'endless',seed:w.seed,tok:w.tok,taps:w.taps,s:w.s});
         L.e=Math.max(L.e||0,j.s);L.wk=[j.week,j.ws];L.re=[j.wrank,j.wtotal,j.wpct];store.set('pulse_lbr',null);sent=true}
       catch(e){if(gone(e))store.set('pulse_lbr',null);named(e)}
     }

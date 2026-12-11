@@ -36,6 +36,13 @@ a script can still compute ideal tap times. What makes that harder:
   minus 7 s for a slow `/start`) and not more than 6 h later; it counts for the week the run started
   in. A forged 3000-shape run takes about an hour to post, and very long runs can't be posted at all.
   Runs played before entering a name are not posted.
+- Every post needs a fresh Cloudflare Turnstile token (`ts`; single use, valid 5 minutes), checked
+  with the secret `TS_SECRET` against Cloudflare's siteverify (no IP sent along). So a post needs a
+  browser that just passed the check: a script can't post on its own, nor a bot left playing under
+  a name. 403 `human` if the check fails (the game keeps the run and tries again later), 500
+  `server` if Cloudflare can't be asked. The game loads the Turnstile script on the first post of a
+  player with a name, never before; the check is invisible unless Cloudflare wants a click.
+  It does not stop a person who solves the check and posts computed taps by hand.
 - Rate limits: 60 requests a minute per IP, of them 20 posts, and 10 posts a minute per player.
 - A post budget: at most `LB_POSTS` posts a UTC day (6000, `wrangler.toml`), counted in the
   `budget` table. Player ids cost nothing, so a flood of fake players could otherwise use up D1's
@@ -60,10 +67,17 @@ npx wrangler login
 npx wrangler d1 create pulse-lb          # copy the database_id into wrangler.toml
 npx wrangler d1 execute pulse-lb --remote --file schema.sql   # a database from before 2026-12-12: migrate-1.sql first
 openssl rand -hex 32 | npx wrangler secret put LB_KEY   # signs Endless run tokens
+npx wrangler secret put TS_SECRET        # Turnstile secret key (below)
 npx wrangler deploy                      # prints https://pulse-lb.<you>.workers.dev
 ```
 
-Then set `const LB_='https://pulse-lb.<you>.workers.dev'` in `index.html` and push.
+Turnstile: Cloudflare dashboard → Turnstile → Add widget, hostname of the game (e.g.
+`daniel-daga.github.io`), widget mode Managed. It gives a site key (public) and a secret key.
+
+Then set `const LB_='https://pulse-lb.<you>.workers.dev'` and `const TS_='<site key>'` in
+`index.html` and push. Deploy the worker and push the game together: an old game without `TS_`
+can't post to a worker that wants a token (its runs wait in the browser), a new game can't get a
+token without `TS_`.
 
 Optional: `npx wrangler secret put LB_BLOCK` with comma-separated words names may not contain
 (case, accents, spaces and punctuation ignored). A player whose name is refused is asked for another;
@@ -72,10 +86,14 @@ their scores wait until then. A secret, so the list is not in the public repo.
 ## Run locally
 
 ```sh
-echo "LB_KEY=dev" > .dev.vars
+printf 'LB_KEY=dev\nTS_SECRET=1x0000000000000000000000000000000AA\n' > .dev.vars
 npx wrangler d1 execute pulse-lb --local --file schema.sql
 npx wrangler dev                         # http://localhost:8787, set LB_ to that in a local copy
 ```
+
+In the local copy set `TS_` to one of Cloudflare's test site keys: `1x00000000000000000000AA`
+always passes, `3x00000000000000000000FF` always wants a click (shows `#ts`). The test secret above
+accepts their dummy token.
 
 Tests (Node 22.5+, no install): `npm test`. They run the worker against an in-memory SQLite.
 

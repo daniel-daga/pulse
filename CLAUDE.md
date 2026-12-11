@@ -31,7 +31,8 @@ the code.
   public). Every push to `main` goes live within a minute or two.
 - `docs/briefing.md` — concept, parameters, roadmap.
 - `fonts/` — Unbounded and DM Sans, self-hosted (latin subset, variable weight, OFL). No request may go
-  to a third party (HN/Reddit audience checks); keep it that way.
+  to a third party (HN/Reddit audience checks); keep it that way. Only exception (owner's call,
+  2026-12-11): Cloudflare Turnstile, loaded only for a post of a player who entered a name.
 - Link preview and icons: `og.png` (1200x630), `apple-touch-icon.png`, `icon-512.png`, written by
   `node tools/gen_images.mjs`; `icon.svg` and `manifest.webmanifest` by hand. The `og:`/`twitter:`
   tags in `index.html` use absolute URLs on `URL_`'s host: change them with the domain.
@@ -164,7 +165,11 @@ seed to `/start` at run start, once the player has a name; `G.tok`, signed with 
 `LB_KEY`): none after 6 h, and the run counts for the week it started in. Runs from before the name
 don't post. Posts are capped per IP (20/min) and per UTC day (`LB_POSTS`, `budget` table; past it
 503 `busy`, which the game keeps and retries like `off`), so fake player ids can't use up D1's
-writes. Optional secret `LB_BLOCK` (words names may not contain; the
+writes. Every post needs a fresh Cloudflare Turnstile token (`ts`, single use, checked by the worker
+with the secret `TS_SECRET`; 403 `human` if not, which the game keeps and retries), so a bot can't
+post on its own: `tsToken()` in the game, site key `TS_`, script loaded on the first post only,
+invisible unless Cloudflare wants a click (then `#ts` at the bottom, never during a run). It does
+not stop a person who posts computed taps from their own browser, only unattended scripts. Optional secret `LB_BLOCK` (words names may not contain; the
 game then asks for another name, `nb`). Names: letters with marks (NFC), digits, space `_.-`,
 2–14, at most 2 marks in a row (`LBN` in the game, `NAME` in the worker). Server tests:
 `cd server && npm test` (Node 22.5+, in-memory SQLite). `server/rules.js` is generated from
@@ -173,8 +178,8 @@ game then asks for another name, `nb`). Names: letters with marks (NFC), digits,
 name, Daily posted, best Endless posted, `[week, best that week]`, last ranks, name refused),
 `pulse_lbr` (best Endless run not posted yet, with its token `tok` and week `w`).
 Feature toggle: `LB_` in `index.html` is the Worker URL, empty = leaderboard hidden. No request before the
-player opens the leaderboard (keep it that way: "no tracking"); after they enter a name, posts and
-`/start` go out on their own. Server down (6 s) or switched off
+player opens the leaderboard (keep it that way: "no tracking"); after they enter a name, posts (each
+with its Turnstile check) and `/start` go out on their own. Server down (6 s) or switched off
 (`LB_OFF = "1"` in `server/wrangler.toml`, redeploy; answers 503 `off`): the screen says so and
 the links hide until the next load (`LBON`).
 

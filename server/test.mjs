@@ -18,12 +18,25 @@ const stmt = (sql, a = []) => ({
   x: () => db.prepare(sql).run(...a),
 });
 const DB = { prepare: s => stmt(s), batch: async l => { await 0; db.exec('BEGIN'); try { l.forEach(s => s.x()); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } } };
-const env = { DB, LB_OFF: '0', LB_KEY: 'test-key', LB_BLOCK: 'badword' };
+const env = { DB, LB_OFF: '0', LB_KEY: 'test-key', LB_BLOCK: 'badword', TS_SECRET: 'ts-secret' };
+// Cloudflare's Turnstile siteverify: token 'ok' passes (once), 'act' is for another action, 'down'
+// can't be checked; anything else fails
+const usedTs = new Set();
+globalThis.fetch = async (url, init) => {
+  assert.equal(url, 'https://challenges.cloudflare.com/turnstile/v0/siteverify');
+  const f = init.body, t = f.get('response');
+  assert.equal(f.get('secret'), 'ts-secret'); assert.equal(f.get('remoteip'), null, 'no IP to Cloudflare');
+  if (t === 'down') throw new Error('network');
+  const ok = t.startsWith('ok') && !usedTs.has(t); usedTs.add(t);
+  return new Response(JSON.stringify({ success: ok || t === 'act', action: t === 'act' ? 'login' : 'post' }));
+};
+let tsN = 0;
 
 let now = Date.now();
 Date.now = () => now;
 let ip = '1.1.1.1', cc = 'AT';
 const call = async (method, path, body) => {
+  if (path === '/post' && body && typeof body === 'object' && !('ts' in body)) body = { ...body, ts: 'ok' + ++tsN };   // like the game: a fresh token per post
   const r = new Request('http://x' + path, { method, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body), headers: { 'cf-connecting-ip': ip } });
   r.cf = { country: cc };   // what Cloudflare adds
   const res = await W.fetch(r, env);
@@ -92,6 +105,20 @@ await t('score mismatch, bad day, bad body', async () => {
   assert.equal((await call('POST', '/post', { p: pid(3), n: 'Cid', k: 'daily', d: day + 5, taps: r.taps, s: r.s })).j.error, 'day');
   for (const b of ['null', '[]', '7', '"x"', '{']) assert.equal((await call('POST', '/post', b)).st, 400, b);
   assert.equal((await call('POST', '/start', 'null')).st, 400);
+});
+
+await t('turnstile: every post needs a fresh token', async () => {
+  const r = make('daily', SEED, 10, .012), b = { p: pid(5), n: 'Tom', k: 'daily', d: day, taps: r.taps, s: r.s };
+  for (const ts of [undefined, '', 'nope', 'act', 'x'.repeat(3000)]) {
+    const a = await call('POST', '/post', { ...b, ts });
+    assert.equal(a.st, 403, String(ts)); assert.equal(a.j.error, 'human');
+  }
+  assert.equal((await call('POST', '/post', { ...b, ts: 'down' })).j.error, 'server');
+  assert.equal(db.prepare('SELECT 1 FROM scores WHERE pid=?').get(pid(5)), undefined);
+  assert.equal((await call('POST', '/post', { ...b, ts: 'ok-once' })).st, 200);
+  const again = await call('POST', '/post', { ...b, p: pid(6), ts: 'ok-once' });   // a token works once
+  assert.equal(again.st, 403); assert.equal(again.j.error, 'human');
+  histOk();
 });
 
 await t('names: scripts with marks pass, blocked words and junk do not', async () => {

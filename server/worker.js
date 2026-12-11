@@ -6,7 +6,10 @@
 //   POST /start {seed} -> {tok}: an opted-in game asks at the start of every Endless run. tok signs
 //        the seed and the time; a post of that run must carry it, arrive no sooner than the run can
 //        have taken and within RUN_TTL, and counts for the week the run started in.
-//   POST /post {p, n, k:'daily'|'endless', d?, seed?, tok?, taps, s}
+//   POST /post {p, n, ts, k:'daily'|'endless', d?, seed?, tok?, taps, s}: ts is a fresh Cloudflare
+//        Turnstile token (single use, 5 min), checked with the secret TS_SECRET: every post needs a
+//        browser that passed the check just before, so a bot can't post on its own. 403 {error:'human'}
+//        if it fails; the game keeps the run and tries again with a new token.
 //        daily -> {rank, pct, total, s}; endless -> {rank, pct, total, s, week, wrank, wpct, wtotal, ws}
 //   rank is exact up to EXACT; beyond it rank is null and pct says "top pct %" (from the hist table).
 //   503 {error:'busy'}: today's post budget (LB_POSTS) is spent; the game keeps the run and retries.
@@ -30,6 +33,7 @@ const F_EXACT = 1, F_STEADY = 2, F_FAST = 4, F_BAN = 8;   // flag bits, see abov
 const POSTS = 6000;         // posts a UTC day (LB_POSTS overrides), so a flood can't use up D1's writes
 const NAME = /^(?!.*\p{M}{3})[\p{L}\p{N}][\p{L}\p{M}\p{N} _.\-]{1,13}$/u;
 const PID = /^[0-9a-f]{32}$/;
+const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const WEEK0 = Date.UTC(2026, 11, 7);   // Monday; week 1
 const weekNow = (now = Date.now()) => Math.floor((now - WEEK0) / 6048e5) + 1;
 // country of the request; T1 (Tor) and XX (unknown) count as none
@@ -122,6 +126,17 @@ async function top(env, req, url) {
   return json({ top, me, total: tot, cc: ccOf(req) || undefined }, 200, { 'Cache-Control': 'no-store' });
 }
 
+// a Turnstile token, checked with Cloudflare (no IP sent along): true, false, or null if Cloudflare
+// could not be asked
+async function human(env, ts) {
+  if (!env.TS_SECRET) throw new Error('TS_SECRET not set');
+  if (typeof ts !== 'string' || !ts || ts.length > 2048) return false;
+  const f = new FormData();
+  f.append('secret', env.TS_SECRET); f.append('response', ts);
+  const v = await fetch(SITEVERIFY, { method: 'POST', body: f }).then(r => r.json()).catch(() => null);
+  return v ? !!v.success && (!v.action || v.action === 'post') : null;
+}
+
 async function start(env, req) {
   if (await slow(env.RLI, ipOf(req))) return err('slow down', 429);
   let q;
@@ -170,6 +185,9 @@ async function post(env, req) {
   const run = replay(q.k, seed, q.taps);
   if (typeof run === 'string') return err('run: ' + run);
   if (run.score !== q.s) return err('score mismatch');   // the game and the server disagree: never store
+  const h = await human(env, q.ts);
+  if (h === null) return err('server', 500);
+  if (!h) return err('human', 403);
   const at = Date.now(), db = env.DB, get = b => db.prepare('SELECT score, at, name, cc, flag FROM scores WHERE board=? AND pid=?').bind(b, p).first();
   let flag = (run.exact > Math.max(5, run.hits / 4) ? F_EXACT : 0) | (run.spread !== null && run.spread < SPREAD ? F_STEADY : 0);
   let t0 = null;
