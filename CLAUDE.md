@@ -1,7 +1,9 @@
 # CLAUDE.md — Pulse
 
-One-tap timing game for phones: a ring shrinks (or grows) toward a thin target ring (`disc()`), the player taps
-when they line up. Graded Perfect / Great / Okay / Miss. Working title "Pulse".
+One-tap timing game for phones: a shape (circle or 3–6 sides) shrinks (or grows) toward a thin target outline
+(`disc()`), the player taps when they line up. Graded Perfect / Great / Okay / Miss. Working title
+"Pulse". Player-facing text says "shapes", never "rings". The code still calls them `ring`
+(`G.ring`, `G.rings`, `rings()`), in identifiers only; the prose below says "shape".
 
 The full project briefing (concept, virality levers, competitors, roadmap, open questions) is the
 claude.ai doc "Pulse – Handy-Game Projektbriefing":
@@ -42,31 +44,31 @@ the code.
 
 - Daily seed: date as `YYYYMMDD` into mulberry32; Daily #1 = 2026-12-09 (`DAY` in `index.html`).
   Changing `spec()`, `rad()` or the RNG call order changes every past and future Daily.
-- Salvo (`type:'salvo'`, Endless only, from ring 12, 22 %): 3–4 shrinking rings in a row, offsets
-  in `at` (s), radius via `sr()`, `k` = next ring to tap, `sub` = its grades. Counts as one ring in
+- Salvo (`type:'salvo'`, Endless only, from shape 12, 22 %): 3–4 shrinking shapes in a row, offsets
+  in `at` (s), radius via `sr()`, `k` = next shape to tap, `sub` = its grades. Counts as one shape in
   `res`/score: Miss if more than half its taps missed, else the rounded mean. Never in the Daily
   pool without a `DAY >= N` gate.
 - Shapes (`shape()`, `R.sh`): circle or 3–6 sides, tint from `TINT`, optional spin that lines up
   exactly at the target (`ang()`), optional tint shift (`tint()`). Look only: grading stays on the
-  radius (circumradius). Daily shapes use their own RNG per ring index (`mulberry(SEED*64+n+7)`),
-  never the ring RNG. Warm-up shapes are fixed in `TUT` (one triangle); first rings (Daily 2, Endless 4) are plain circles.
-  Between rings the target morphs (300 ms, `G.morph`, `morphPath()`) from the old shape and size
-  into the new one, during the gap before the ring starts.
+  radius (circumradius). Daily shapes use their own RNG per shape index (`mulberry(SEED*64+n+7)`),
+  never the RNG of `spec()`. Warm-up shapes are fixed in `TUT` (one triangle); first shapes (Daily 2, Endless 4) are plain circles.
+  Between shapes the target morphs (300 ms, `G.morph`, `morphPath()`) from the old shape and size
+  into the new one, during the gap before the shape starts.
   The menu logo does the same: one shape per 3.4 s cycle (`msh()`, `G.msh`/`G.mnx`, never the same
-  twice in a row), morphing after the pulse has faded so the next ring comes in with the new shape.
+  twice in a row), morphing after the pulse has faded so the next shape comes in with the new shape.
 - Grade windows (`GR`): radius error < 0.008 / 0.02 / 0.04 of the short screen side.
-- Endless score: points per grade as in the Daily (`GR`), plus `G.rings` (rings hit). The run ends
+- Endless score: points per grade as in the Daily (`GR`), plus `G.rings` (shapes hit). The run ends
   at the first Miss.
-- Storage: `localStorage` keys `pulse_hi` (Endless best points), `pulse_best` (Endless best rings), `pulse_d<N>` (`{s,r}`; written after every ring, so
+- Storage: `localStorage` keys `pulse_hi` (Endless best points), `pulse_best` (Endless best shapes), `pulse_d<N>` (`{s,r}`; written after every shape, so
   fewer than 10 entries in `r` = a Daily left halfway, which the menu offers to continue — the RNG
-  is restored by replaying `spec()` for the rings already played), `pulse_tut` (tutorial done).
+  is restored by replaying `spec()` for the shapes already played), `pulse_tut` (tutorial done).
 - Game time runs on a virtual clock `vt()` that stops while paused and stays frozen `HOLD` ms after
   Resume. All game timers (`t0`, `hitT`, `labelT`, `G.pend`) use it; never schedule game steps with
   `setTimeout` (it keeps running during pause). `G.pend` runs at the top of `frame()`, before the
-  ring is drawn or auto-missed.
+  shape is drawn or auto-missed.
 - Pause: button top-left, Esc/P, and automatically when the page is hidden. Daily has no Restart
   (that would allow rerolling the shared score), only Resume and Menu (progress kept).
-- Tutorial (`TUT`): five slow rings (normal, triangle, Reverse, Wobble, Blind); a miss repeats the step. Runs
+- Tutorial (`TUT`): five slow shapes (normal, triangle, Reverse, Wobble, Blind); a miss repeats the step. Runs
   before the first Daily/Endless, or from "How to play" in the menu; skippable in the pause menu.
   Shown to players as "Warm-up" with a banner (`#ban`) saying it is not scored and what follows.
 - Screen changes all go through `go(fn, origin)`: a View Transition whose new view grows as a circle
@@ -90,4 +92,4 @@ the code.
 
 ## Next step
 
-Duel link: seed and own run in the URL, friend plays the same rings against your ghost.
+Duel link: seed and own run in the URL, friend plays the same shapes against your ghost.

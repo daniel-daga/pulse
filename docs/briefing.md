@@ -16,7 +16,7 @@ Monetarisierung.
 
 ## Spielkonzept
 
-Ein Ring läuft auf einen soliden Kreis zu, der Spieler tippt, wenn beide übereinanderliegen. Eine
+Eine Form (Kreis oder 3–6 Ecken) läuft auf eine dünne Zielkontur zu, der Spieler tippt, wenn beide übereinanderliegen. Eine
 Geste, etwa 15 Sekunden pro Runde.
 
 | Bewertung | Abweichung (Anteil der kurzen Seite) | Daily-Punkte | Farbe |
@@ -26,13 +26,13 @@ Geste, etwa 15 Sekunden pro Runde.
 | Okay | unter 4 % | 30 | Orange |
 | Miss | darüber oder verpasst | 0 | Rot |
 
-Ringtypen: Normal (schrumpft), Reverse (wächst aus der Mitte), Wobble (Tempo schwankt), Blind
-(verschwindet kurz vor dem Ziel), Salvo (nur Endless ab Ring 12: 3–4 Ringe im Takt, seit
+Formtypen: Normal (schrumpft), Reverse (wächst aus der Mitte), Wobble (Tempo schwankt), Blind
+(verschwindet kurz vor dem Ziel), Salvo (nur Endless ab Form 12: 3–4 Formen im Takt, seit
 2026-12-10).
 
 Modi:
-- **Daily #N:** 10 Ringe, für alle gleich, ein Versuch pro Tag, maximal 1000 Punkte. Ring 3 ist
-  immer Reverse, ab Ring 7 sind Blind-Runden möglich.
+- **Daily #N:** 10 Formen, für alle gleich, ein Versuch pro Tag, maximal 1000 Punkte. Form 3 ist
+  immer Reverse, ab Form 7 sind Blind-Runden möglich.
 - **Endless:** bis zum ersten Miss, Bestwert lokal gespeichert.
 
 Geteiltes Ergebnis:
@@ -50,7 +50,7 @@ in einer Sekunde verstanden, Clip-Momente (Blind-Runden, Perfect-Serien). Vorbil
 
 ## Wettbewerb
 
-Die Ring-Timing-Mechanik gibt es mehrfach im App Store (RingLock, PulseHit, TapRingsAlign, Circle
+Die Timing-Mechanik mit schrumpfenden Ringen gibt es mehrfach im App Store (RingLock, PulseHit, TapRingsAlign, Circle
 TapTap, Ring Rush), alle als klassische Apps mit Werbung und ohne Link zum Teilen. Der
 Unterschied muss in der Verbreitung liegen: Browser-Link statt App, Daily als Hauptmodus, keine
 Werbung.
@@ -64,66 +64,66 @@ Werbung.
 | Ring-Kette | Mini-Rangliste im `#`-Teil der URL, bis etwa 20 Glieder, nur für die Daily des Tages | mittel |
 | Auto-Clip | 6-Sekunden-Clip im Hochformat per Nachrendern und MediaRecorder; braucht eigene Domain, iOS Safari testen | mittel |
 
-Weitere Ideen: Rhythmus statt Reflex (Ringe im Takt eines Beats, ausgearbeitet unten),
+Weitere Ideen: Rhythmus statt Reflex (Formen im Takt eines Beats, ausgearbeitet unten),
 weltweiter Live-Wert (braucht einen kleinen Server, also nur mit Zustimmung).
 
 ## Ideen: Rhythmuspassagen und mehrere Kreise (Stand 2026-12-10)
 
-Gebaut: Salve in Endless (2026-12-10). Empfohlene Reihenfolge: zuerst Salve in Endless, dann Doppelring.
+Gebaut: Salve in Endless (2026-12-10). Empfohlene Reihenfolge: zuerst Salve in Endless, dann Doppelform.
 
 | Idee | Was passiert | In 1 Sekunde verstanden? |
 | --- | --- | --- |
-| **Salve** | 3–4 Ringe hintereinander im festen Abstand (z. B. 450 ms), alle von Anfang an konzentrisch sichtbar: der Abstand der Ringe zeigt den Rhythmus. Jeder Treffer ein Ton, zusammen ein Motiv. Varianten: ungleiche Abstände (lang-kurz-kurz), beschleunigende Salve | ja |
+| **Salve** | 3–4 Formen hintereinander im festen Abstand (z. B. 450 ms), alle von Anfang an konzentrisch sichtbar: der Abstand der Formen zeigt den Rhythmus. Jeder Treffer ein Ton, zusammen ein Motiv. Varianten: ungleiche Abstände (lang-kurz-kurz), beschleunigende Salve | ja |
 | **Echo** | Ein Muster läuft einmal mit Ton vor, danach dasselbe Muster unsichtbar (wie Blind) aus dem Gedächtnis nachtippen | mit kurzem Moment |
-| **Metronom-Ring** | Leiser Beat im Hintergrund (pulsierender Rand), der Ring landet absichtlich auf einem Off-Beat | mit kurzem Moment |
-| **Doppelring** | Auf einer Scheibe schrumpft ein Ring von außen, einer wächst von innen. Gleichzeitig = ein Tipp, versetzt = zwei Tipps | ja |
-| **Zwei Scheiben** | Links und rechts je eine Scheibe mit eigenem Ring, ein Tipp zählt für den Ring, der seinem Ziel zeitlich am nächsten ist; Polyrhythmus 2:3 möglich. Zwei-Daumen-Variante (Bildschirmhälften) bricht Ein-Tap, höchstens für Endless | mit kurzem Moment |
-| **Köder** | Zwei Ringe, nur der in Ringfarbe zählt, Tipp auf den blassen = Miss | eher Frust als Share-Moment |
+| **Metronom-Form** | Leiser Beat im Hintergrund (pulsierender Rand), die Form landet absichtlich auf einem Off-Beat | mit kurzem Moment |
+| **Doppelform** | Auf einer Scheibe schrumpft eine Form von außen, eine wächst von innen. Gleichzeitig = ein Tipp, versetzt = zwei Tipps | ja |
+| **Zwei Scheiben** | Links und rechts je eine Scheibe mit eigener Form, ein Tipp zählt für die Form, die seinem Ziel zeitlich am nächsten ist; Polyrhythmus 2:3 möglich. Zwei-Daumen-Variante (Bildschirmhälften) bricht Ein-Tap, höchstens für Endless | mit kurzem Moment |
+| **Köder** | Zwei Formen, nur die in voller Farbe zählt, Tipp auf den blassen = Miss | eher Frust als Share-Moment |
 
 Technisch zu beachten:
-- `G.ring` wird zu `G.rings[]`; `judge()` braucht pro Ring die Zeit bis zum Ziel, also die
-  Umkehrung von `rad()` (bei Wobble nur numerisch). Auto-Miss pro Ring.
+- `G.ring` wird zu `G.rings[]`; `judge()` braucht pro Form die Zeit bis zum Ziel, also die
+  Umkehrung von `rad()` (bei Wobble nur numerisch). Auto-Miss pro Form.
 - Neue Typen nie einfach in den Daily-Pool von `spec()` aufnehmen, sonst ändern sich alle
   vergangenen Dailies. Nur ab einem Stichtag (`DAY >= N`) oder zuerst nur in Endless.
 - Eine Passage bleibt im Share-Text ein Quadrat (z. B. die schlechteste Note der Salve), damit das
   Ergebnis bei 10 Emojis bleibt.
 
-## Ideen: Ringtyp ankündigen oder verstecken (Stand 2026-12-10, nur Ideen)
+## Ideen: Formtyp ankündigen oder verstecken (Stand 2026-12-10, nur Ideen)
 
-Heute steht der Typ (Reverse, Wobble, Blind) beim Start eines Rings etwa 1,1 s lang über der
-Scheibe (`NAMES`, `G.label` in `index.html`). Jeder Ring ist in `INK` gezeichnet, unabhängig vom
+Heute steht der Typ (Reverse, Wobble, Blind) beim Start einer Form etwa 1,1 s lang über der
+Scheibe (`NAMES`, `G.label` in `index.html`). Jede Form ist in `INK` gezeichnet, unabhängig vom
 Typ. Zwei Stellschrauben in entgegengesetzte Richtung:
 
 - **Schwerer: keine Beschriftung.** Der Typ zeigt sich erst an der Bewegung. Wobble und Blind
   werden so zur Überraschung, ein mögliches Clip-Moment.
-- **Leichter: Farbe pro Typ.** Der Ring trägt die Farbe seines Typs, die Beschriftung kann dann
-  wegfallen und das Spiel kommt ohne Text aus. Achtung: Der Hintergrund wechselt pro Ring durch
+- **Leichter: Farbe pro Typ.** Die Form trägt die Farbe seines Typs, die Beschriftung kann dann
+  wegfallen und das Spiel kommt ohne Text aus. Achtung: Der Hintergrund wechselt pro Form durch
   `PAL` (8 Farben), jede Typfarbe muss auf allen gut lesbar sein. Für Farbenblinde lieber Farbe
   plus Strichmuster (z. B. gestrichelt für Wobble).
 
 Beides lässt sich als Schwierigkeitskurve kombinieren: Beschriftung oder Farbe in den ersten
-Ringen bzw. im Warm-up, später ohne. Im Daily ändert das nur die Darstellung, nicht die Ringe.
+Formen bzw. im Warm-up, später ohne. Im Daily ändert das nur die Darstellung, nicht die Formen.
 
 ## Spielfluss: wo die Ideen hinpassen (Vorschlag, Stand 2026-12-10)
 
 Fasst die beiden Ideen-Abschnitte oben zusammen. Gebaut ist bisher nur die Salve in Endless
-(2026-12-10): ab Ring 12 mit 22 % Wahrscheinlichkeit, 3 Ringe im Abstand 0,42 s bei 80 % des
-Tempos; ab Ring 18 auch lang-kurz-kurz, ab Ring 20 auch 4 Ringe. Jeder Treffer spielt den
-nächsten Ton eines Dur-Akkords. Die Salve zählt als ein Ring (ein Quadrat, ein Punkt): Miss,
+(2026-12-10): ab Form 12 mit 22 % Wahrscheinlichkeit, 3 Formen im Abstand 0,42 s bei 80 % des
+Tempos; ab Form 18 auch lang-kurz-kurz, ab Form 20 auch 4 Formen. Jeder Treffer spielt den
+nächsten Ton eines Dur-Akkords. Die Salve zählt als eine Form (ein Quadrat, ein Punkt): Miss,
 wenn mehr als die Hälfte der Tipps Miss sind, sonst der gerundete Durchschnitt der Noten.
-Noch offen: Bei hohem Tempo oder im Querformat liegen die hinteren Ringe anfangs außerhalb des
+Noch offen: Bei hohem Tempo oder im Querformat liegen die hinteren Formen anfangs außerhalb des
 Bildschirms, man sieht den Rhythmus also nicht ganz von Anfang an. Am Handy prüfen.
 
 **Endless als Eskalationsleiter.** Neues kommt zuerst in Endless (kein geteilter Seed, keine
 Rücksicht auf vergangene Dailies). Die Ideen werden nicht zu eigenen Modi, sondern zu Stufen:
 
-| Ab Ring | Neu dazu |
+| Ab Form | Neu dazu |
 | --- | --- |
 | 1–4 | Normal |
 | 5–8 | Reverse, Wobble (heute schon so) |
 | 9+ | Blind (heute schon so) |
 | ~12+ | Salve |
-| ~16+ | Doppelring |
+| ~16+ | Doppelform |
 | ~20+ | Beschriftung fällt weg |
 | ~25+ | Echo oder Zwei Scheiben |
 
@@ -133,13 +133,13 @@ ein Mini-Warm-up, danach nicht mehr. Ein Lauf endet bei einer Salve erst, wenn d
 Ganzes Miss ist, nicht bei einem einzelnen Fehltipp.
 
 **Daily mit Twist des Tages (später).** Erst wenn sich etwas in Endless bewährt hat: ab einem
-Stichtag (`DAY >= N`) bekommt jedes Daily einen Twist, z. B. Montag Salve, Dienstag Doppelring.
+Stichtag (`DAY >= N`) bekommt jedes Daily einen Twist, z. B. Montag Salve, Dienstag Doppelform.
 Der Twist steht in der Share-Zeile (`PULSE #23 · Echo  840/1000`), alle reden am selben Tag über
 dasselbe. Eine Passage bleibt ein Quadrat, das Ergebnis bei 10 Emojis.
 
 **Darstellung als Schwierigkeitskurve, kein Schalter.** Kein „Hard Mode“ im Menü. Farbe pro Typ
 immer; Beschriftung nur beim ersten Auftauchen eines Typs pro Lauf, im Warm-up und in frühen
-Endless-Ringen; ganz oben in Endless auch keine Farbe mehr.
+Endless-Formen; ganz oben in Endless auch keine Farbe mehr.
 
 **Warm-up** bleibt bei den 4 Grundtypen; neue Elemente stellen sich in Endless selbst vor.
 
@@ -147,7 +147,7 @@ Endless-Ringen; ganz oben in Endless auch keine Farbe mehr.
 | --- | --- | --- |
 | Salve | Endless ab 12 (gebaut), später Daily-Twist | 1 |
 | Beschriftung nur beim ersten Mal | überall | 2 (billig, testet „schwerer“) |
-| Doppelring | Endless ab ~16, später Daily-Twist | 3 |
+| Doppelform | Endless ab ~16, später Daily-Twist | 3 |
 | Farbe pro Typ | überall, falls 2 sich als zu schwer zeigt | 4 |
 | Echo, Metronom | Endless spät | später |
 | Zwei Scheiben | Endless ganz spät, nur Ein-Tap-Variante | später |
@@ -157,25 +157,25 @@ Reihenfolge: Salve in Endless bauen, am Handy testen, erst dann über den Daily-
 
 ## Ideen-Dump 2026-12-10 (vom Owner)
 
-- **Endless mit Punkten:** gebaut. Punkte pro Note wie im Daily (`GR`), dazu die Ringanzahl
-  (HUD rechts: Ringe und Best). Best = Punkte (`pulse_hi`), Share: `PULSE ∞  290 · 4 rings · 2 perfect`.
+- **Endless mit Punkten:** gebaut. Punkte pro Note wie im Daily (`GR`), dazu die Formanzahl
+  (HUD rechts: Formen und Best). Best = Punkte (`pulse_hi`), Share: `PULSE ∞  290 · 4 shapes · 2 perfect`.
 - **„Daily Challenge“** statt „Daily“. Gebaut: Menü, Pause, Endscreen, Warm-up-Banner, Karte. Im
   HUD bleibt „Daily #N“ (sonst dreizeilig am Handy), Share-Zeile bleibt `PULSE #N`.
-- **Ziel als dünner Ring** statt gefüllter Scheibe. Gebaut: dunkler dünner Ring (`disc()`), Innenfläche
+- **Ziel als dünne Kontur** statt gefüllter Scheibe. Gebaut: dunkle dünne Kontur (`disc()`), Innenfläche
   nur angedeutet, kein Schatten; beim Treffer kurz größer und dicker.
-- **Mehr Formen:** gebaut (Kreis, 3–6 Ecken, 4 helle Farbtöne, Drehung ab Daily-Ring 6 / Endless
-  9, Farbwechsel ab Daily-Ring 4 / Endless 7; Bewertung weiter über den Radius). Ursprüngliche Idee: Dreieck, Viereck, Fünfeck, Sechseck, Kreis, in verschiedenen Farben, mit
+- **Mehr Formen:** gebaut (Kreis, 3–6 Ecken, 4 helle Farbtöne, Drehung ab Daily-Form 6 / Endless
+  9, Farbwechsel ab Daily-Form 4 / Endless 7; Bewertung weiter über den Radius). Ursprüngliche Idee: Dreieck, Viereck, Fünfeck, Sechseck, Kreis, in verschiedenen Farben, mit
   verschiedenen Animationen (nur Zoom wie bisher, mit Drehung, Farbwechsel …). Zu beachten:
-  Ziel und Ring brauchen dieselbe Form; bei Drehung beide gleich drehen oder Bewertung weiter
+  Ziel und Form brauchen dieselbe Gestalt; bei Drehung beide gleich drehen oder Bewertung weiter
   über den Radius. Im Daily nur ab Stichtag (`DAY >= N`) oder mit eigenem RNG, damit `spec()`
   und vergangene Dailies gleich bleiben. Passt zur Idee „Farbe pro Typ“ oben.
 
 ## Parameter des Prototyps
 
 - Startradius 62 % der kurzen Bildschirmseite, Zielkreis 10 bis 20 %
-- Tempo Daily: 0,32 + 0,045 pro Ring (Bildschirmanteil pro Sekunde)
-- Tempo Endless: 0,28 + 0,022 pro Ring, maximal 0,95
-- Reverse-Ringe laufen mit 55 % des Tempos
+- Tempo Daily: 0,32 + 0,045 pro Form (Bildschirmanteil pro Sekunde)
+- Tempo Endless: 0,28 + 0,022 pro Form, maximal 0,95
+- Reverse-Formen laufen mit 55 % des Tempos
 
 ## Roadmap
 
@@ -192,7 +192,7 @@ Reihenfolge: Salve in Endless bauen, am Handy testen, erst dann über den Daily-
 - Bleibt der Name Pulse? Domain verfügbar?
 - Duell-Link, Rhythmus oder Live-Wert als Haupt-Twist?
 - Salve, vorläufig entschieden: Note = gerundeter Durchschnitt (Miss bei mehr als der Hälfte
-  Fehltipps), zählt als ein Ring. Nach Handy-Test bestätigen oder ändern.
+  Fehltipps), zählt als eine Form. Nach Handy-Test bestätigen oder ändern.
 - Englische Oberfläche beibehalten oder zusätzlich Deutsch?
 - GitHub Pages braucht bei einem privaten Repo einen bezahlten Plan, sonst Netlify oder ein
   eigenes öffentliches Pages-Repo.
