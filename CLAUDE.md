@@ -66,8 +66,11 @@ the code.
   `pulse_ach` (achievement id -> unlock time), `pulse_achv` (`{a,l,m}`: when each tab of the Achievements screen was
   last opened; newer unlocks get a dot there, on the tab and on the menu link; old saves: one number), `pulse_stat` (`{p,c}`: Perfects in total, longest Perfect run),
   `pulse_look` (`{t,b,m}`: chosen theme, Perfect burst, jukebox song; no `m` = shuffle).
-- Achievements + unlocks: `ACH` (31, earned only by playing or sharing; no real money, ever; ids in
+- Achievements + unlocks: `ACH` (37, earned only by playing, sharing or placing on the leaderboard; no real money, ever; ids in
   `SECRET` show as ??? until unlocked; per-run counts in `G.run`, Perfect per shape in `ST.sh`).
+  Leaderboard ones (`LBA`, dropped from `ACH` when `LB_` is empty) come from `lbAch()`, fed by
+  every rank the server reports (post answers, own row in `lbTab()`); minimum player counts keep
+  them from being free while boards are small.
   Daily scores are sums of 100/60/30/0, so they are always multiples of 10 (`REP` lists the
   repdigits that can happen). Some unlock a theme (`THEMES`, its own `[bg, deep]` palettes, used by
   `setPal()` and the share card), a Perfect burst (`BURSTS`, particle style in `pdraw()`) or a bonus

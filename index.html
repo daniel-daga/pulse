@@ -394,8 +394,15 @@ const ACH=[
   ['d30','Regular','30 Daily Challenges in total',30,()=>daysN()],
   ['zero','Blank','Finish a Daily Challenge with 0 points'],
   ['okay','Just okay','A Daily Challenge with only Okays'],
-  ['mirror','Palindrome','A Daily Challenge grid that reads the same backwards']];
-const SECRET=new Set(['zero','okay','mirror']);   // shown as ??? until unlocked
+  ['mirror','Palindrome','A Daily Challenge grid that reads the same backwards'],
+  // leaderboard ones (LBA): dropped from the list when the leaderboard is off (LB_ empty)
+  ['lb1','On the board','Post a score to the leaderboard'],
+  ['pct10','Top 10 %','Reach the top 10 % of a leaderboard of 20+ players'],
+  ['podium','Podium','Top 3 on a leaderboard of 10+ players'],
+  ['top1','Number one','#1 on a leaderboard of 10+ players'],
+  ['local','Local hero','#1 in your country on a leaderboard of 5+ players'],
+  ['last','Lanterne rouge','Last place on a leaderboard of 10+ players']];
+const SECRET=new Set(['zero','okay','mirror','last']);   // shown as ??? until unlocked
 
 const ST=store.get('pulse_stat',null)||{p:0,c:0};   // p: Perfects in total, c: longest Perfect run (Daily + Endless), sh: bit per SHP shape with a Perfect
 const A=store.get('pulse_ach',{});                   // achievement id -> time unlocked
@@ -1220,6 +1227,18 @@ $('bCopy').onclick=async()=>{
    so and the links hide until the next load (LBON). */
 const LB_='https://pulse-lb.daniel-b55.workers.dev';
 let LBON=!!LB_;
+// leaderboard achievements: none of them can be earned without it
+const LBA=['lb1','pct10','podium','top1','local','last'];
+if(!LB_)for(const id of LBA)ACH.splice(ACH.findIndex(a=>a[0]===id),1);
+// from a place the server reported (a post's answer, or the own row on a board; cc: a country board).
+// rank is exact up to 100, beyond that only pct. The player counts keep them from being free early on.
+function lbAch(rank,total,pct,cc){
+  ach('lb1');if(!total)return;
+  const p=rank?rank/total*100:pct;
+  if(total>=20&&p<=10)ach('pct10');
+  if(total>=10&&rank&&rank<=3)ach('podium');if(total>=10&&rank===1)ach('top1');
+  if(cc&&total>=5&&rank===1)ach('local');if(total>=10&&rank&&rank===total)ach('last');
+}
 // names: 2-14 letters (accents and other marks included, at most 2 in a row), digits, space _ . -
 const LBN=/^(?!.*\p{M}{3})[\p{L}\p{N}][\p{L}\p{M}\p{N} _.\-]{1,13}$/u;
 const lbName=s=>s.normalize('NFC').trim().replace(/\s+/g,' ');
@@ -1269,11 +1288,11 @@ function lbFlush(){   // post whatever is waiting; resolves to true if something
     const keep=['slow down','server','off','busy','name'],gone=e=>e&&e.error&&!keep.includes(e.error);
     const named=e=>{if(e&&e.error==='name'){delete L.n;L.nb=1}};
     if(d&&d.r.length>=10&&d.t&&d.t.length===10&&L.d!==DAY){
-      try{const j=await lbReq('/post',{...base,k:'daily',d:DAY,taps:d.t,s:d.s});L.d=DAY;L.rd=[j.rank,j.total,j.pct];sent=true}catch(e){if(gone(e))L.d=DAY;named(e)}
+      try{const j=await lbReq('/post',{...base,k:'daily',d:DAY,taps:d.t,s:d.s});L.d=DAY;L.rd=[j.rank,j.total,j.pct];lbAch(j.rank,j.total,j.pct);sent=true}catch(e){if(gone(e))L.d=DAY;named(e)}
     }
     if(L.n&&w&&w.tok&&(w.s>(L.e||0)||w.w===WEEK&&w.s>wkBest(L))){
       try{const j=await lbReq('/post',{...base,k:'endless',seed:w.seed,tok:w.tok,taps:w.taps,s:w.s});
-        L.e=Math.max(L.e||0,j.s);L.wk=[j.week,j.ws];L.re=[j.wrank,j.wtotal,j.wpct];store.set('pulse_lbr',null);sent=true}
+        L.e=Math.max(L.e||0,j.s);L.wk=[j.week,j.ws];L.re=[j.wrank,j.wtotal,j.wpct];lbAch(j.rank,j.total,j.pct);lbAch(j.wrank,j.wtotal,j.wpct);store.set('pulse_lbr',null);sent=true}
       catch(e){if(gone(e))store.set('pulse_lbr',null);named(e)}
     }
     store.set('pulse_lb',L);lbTag();if(L.nb&&LBF)lbJoin(false);
@@ -1318,6 +1337,7 @@ async function lbTab(t){
     $('lbS').textContent=e&&e.error==='off'?'The leaderboard is switched off for now':"Can't reach the leaderboard right now";$('lbJ').classList.add('hide');return}
   if(q!==LBQ)return;
   if(j.cc&&j.cc!==LBCC){LBCC=j.cc;lbChips()}
+  if(j.me)lbAch(j.me.rank,j.total,j.me.pct,cc);
   // a row: rank, flag and name, the Daily grid in small or the Endless shape count, score
   const row=(e,i)=>`<li class="${e.me?'me':''}"><span class="rk">${i}</span><span class="nm">${e.c?`<span class="fl" title="${esc(land(e.c))}">${flag(e.c)}</span>`:''}${esc(e.n)}</span>${e.r?`<span class="mini">${[...e.r].map(g=>`<i style="background:${GR[+g][3]}"></i>`).join('')}</span>`:e.h?`<small>${rings(e.h)}</small>`:''}<span class="sc">${e.s}</span></li>`;
   let h=j.top.map((e,i)=>row(e,i+1)).join('');
