@@ -195,7 +195,16 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 .pr small{flex:none;font-weight:600;font-variant-numeric:tabular-nums}
 .bar{flex:1;display:block;height:6px;border-radius:3px;background:rgba(0,0,0,.22);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:3px;background:var(--ink)}
-.nw{font:600 10px/1 Unbounded,system-ui,sans-serif;font-style:normal;background:var(--ink);color:var(--deep);padding:3px 6px;border-radius:6px;margin-left:8px;vertical-align:2px}
+.tabs{display:flex;gap:4px;padding:4px;border-radius:18px;background:rgba(0,0,0,.18)}
+.tabs button{flex:1 1 auto;min-height:42px;padding:8px 10px;border-radius:14px;background:transparent;flex-direction:row;gap:6px;font:600 clamp(11px,3.4vw,13px)/1.1 Unbounded,system-ui,sans-serif;white-space:nowrap}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--deep)}
+.tabs .dot,.alist .dot,.jk .dot{background:currentColor;box-shadow:none;width:8px;height:8px}
+#aSub{text-align:center;margin:2px 0 4px;font-size:15px}
+.alist b .dot{margin-left:8px;vertical-align:2px}
+.pk{position:relative}
+.pk .dot{position:absolute;top:7px;right:7px}
+.jk .dot{margin-left:auto}
+#tabL h3:first-child{margin-top:4px}
 #ach .btns{margin:22px auto 0}
 /* unlock toast: drops in under the HUD, one at a time */
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 76px);transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 40px);padding:10px 18px 11px 10px;border-radius:18px;background:var(--ink);color:var(--deep);box-shadow:0 5px 0 rgba(0,0,0,.25);pointer-events:none;animation:drop .45s cubic-bezier(.3,1.4,.5,1);transition:opacity .25s,transform .25s}
@@ -207,12 +216,13 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 <section class="ov hide" id="ach">
   <button id="bBack" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
   <div class="in">
-    <div class="head"><h2 class="pt">Achievements</h2><p class="sub" id="aSub"></p></div>
-    <h3>Theme</h3><div class="picks" id="pkT"></div>
-    <h3>Perfect burst</h3><div class="picks" id="pkB"></div>
-    <h3>Run music</h3><div class="jb" id="pkM"></div>
+    <div class="head"><h2 class="pt" id="achT">Achievements</h2></div>
+    <div class="tabs" role="tablist"><button role="tab" data-tab="a">Achievements</button><button role="tab" data-tab="l">Looks</button><button role="tab" data-tab="m">Music</button></div>
+    <p class="sub" id="aSub"></p>
+    <div class="tab" id="tabA"><ul class="alist" id="aList"></ul></div>
+    <div class="tab" id="tabL"><h3>Theme</h3><div class="picks" id="pkT"></div><h3>Perfect burst</h3><div class="picks" id="pkB"></div></div>
+    <div class="tab" id="tabM"><div class="jb" id="pkM"></div></div>
     <p id="pkH"></p>
-    <h3>Achievements</h3><ul class="alist" id="aList"></ul>
     <div class="btns"><button class="b2" id="bAchBack"><span>Back</span></button></div>
   </div>
 </section>
@@ -778,39 +788,55 @@ function menu(){
   $('dM').innerHTML=done?d.r.map(g=>`<i style="background:${GR[g][3]}"></i>`).join(''):'';
   $('dS').textContent=done?'Played today':d?'Continue · '+d.r.length+' / 10':store.get('pulse_tut',0)?'10 shapes · same for everyone':'Short warm-up, then 10 shapes';
   $('bestTxt').textContent=store.get('pulse_tut',0)?'Best '+store.get('pulse_hi',0):'Short warm-up first';
-  const seen=store.get('pulse_achv',0),n=ACH.filter(a=>A[a[0]]).length;
-  $('bAch').innerHTML=`Achievements ${n}/${ACH.length}`+(ACH.some(a=>A[a[0]]>seen)?' <i class="dot" title="New"></i>':'');
+  const nw=news(seen()),n=ACH.filter(a=>A[a[0]]).length;
+  $('bAch').innerHTML=`Achievements ${n}/${ACH.length}`+(nw.a||nw.l||nw.m?' <i class="dot" title="New"></i>':'');
   tick();
 }
 
 /* ---------- achievements screen ---------- */
 const LOCK='<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
 const achOf=id=>ACH.find(a=>a[0]===id);
+const DOT='<i class="dot" title="New"></i>';
+// "seen": per tab (a achievements, l looks, m music), when it was last opened; anything unlocked
+// later gets a dot there, on its tab and on the menu link. Older saves stored one number for all.
+function seen(){const v=store.get('pulse_achv',0);return typeof v==='number'?{a:v,l:v,m:v}:v}
+const fresh=(need,t)=>!!need&&A[need]>t;
+function news(sn){return{a:ACH.some(q=>fresh(q[0],sn.a)),l:THEMES.concat(BURSTS).some(q=>fresh(q.need,sn.l)),m:BONUS.some(q=>fresh(q.need,sn.m))}}
+let TAB='a',SEEN0={a:0,l:0,m:0};   // SEEN0: seen at the start of this visit, so dots stay while the screen is open
 function picks(){
-  const l=look(),pk=(it,k,on,sw)=>`<button class="pk${on?' on':''}${got(it.need)?'':' lock'}" data-k="${k}" data-id="${it.id}" aria-pressed="${on}" aria-label="${it.n}${got(it.need)?'':' (locked)'}">${sw}${it.n}</button>`;
+  const l=look(),pk=(it,k,on,sw)=>`<button class="pk${on?' on':''}${got(it.need)?'':' lock'}" data-k="${k}" data-id="${it.id}" aria-pressed="${on}" aria-label="${it.n}${got(it.need)?'':' (locked)'}">${sw}${it.n}${fresh(it.need,SEEN0.l)?DOT:''}</button>`;
   $('pkT').innerHTML=THEMES.map(t=>pk(t,'t',l.t===t,`<i class="sw" style="background:conic-gradient(${t.pal.map((p,i,a)=>`${p[0]} ${i/a.length*360}deg ${(i+1)/a.length*360}deg`).join(',')})">${got(t.need)?'':LOCK}</i>`)).join('');
   $('pkB').innerHTML=BURSTS.map(b=>pk(b,'b',l.b===b,`<i class="sw"><canvas data-st="${b.id}"></canvas>${got(b.need)?'':LOCK}</i>`)).join('');
   const j=jbox(),NOTE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18.5V6l11-2.5v12" stroke="currentColor" stroke-width="2.4" fill="none"/><circle cx="6.5" cy="18.5" r="3"/><circle cx="17.5" cy="16" r="3"/></svg>';
   $('pkM').innerHTML=[{id:'',n:'Shuffle'}].concat(POOL.map(k=>({id:k,n:SONG[k][0],need:(BONUS.find(q=>q.id===k)||{}).need}))).map(it=>{
     const on=(j||'')===it.id,ok=got(it.need);
-    return`<button class="jk${on?' on':''}${ok?'':' lock'}" data-k="m" data-id="${it.id}" aria-pressed="${on}">${ok?(it.id?NOTE:'🔀'):LOCK.replace('class="lk"','')}${it.n}</button>`}).join('');
+    return`<button class="jk${on?' on':''}${ok?'':' lock'}" data-k="m" data-id="${it.id}" aria-pressed="${on}">${ok?(it.id?NOTE:'🔀'):LOCK.replace('class="lk"','')}${it.n}${fresh(it.need,SEEN0.m)?DOT:''}</button>`}).join('');
   // still preview of each burst style in its swatch
   for(const c of $('pkB').querySelectorAll('canvas')){
     const D=Math.min(devicePixelRatio||1,2.5),cx=c.getContext('2d'),st=c.dataset.st;c.width=c.height=Math.round(44*D);cx.scale(D,D);
     for(let i=0;i<8;i++)pdraw(cx,{a:i/8*Math.PI*2+.3,d:6,sp:26,s:i%2?3:3.8,st,r:i,c:st==='hearts'?(i%3?'#ff8fab':INK):CONF[i%CONF.length]},22,22,.3)}
 }
-function achScreen(){
-  G.mode='ach';G.ring=null;show('ach');$('ach').scrollTop=0;$('pkH').textContent='';
-  const seen=store.get('pulse_achv',0),n=ACH.filter(a=>A[a[0]]).length,un=THEMES.concat(BURSTS,BONUS).filter(q=>q.need);
-  $('aSub').textContent=`${n} of ${ACH.length} · ${un.filter(q=>got(q.need)).length} of ${un.length} unlocks`;
-  picks();
+function achScreen(){G.mode='ach';G.ring=null;SEEN0=seen();show('ach');tab('a')}
+// One tab at a time: Achievements (the list), Looks (theme + Perfect burst), Music (jukebox).
+function tab(t){
+  TAB=t;$('ach').scrollTop=0;$('pkH').textContent='';
+  for(const k of 'alm')$('tab'+k.toUpperCase()).classList.toggle('hide',k!==t);
+  const sn=seen();sn[t]=Date.now();store.set('pulse_achv',sn);
+  const nw=news(sn);
+  for(const b of document.querySelectorAll('.tabs button')){const k=b.dataset.tab;b.setAttribute('aria-selected',k===t);b.innerHTML=b.textContent+(nw[k]?' '+DOT:'')}
+  const looks=THEMES.concat(BURSTS),songs=POOL.filter(songOk).length;
+  $('achT').textContent={a:'Achievements',l:'Looks',m:'Music'}[t];
+  $('aSub').textContent=t==='a'?`${ACH.filter(a=>A[a[0]]).length} of ${ACH.length} unlocked`:t==='l'?`${looks.filter(q=>got(q.need)).length} of ${looks.length} unlocked · tap to use`:`What plays in your runs · ${songs} of ${POOL.length} songs`;
+  if(t==='a')achList();else picks();
+}
+function achList(){
   $('aList').innerHTML=ACH.map(([id,name,how,goal,prog])=>{
     const g=!!A[id],v=goal&&!g?Math.min(goal,prog()):0,hid=!g&&SECRET.has(id),r=hid?null:reward(id);
     if(hid){name='???';how='Secret'}
-    return`<li class="${g?'got':''}"><span class="ic" aria-hidden="true">${g?'★':'☆'}</span><span class="tx"><b>${name}${g&&A[id]>seen?'<em class="nw">NEW</em>':''}</b><small>${how}</small>${r?`<small class="rw">${g?'Unlocked':'Unlocks'} ${r[0]} ${r[1]}</small>`:''}${goal&&!g?`<span class="pr"><span class="bar"><i style="width:${v/goal*100}%"></i></span><small>${v} / ${goal}</small></span>`:''}</span></li>`}).join('');
-  store.set('pulse_achv',Date.now());
+    return`<li class="${g?'got':''}"><span class="ic" aria-hidden="true">${g?'★':'☆'}</span><span class="tx"><b>${name}${fresh(id,SEEN0.a)?DOT:''}</b><small>${how}</small>${r?`<small class="rw">${g?'Unlocked':'Unlocks'} ${r[0]} ${r[1]}</small>`:''}${goal&&!g?`<span class="pr"><span class="bar"><i style="width:${v/goal*100}%"></i></span><small>${v} / ${goal}</small></span>`:''}</span></li>`}).join('');
 }
 $('ach').addEventListener('click',e=>{
+  const tb=e.target.closest('[data-tab]');if(tb){if(tb.dataset.tab!==TAB)tab(tb.dataset.tab);return}
   const b=e.target.closest('.pk,.jk');if(!b)return;
   const k=b.dataset.k,id=b.dataset.id,c=centre(b);
   const it=k==='m'?{id,n:id?SONG[id][0]:'Shuffle',need:(BONUS.find(q=>q.id===id)||{}).need}:(k==='t'?THEMES:BURSTS).find(q=>q.id===id);
