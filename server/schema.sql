@@ -42,8 +42,9 @@ CREATE TABLE IF NOT EXISTS ban (
   at INTEGER NOT NULL DEFAULT (unixepoch())
 );
 
--- Posts per UTC day (day = days since 1970-01-01); the worker takes no more than LB_POSTS a day, so
--- a flood of posts can't use up D1's daily writes for everyone.
+-- Rows written per UTC day (day = days since 1970-01-01, n = estimated rows written by posts, /forget
+-- and the retention sweep); the worker writes no more than LB_WRITES a day, so a flood of posts can't
+-- use up D1's daily writes for everyone.
 CREATE TABLE IF NOT EXISTS budget (
   day INTEGER PRIMARY KEY,
   n INTEGER NOT NULL

@@ -728,9 +728,9 @@ function hint(txt){$('hint').textContent=txt;$('hint').classList.toggle('hide',!
 
 function start(kind){
   music(kind==='tut'?'menu':kind,kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.run={wob:0,out:0,bp:0};G.combo=0;G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;
-  // Endless: a fresh seed per run, so the leaderboard server can replay it (G.seed, G.taps)
+  // Endless: a fresh seed per run, so the leaderboard server can replay it (G.seed, G.taps); for a
+  // player with a name the server's (lbTake(), before the first shape), else a local one
   G.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;G.taps=kind==='tut'?null:[];G.tt=null;G.tok=null;
-  if(kind==='endless')lbStart();
   G.rng=kind==='daily'?mulberry(SEED):kind==='endless'?mulberry(G.seed):Math.random;
   if(kind==='daily'){
     // continue a daily left halfway: replay spec() for the rings already played to restore the RNG
@@ -739,7 +739,7 @@ function start(kind){
   }
   show(null);$('hud').classList.remove('hide');$('ban').classList.toggle('hide',kind!=='tut');
   hint(kind==='tut'?TUT[0].cap:G.res.length?'':'Tap anywhere when the shapes line up');
-  setPal((kind==='daily'?DAY:0)+G.res.length);next(true);
+  setPal((kind==='daily'?DAY:0)+G.res.length);if(kind==='endless')lbTake();else next(true);
 }
 function tutorial(after){
   G.after=after;
@@ -1225,9 +1225,11 @@ $('bCopy').onclick=async()=>{
    against the same rules and keeps what it computes, plus the country Cloudflare reads from the
    request (no IP stored). Boards: d<N> (Daily #N), w<N> (Endless, week N from Monday 2026-12-07 UTC),
    e (Endless, all time); each can be filtered to one country.
-   Endless runs need a token from the server (lbStart(), asked at the start of every Endless run of
-   a player with a name): it signs the run's seed and start time, so a run can't be posted sooner
-   than it can have taken, nor more than 6 h later. Runs played before entering a name can't post.
+   Endless runs of a player with a name use a seed the server picks (/start answers {seed,tok}; tok
+   signs seed and time), so nobody can choose a seed or replay one to learn it, and a run can't be
+   posted sooner than it can have taken, nor more than 6 h later. lbSeed() fetches the pair ahead
+   (LBS), lbTake() uses it at the first shape or waits for it up to 1.5 s; without one the run plays a
+   seed of its own and can't post. Runs played before entering a name can't post.
    pulse_lb: {p: random player id, n: name, d: last Daily posted, e: best Endless posted, wk: [week,
    best posted that week], rd/re: last ranks, nb: the server refused the name}; pulse_lbr: the best
    Endless run not posted yet ({seed,tok,taps,s,w}). Every post carries a fresh Cloudflare Turnstile
@@ -1294,14 +1296,28 @@ function tsToken(){
     ts.execute(TSW);
   }));
 }
-// Endless run token for G.seed (see above); G.tokP resolves once it is there or has failed
-function lbStart(){
-  if(!LBON||!lbs().n){G.tokP=null;return}
-  const seed=G.seed;
-  G.tokP=lbReq('/start',{seed}).then(j=>{if(G.seed===seed)G.tok=j.tok;return j.tok}).catch(()=>null);
+// Endless seed and token from the server (see above). LBS: the pair for the next run ({seed,tok,at,w}),
+// used only while fresh (30 min, same week); LBSP: the request fetching one
+let LBS=null,LBSP=null;
+const lbFresh=()=>LBS&&LBS.w===WEEK&&Date.now()-LBS.at<18e5;
+function lbSeed(){
+  if(!LBON||!lbs().n||LBSP||lbFresh())return;
+  LBSP=lbReq('/start',{}).then(j=>{if(Number.isInteger(j.seed)&&j.seed>0&&typeof j.tok==='string')LBS={seed:j.seed,tok:j.tok,at:Date.now(),w:WEEK}})
+    .catch(()=>{}).finally(()=>{LBSP=null});
 }
-// remember the run just ended if it beats what was posted this week (or ever) and what is waiting,
-// then post; a run whose token has not come back yet waits for it
+// first shape of an Endless run: take a fresh pair, or wait for one up to 1.5 s of game time (paused
+// time doesn't count), then go on with the run's own seed; then fetch the pair for the next run
+function lbTake(){
+  const v0=vt(performance.now());G.phase='wait';G.ring=null;lbSeed();
+  const go1=()=>{
+    if(!lbFresh()&&LBSP&&vt(performance.now())-v0<1500){G.pend={at:vt(performance.now())+50,fn:go1};return}
+    if(lbFresh()){G.seed=LBS.seed;G.tok=LBS.tok;LBS=null}
+    G.rng=mulberry(G.seed);next(true);lbSeed();
+  };
+  go1();
+}
+// remember the run just ended if it beats what was posted this week (or ever) and what is waiting
+// (only a run on the server's seed, with its token), then post
 function lbKeep(){
   if(!LB_||G.kind!=='endless'||!G.taps||!G.taps.length||G.score<=0){lbFlush();return}
   const run={seed:G.seed,taps:G.taps.slice(),s:G.score,w:WEEK},keep=tok=>{
@@ -1309,7 +1325,7 @@ function lbKeep(){
     const L=lbs(),w=store.get('pulse_lbr',null);
     if((run.s>wkBest(L)||run.s>(L.e||0))&&(!w||w.w!==WEEK||run.s>w.s))store.set('pulse_lbr',{...run,tok});
   };
-  if(G.tok){keep(G.tok);lbFlush()}else if(G.tokP)G.tokP.then(t=>{keep(t);lbFlush()});else lbFlush();
+  keep(G.tok);lbFlush();
 }
 let lbBusy=null;
 function lbFlush(){   // post whatever is waiting; resolves to true if something was posted (never rejects)
@@ -1404,7 +1420,7 @@ $('lbJ').addEventListener('submit',async e=>{
   e.preventDefault();const n=lbName($('lbN').value);
   if(!LBN.test(n)){$('lbS').textContent='2–14 letters or digits, please';$('lbN').focus();return}
   const L=lbs();L.n=n;delete L.nb;if(!L.p)L.p=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
-  store.set('pulse_lb',L);$('lbN').blur();lbJoin(false);
+  store.set('pulse_lb',L);$('lbN').blur();lbJoin(false);lbSeed();
   await lbFlush();lbTab(LBT);
 });
 function lbShow(){for(const b of document.querySelectorAll('.lbo'))b.classList.toggle('hide',!LBON)}

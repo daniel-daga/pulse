@@ -3,22 +3,28 @@
 //        on is false and the other routes answer 503 {error:'off'}
 //   GET  /top?b=d12|w3|e[&c=AT][&p=<pid>]  -> {top:[{n,c,s,h,r,me}], me:{rank,pct,s,c}|null, total, cc}
 //        c filters to one country; cc is the caller's country as Cloudflare sees it
-//   POST /start {seed} -> {tok}: an opted-in game asks at the start of every Endless run. tok signs
-//        the seed and the time; a post of that run must carry it, arrive no sooner than the run can
-//        have taken and within RUN_TTL, and counts for the week the run started in.
+//   POST /start -> {seed, tok}: the seed of an Endless run, picked here at random (never by the game,
+//        so nobody can choose a seed or play the same one again to learn it), and tok, which signs the
+//        seed and the time. An opted-in game asks ahead of its next Endless run. A post of that run
+//        must carry tok, arrive no sooner than the run can have taken after it was issued and within
+//        RUN_TTL, and counts for the week it was issued in. The request body is ignored.
 //   POST /post {p, n, ts, k:'daily'|'endless', d?, seed?, tok?, taps, s}: ts is a fresh Cloudflare
 //        Turnstile token (single use, 5 min), checked with the secret TS_SECRET: every post needs a
 //        browser that passed the check just before, so a bot can't post on its own. 403 {error:'human'}
 //        if it fails; the game keeps the run and tries again with a new token.
 //        daily -> {rank, pct, total, s}; endless -> {rank, pct, total, s, week, wrank, wpct, wtotal, ws}
 //   rank is exact up to EXACT; beyond it rank is null and pct says "top pct %" (from the hist table).
-//   503 {error:'busy'}: today's post budget (LB_POSTS) is spent; the game keeps the run and retries.
+//   503 {error:'busy'}: today's write budget (LB_WRITES) is spent; the game keeps the run and retries.
 //   POST /forget {p} -> {gone}: deletes every row of that player (GDPR Art. 17, the game's "Delete my
 //        scores"). The player id is the only key: it never leaves the player's browser except to here
 //        and is never in an answer, so knowing it is the proof.
 // Retention (scheduled(), cron in wrangler.toml, daily): Daily boards older than KEEP_D days and
 // weekly Endless boards older than KEEP_W weeks are deleted with their hist rows; the all-time board
 // stays until its player deletes it. The ban table is kept (it holds no name).
+// Write budget (budget table, per UTC day, LB_WRITES): D1 Free writes 100,000 rows a day, and every
+// index entry counts as a row. Posts, /forget and the retention sweep all take their writes from it
+// (estimated with W_ROW and W_HIST): a post that doesn't fit answers 'busy', /forget always runs
+// (it is the player's right), the sweep deletes only what fits and leaves the rest for the next days.
 // Kept cheap for D1 Free (5 million rows read a day): no query reads a whole board. Totals and
 // "top %" come from hist, exact ranks count at most EXACT rows, top lists are cached TTL ms per
 // isolate, and every route is rate-limited per IP (counted by Cloudflare, never stored).
@@ -33,11 +39,16 @@ import { replay, seedOf, dayNow } from './replay.js';
 
 const TOP = 50, EXACT = 100, TTL = 20000, MAXC = 500;
 const RUN_TTL = 6 * 36e5;   // an Endless run must be posted within 6 h of its start
-const SLACK = 7000;         // ms: the /start request may arrive up to 6 s after the run started
+const SLACK = 7000;         // ms: leeway for clocks and the time between the token and the first shape
 const SPREAD = 2;           // ms: taps scattering less than this are a script's (replay.js spreadOf)
 const F_EXACT = 1, F_STEADY = 2, F_FAST = 4, F_BAN = 8;   // flag bits, see above
 const KEEP_D = 90, KEEP_W = 13;   // retention: Daily boards (days), weekly boards (weeks)
-const POSTS = 6000;         // posts a UTC day (LB_POSTS overrides), so a flood can't use up D1's writes
+const WRITES = 90000;       // rows written a UTC day (LB_WRITES overrides), under D1 Free's 100,000
+// rows written per scores row (table, primary key, 3 indexes) and per hist row (table, primary key);
+// a Daily post: budget + 2 hist + 1 score, an Endless post: budget + 2 boards of (1 score + 4 hist)
+const W_ROW = 5, W_HIST = 2, W_DAILY = 1 + 2 * W_HIST + W_ROW, W_ENDLESS = 1 + 2 * (W_ROW + 4 * W_HIST);
+const SWEEP = 4000;         // most scores rows one sweep deletes; a bigger backlog goes on the next days
+const SWEEP_DAYS = 28;      // how far back past KEEP_D/KEEP_W the sweep looks for boards left over
 const NAME = /^(?!.*\p{M}{3})[\p{L}\p{N}][\p{L}\p{M}\p{N} _.\-]{1,13}$/u;
 const PID = /^[0-9a-f]{32}$/;
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
@@ -57,18 +68,19 @@ const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods
 const json = (o, st = 200, extra = {}) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json', ...cors, ...extra } });
 const err = (m, st = 400) => json({ error: m }, st);
 
-// run tokens: "<ms>.<HMAC-SHA256 of 'e|seed|ms', base64url>", key = secret LB_KEY
+// run tokens: "<ms>.<HMAC-SHA256 of 'r|seed|ms', base64url>", key = secret LB_KEY. ('r|': tokens from before the
+// server picked the seeds signed 'e|' and a seed of the game's choosing; they no longer count.)
 const enc = new TextEncoder();
 let KEY = null;
 const key = env => { if (!env.LB_KEY) throw new Error('LB_KEY not set'); return KEY ||= crypto.subtle.importKey('raw', enc.encode(env.LB_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']); };
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='), c => c.charCodeAt(0));
-const sign = async (env, seed, t) => t + '.' + b64(await crypto.subtle.sign('HMAC', await key(env), enc.encode('e|' + seed + '|' + t)));
+const sign = async (env, seed, t) => t + '.' + b64(await crypto.subtle.sign('HMAC', await key(env), enc.encode('r|' + seed + '|' + t)));
 // issue time of a valid token for this seed, else null
 async function issued(env, tok, seed) {
   const m = /^(\d{13})\.([\w-]{43})$/.exec(typeof tok === 'string' ? tok : '');
   if (!m) return null;
-  return await crypto.subtle.verify('HMAC', await key(env), unb64(m[2]), enc.encode('e|' + seed + '|' + m[1])) ? +m[1] : null;
+  return await crypto.subtle.verify('HMAC', await key(env), unb64(m[2]), enc.encode('r|' + seed + '|' + m[1])) ? +m[1] : null;
 }
 const seedOk = s => Number.isInteger(s) && s >= 1 && s <= 0xffffffff;
 
@@ -146,10 +158,8 @@ async function human(env, ts) {
 
 async function start(env, req) {
   if (await slow(env.RLI, ipOf(req))) return err('slow down', 429);
-  let q;
-  try { q = JSON.parse(await req.text()); } catch (e) { return err('json'); }
-  if (!q || !seedOk(q.seed)) return err('seed');
-  return json({ tok: await sign(env, q.seed, Math.floor(Date.now())) });
+  const seed = crypto.getRandomValues(new Uint32Array(1))[0] || 1;
+  return json({ seed, tok: await sign(env, seed, Math.floor(Date.now())) });
 }
 
 // Endless: keep the better of the stored and the new score, with its flag and spread; name and
@@ -165,10 +175,13 @@ function best(db, board, p, n, cc, run, flag, at, old) {
         score=MAX(score, excluded.score)`).bind(board, p, n, cc, run.score, run.shapes, at, flag, run.spread),
     ...histRow(db, board, p, 1)];
 }
-// one post off today's budget (UTC day): false once LB_POSTS posts have been taken
-async function spend(env, now) {
-  const max = +env.LB_POSTS || POSTS, day = Math.floor(now / 864e5);
-  return !!(await env.DB.prepare('INSERT INTO budget (day,n) VALUES (?1,1) ON CONFLICT(day) DO UPDATE SET n=n+1 WHERE n<?2 RETURNING n').bind(day, max).first());
+// w writes off today's budget (UTC day): false if they don't fit under LB_WRITES; must: take them
+// anyway (/forget, and the sweep, which has already checked)
+const maxW = env => +env.LB_WRITES || WRITES;
+async function spend(env, now, w, must = false) {
+  const day = Math.floor(now / 864e5);
+  return !!(await env.DB.prepare('INSERT INTO budget (day,n) SELECT ?1, ?3 WHERE ?3<=?2 OR ?4 ON CONFLICT(day) DO UPDATE SET n=n+?3 WHERE n+?3<=?2 OR ?4 RETURNING n')
+    .bind(day, maxW(env), w, must ? 1 : 0).first());
 }
 
 async function post(env, req) {
@@ -204,7 +217,7 @@ async function post(env, req) {
     if (at - t0 < run.dur * 1000 - SLACK) flag |= F_FAST;
   }
   if (await db.prepare('SELECT 1 FROM ban WHERE pid=?').bind(p).first()) flag |= F_BAN;
-  if (!(await spend(env, at))) return err('busy', 503);
+  if (!(await spend(env, at, q.k === 'daily' ? W_DAILY : W_ENDLESS))) return err('busy', 503);
   if (q.k === 'daily') {
     const b = 'd' + q.d, bk = bucket(b, run.score);
     // first post of the day only: hist counts the player only if there is no row yet, and if shown
@@ -234,19 +247,31 @@ async function forget(env, req) {
   if (results.length) {
     await db.batch([...results.flatMap(r => histRow(db, r.board, p, -1)), db.prepare('DELETE FROM scores WHERE pid=?').bind(p)]);
     for (const r of results) bust(r.board);
+    await spend(env, Date.now(), results.length * (W_ROW + 2 * W_HIST), true);
   }
   return json({ gone: results.length });
 }
 
-// retention: drop old Daily and weekly boards, a few back in case a run of the cron was missed.
-// Each board by its key (primary key prefix), so no query reads a whole table.
+// retention: drop old Daily and weekly boards, SWEEP_DAYS back in case runs of the cron were missed
+// or a backlog is left. Boards by their key (primary key prefix), so no query reads a whole table.
+// Deletes at most SWEEP rows, and only as many as today's write budget still holds; a board's hist
+// goes once its last row has. One batch of three statements, never empty (D1 refuses an empty batch;
+// in the first KEEP_D days the list of old boards is), so the cron stays within D1's queries per run.
 async function sweep(env, now = Date.now()) {
-  const db = env.DB, boards = [];
-  for (let i = 0; i < 14; i++) boards.push('d' + (dayNow(now) - KEEP_D - i), 'w' + (weekNow(now) - KEEP_W - Math.floor(i / 7)));
-  const old = [...new Set(boards)].filter(b => +b.slice(1) >= 1);
-  await db.batch(old.flatMap(b => [db.prepare('DELETE FROM scores WHERE board=?').bind(b), db.prepare('DELETE FROM hist WHERE board=?').bind(b)]));
-  await db.prepare('DELETE FROM budget WHERE day<?').bind(Math.floor(now / 864e5) - 7).run();
-  for (const b of old) bust(b);
+  const db = env.DB, day = Math.floor(now / 864e5), boards = [];
+  for (let i = 0; i < SWEEP_DAYS; i++) boards.push('d' + (dayNow(now) - KEEP_D - i), 'w' + (weekNow(now) - KEEP_W - Math.floor(i / 7)));
+  const list = [...new Set(boards)].filter(b => +b.slice(1) >= 1), old = JSON.stringify(list);
+  const used = (await db.prepare('SELECT n FROM budget WHERE day=?').bind(day).first())?.n || 0;
+  const rows = Math.max(0, Math.min(SWEEP, Math.floor((maxW(env) - used) / W_ROW) - 100));   // leave a little for hist
+  const OLD = 'SELECT value FROM json_each(?1)';
+  const [s, h] = await db.batch([
+    db.prepare(`DELETE FROM scores WHERE rowid IN (SELECT rowid FROM scores WHERE board IN (${OLD}) LIMIT ?2)`).bind(old, rows),
+    db.prepare(`DELETE FROM hist WHERE board IN (${OLD}) AND board NOT IN (SELECT board FROM scores WHERE board IN (${OLD}))`).bind(old),
+    db.prepare('DELETE FROM budget WHERE day<?').bind(day - 7)]);
+  const gone = s.meta.changes || 0, w = gone * W_ROW + (h.meta.changes || 0) * W_HIST;
+  if (w) await spend(env, now, w, true);
+  if (rows && gone >= rows) console.warn('sweep: more old rows than one run deletes; the rest goes on the next days');
+  if (gone) for (const b of list) bust(b);
 }
 
 export default {

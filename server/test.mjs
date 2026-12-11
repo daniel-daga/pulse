@@ -17,7 +17,7 @@ const stmt = (sql, a = []) => ({
   run: async () => { await 0; return { meta: { changes: db.prepare(sql).run(...a).changes } }; },
   x: () => db.prepare(sql).run(...a),
 });
-const DB = { prepare: s => stmt(s), batch: async l => { await 0; db.exec('BEGIN'); try { l.forEach(s => s.x()); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } } };
+const DB = { prepare: s => stmt(s), batch: async l => { await 0; if (!l.length) throw new Error('D1_ERROR: No SQL statements detected.'); db.exec('BEGIN'); try { const out = l.map(s => ({ meta: { changes: Number(s.x().changes) } })); db.exec('COMMIT'); return out; } catch (e) { db.exec('ROLLBACK'); throw e; } } };
 const env = { DB, LB_OFF: '0', LB_KEY: 'test-key', LB_BLOCK: 'badword', TS_SECRET: 'ts-secret' };
 // Cloudflare's Turnstile siteverify: token 'ok' passes (once), 'act' is for another action, 'down'
 // can't be checked; anything else fails
@@ -31,6 +31,12 @@ globalThis.fetch = async (url, init) => {
   return new Response(JSON.stringify({ success: ok || t === 'act', action: t === 'act' ? 'login' : 'post' }));
 };
 let tsN = 0;
+// /start picks the seed itself (crypto.getRandomValues); tests pin it so their runs stay the same
+const startRun = async seed => {
+  const g = crypto.getRandomValues;
+  crypto.getRandomValues = a => { a[0] = seed; return a; };
+  try { const r = await call('POST', '/start'); assert.equal(r.j.seed, seed); return r; } finally { crypto.getRandomValues = g; }
+};
 
 let now = Date.now();
 Date.now = () => now;
@@ -104,7 +110,6 @@ await t('score mismatch, bad day, bad body', async () => {
   assert.equal((await call('POST', '/post', { p: pid(3), n: 'Cid', k: 'daily', d: day, taps: r.taps, s: r.s + 10 })).j.error, 'score mismatch');
   assert.equal((await call('POST', '/post', { p: pid(3), n: 'Cid', k: 'daily', d: day + 5, taps: r.taps, s: r.s })).j.error, 'day');
   for (const b of ['null', '[]', '7', '"x"', '{']) assert.equal((await call('POST', '/post', b)).st, 400, b);
-  assert.equal((await call('POST', '/start', 'null')).st, 400);
 });
 
 await t('turnstile: every post needs a fresh token', async () => {
@@ -138,7 +143,7 @@ await t('endless: needs a token, not too fast, not too late, week of the start',
   const seed = 4242, r = make('endless', seed, 30, .01);
   const base = { p: pid(30), n: 'Eve', k: 'endless', seed, taps: r.taps, s: r.s };
   assert.equal((await call('POST', '/post', base)).j.error, 'token');
-  const { j: { tok } } = await call('POST', '/start', { seed });
+  const { j: { tok } } = await startRun(seed);
   const fast = await call('POST', '/post', { ...base, p: pid(32), tok });   // too fast: stored, hidden
   assert.equal(fast.st, 200); assert.equal(flagOf('e', pid(32)), 4); assert.equal(fast.j.total, 1);
   const o = make('endless', seed + 1, 30, .01);   // a token is for one seed only
@@ -156,14 +161,14 @@ await t('endless: needs a token, not too fast, not too late, week of the start',
 
 await t('endless: computed taps are hidden, a better clean run shows again', async () => {
   const seed = 99, r = make('endless', seed, 40, .001);
-  const { j: { tok } } = await call('POST', '/start', { seed });
+  const { j: { tok } } = await startRun(seed);
   now += r.dur * 1000;
   const a = await call('POST', '/post', { p: pid(31), n: 'Bot', k: 'endless', seed, tok, taps: r.taps, s: r.s });
   assert.equal(a.st, 200); assert.equal(flagOf('e', pid(31)), 2); assert.ok(db.prepare('SELECT spread FROM scores WHERE board=? AND pid=?').get('e', pid(31)).spread < 2);
   const { other, own } = await seen('e', pid(31));
   assert.ok(!other.top.some(e => e.n === 'Bot')); assert.equal(own.me.rank, a.j.rank); assert.ok(own.top.find(e => e.me).s === r.s);
   histOk();
-  const h = make('endless', 7, 45, .01), { j: { tok: t2 } } = await call('POST', '/start', { seed: 7 });
+  const h = make('endless', 7, 45, .01), { j: { tok: t2 } } = await startRun(7);
   assert.ok(h.s > r.s);
   now += h.dur * 1000;
   await call('POST', '/post', { p: pid(31), n: 'Bot', k: 'endless', seed: 7, tok: t2, taps: h.taps, s: h.s });
@@ -173,7 +178,8 @@ await t('endless: computed taps are hidden, a better clean run shows again', asy
 
 await t('endless: posts at the same time keep the best, hist stays right', async () => {
   const runs = [[1, 8], [2, 25], [3, 14]].map(([seed, len]) => ({ seed, ...make('endless', seed, len, .01) }));
-  const toks = await Promise.all(runs.map(r => call('POST', '/start', { seed: r.seed })));
+  const toks = [];
+  for (const r of runs) toks.push(await startRun(r.seed));   // one at a time: startRun pins the seed globally
   now += 120000;
   cc = 'DE';
   const out = await Promise.all(runs.map((r, i) => call('POST', '/post', { p: pid(40), n: 'Fay', k: 'endless', seed: r.seed, tok: toks[i].j.tok, taps: r.taps, s: r.s })));
@@ -183,7 +189,7 @@ await t('endless: posts at the same time keep the best, hist stays right', async
   histOk();
   // a worse run later: score stays, country follows the latest post
   cc = 'IT';
-  const w = { seed: 5, ...make('endless', 5, 3, .01) }, { j: { tok } } = await call('POST', '/start', { seed: 5 });
+  const w = { seed: 5, ...make('endless', 5, 3, .01) }, { j: { tok } } = await startRun(5);
   now += 60000;
   const a = await call('POST', '/post', { p: pid(40), n: 'Fay', k: 'endless', seed: 5, tok, taps: w.taps, s: w.s });
   assert.equal(a.j.s, best); assert.equal(db.prepare("SELECT cc FROM scores WHERE board='e' AND pid=?").get(pid(40)).cc, 'IT');
@@ -237,7 +243,7 @@ await t('rate limit for posts per IP, daily budget', async () => {
   for (let i = 0; i < 3; i++) st.push((await call('POST', '/post', { p: pid(300 + i), n: 'Hal', k: 'daily', d: day, taps: r.taps, s: r.s })).st);
   assert.deepEqual(st, [200, 200, 429]);
   delete env.RLP; ip = '1.1.1.1';
-  env.LB_POSTS = String(db.prepare('SELECT n FROM budget WHERE day=?').get(Math.floor(now / 864e5)).n + 1);
+  env.LB_WRITES = String(db.prepare('SELECT n FROM budget WHERE day=?').get(Math.floor(now / 864e5)).n + 10);   // room for one Daily post (W_DAILY)
   assert.equal((await call('POST', '/post', { p: pid(310), n: 'Ida', k: 'daily', d: day, taps: r.taps, s: r.s })).st, 200);
   const b = await call('POST', '/post', { p: pid(311), n: 'Jo', k: 'daily', d: day, taps: r.taps, s: r.s });
   assert.equal(b.st, 503); assert.equal(b.j.error, 'busy');
@@ -245,14 +251,14 @@ await t('rate limit for posts per IP, daily budget', async () => {
   now += 864e5;   // a new UTC day: a new budget
   const r2 = make('daily', seedOf(day + 1), 10, .012);
   assert.equal((await call('POST', '/post', { p: pid(311), n: 'Jo', k: 'daily', d: day + 1, taps: r2.taps, s: r2.s })).st, 200);
-  delete env.LB_POSTS; now -= 864e5;
+  delete env.LB_WRITES; now -= 864e5;
   histOk();
 });
 
 await t('forget: a player deletes all their rows, hist follows', async () => {
   const p = pid(400), r = make('daily', SEED, 10, .012);
   assert.equal((await call('POST', '/post', { p, n: 'Del', k: 'daily', d: day, taps: r.taps, s: r.s })).st, 200);
-  const seed = 4242, e = make('endless', seed, 15, .012), { j: { tok } } = await call('POST', '/start', { seed });
+  const seed = 4242, e = make('endless', seed, 15, .012), { j: { tok } } = await startRun(seed);
   now += e.dur * 1000;
   assert.equal((await call('POST', '/post', { p, n: 'Del', k: 'endless', seed, tok, taps: e.taps, s: e.s })).st, 200);
   now -= e.dur * 1000;
@@ -281,6 +287,53 @@ await t('retention: old Daily and weekly boards go, all time stays', async () =>
   assert.equal(db.prepare('SELECT board FROM scores WHERE pid=?').get(pid(500)).board, 'e');
   histOk();
   await call('POST', '/forget', { p: pid(500) });
+  histOk();
+});
+
+await t('retention: nothing old enough yet (first days) is no error', async () => {
+  const n = db.prepare('SELECT COUNT(*) AS n FROM scores').get().n;
+  await W.sweep(env, now);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM scores').get().n, n);
+  histOk();
+});
+
+await t('start: the server picks the seed, the body is ignored', async () => {
+  const a = await call('POST', '/start', { seed: 5 }), b = await call('POST', '/start', 'null');
+  for (const r of [a, b]) { assert.equal(r.st, 200); assert.ok(Number.isInteger(r.j.seed) && r.j.seed >= 1 && r.j.seed <= 0xffffffff); }
+  assert.notEqual(a.j.seed, b.j.seed);
+  const r = make('endless', 5, 10, .01);   // the seed the game asked for: its token is not for it
+  now += r.dur * 1000;
+  assert.equal((await call('POST', '/post', { p: pid(600), n: 'Kim', k: 'endless', seed: 5, tok: a.j.tok, taps: r.taps, s: r.s })).j.error, 'token');
+  now -= r.dur * 1000;
+});
+
+await t('write budget: sweep deletes only what fits, the rest on the next day; forget is charged', async () => {
+  const t0 = now; now = Date.UTC(2026, 11, 9) + (day + 90) * 864e5 + 3600e3;
+  const d = Math.floor(now / 864e5), old = 'd' + (day + 1), used = () => db.prepare('SELECT n FROM budget WHERE day=?').get(d)?.n || 0;
+  const ins = db.prepare("INSERT INTO scores (board,pid,name,cc,score,shapes,res,at) VALUES (?,?,'Old','',100,0,'',0)");
+  for (let i = 0; i < 3; i++) ins.run(old, pid(700 + i));
+  db.prepare("INSERT INTO hist (board,cc,b,n) VALUES (?, '', 10, 3)").run(old);
+  histOk();
+  env.LB_WRITES = String(used() + 5 * 102);   // room for 2 rows (W_ROW 5, 100 rows kept back)
+  const u0 = used();
+  await W.sweep(env, now);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM scores WHERE board=?').get(old).n, 1, 'two of three deleted');
+  assert.equal(used() - u0, 10, 'charged 2 rows');
+  assert.ok(db.prepare('SELECT 1 FROM hist WHERE board=?').get(old), 'hist stays while rows are left');
+  delete env.LB_WRITES; now += 864e5;
+  await W.sweep(env, now);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM scores WHERE board=?').get(old).n, 0);
+  assert.equal(db.prepare('SELECT 1 FROM hist WHERE board=?').get(old), undefined, 'hist goes with the last row');
+  histOk();
+  now = t0;
+  const p = pid(710), r = make('daily', SEED, 10, .012), dd = Math.floor(now / 864e5);
+  assert.equal((await call('POST', '/post', { p, n: 'Lou', k: 'daily', d: day, taps: r.taps, s: r.s })).st, 200);
+  const u1 = db.prepare('SELECT n FROM budget WHERE day=?').get(dd).n;
+  env.LB_WRITES = String(u1);   // budget full: posts are refused, forget still runs and is charged
+  assert.equal((await call('POST', '/post', { p: pid(711), n: 'Max', k: 'daily', d: day, taps: r.taps, s: r.s })).j.error, 'busy');
+  assert.equal((await call('POST', '/forget', { p })).j.gone, 1);
+  assert.equal(db.prepare('SELECT n FROM budget WHERE day=?').get(dd).n, u1 + 9);
+  delete env.LB_WRITES;
   histOk();
 });
 

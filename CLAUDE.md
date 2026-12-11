@@ -167,12 +167,16 @@ runs are never refused but hidden (shadow ban, `flag` <> 0: out of top lists, ra
 their player still sees them at their place, so scripts get nothing to tune against): taps within
 0.2 ms of the ideal time in more than max(5, a quarter) of a run, taps scattering under 2 ms
 (`spread`, `spreadOf()` in `server/replay.js`, stored for review), an Endless post sooner than the
-run can have taken, players in the `ban` table. Endless runs need a token (`lbStart()` posts the
-seed to `/start` at run start, once the player has a name; `G.tok`, signed with the secret
-`LB_KEY`): none after 6 h, and the run counts for the week it started in. Runs from before the name
-don't post. Posts are capped per IP (20/min) and per UTC day (`LB_POSTS`, `budget` table; past it
-503 `busy`, which the game keeps and retries like `off`), so fake player ids can't use up D1's
-writes. Every post needs a fresh Cloudflare Turnstile token (`ts`, single use, checked by the worker
+run can have taken, players in the `ban` table. Endless runs of a player with a name use a seed the server
+picks: `/start` answers `{seed, tok}` (tok signed with the secret `LB_KEY`), fetched ahead by
+`lbSeed()` (`LBS`, fresh 30 min, same week) and taken by `lbTake()` before the first shape, which
+waits for it up to 1.5 s of game time; without one the run plays its own seed and can't post. Never
+let the game pick the seed of a postable run (that let players choose or replay seeds). No token
+after 6 h; the run counts for the week the token was issued in. Runs from before the name don't
+post. Writes are capped per IP (20 posts/min) and per UTC day (`LB_WRITES` rows written, `budget`
+table, shared by posts, `/forget` and the retention cron; past it 503 `busy`, which the game keeps
+and retries like `off`), so fake player ids can't use up D1's writes. Run `schema.sql` on the remote
+database before every worker deploy (new indexes, e.g. `scores_pid` for `/forget`). Every post needs a fresh Cloudflare Turnstile token (`ts`, single use, checked by the worker
 with the secret `TS_SECRET`; 403 `human` if not, which the game keeps and retries), so a bot can't
 post on its own: `tsToken()` in the game, site key `TS_`, script loaded on the first post only,
 invisible unless Cloudflare wants a click (then `#ts` at the bottom, never during a run). It does

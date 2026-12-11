@@ -39,11 +39,14 @@ a script can still compute ideal tap times. What makes that harder:
     2 ms of noise is caught in 96 % of Dailies, 3 ms in 61 %, 4 ms in 25 %, 6 ms in 3 %.
   - 4: an Endless run posted sooner than it can have taken (below).
   - 8: the player is in the `ban` table.
-- Endless runs need a token: at the start of every run the game (only once the player has a name)
-  posts its seed to `/start` and gets it back signed with the time (`LB_KEY`). The post must carry
-  it, may not arrive sooner than the run can have taken (tap times plus the pauses between shapes,
-  minus 7 s for a slow `/start`) and not more than 6 h later; it counts for the week the run started
-  in. A forged 3000-shape run takes about an hour to post, and very long runs can't be posted at all.
+- Endless runs need a token, and the server picks their seed: `/start` answers a random seed and a
+  token that signs it with the time (`LB_KEY`). The game (only once the player has a name) asks
+  ahead of its next Endless run, so the pair is usually there when the run starts; if not, the first
+  shape waits for it up to 1.5 s, then the run goes on with a seed of its own and can't be posted.
+  Nobody can choose a seed or play the same one again to learn its shapes. The post must carry the
+  token, may not arrive sooner than the run can have taken after the token was issued (tap times plus
+  the pauses between shapes, minus 7 s) and not more than 6 h later; it counts for the week the
+  token was issued in. A forged 3000-shape run takes about an hour to post, and very long runs can't be posted at all.
   Runs played before entering a name are not posted.
 - Every post needs a fresh Cloudflare Turnstile token (`ts`; single use, valid 5 minutes), checked
   with the secret `TS_SECRET` against Cloudflare's siteverify (no IP sent along). So a post needs a
@@ -53,10 +56,15 @@ a script can still compute ideal tap times. What makes that harder:
   player with a name, never before; the check is invisible unless Cloudflare wants a click.
   It does not stop a person who solves the check and posts computed taps by hand.
 - Rate limits: 60 requests a minute per IP, of them 20 posts, and 10 posts a minute per player.
-- A post budget: at most `LB_POSTS` posts a UTC day (6000, `wrangler.toml`), counted in the
-  `budget` table. Player ids cost nothing, so a flood of fake players could otherwise use up D1's
-  daily writes and stop the leaderboard for everyone. Past the budget posts answer 503 `busy`; the
-  game keeps the run and posts it later.
+- A write budget: at most `LB_WRITES` rows written a UTC day (90000, `wrangler.toml`; D1 Free
+  allows 100,000 and counts every index entry), counted in the `budget` table. A Daily post takes
+  about 10, an Endless post about 27 (`W_DAILY`, `W_ENDLESS` in `worker.js`). Player ids cost
+  nothing, so a flood of fake players could otherwise use up D1's daily writes and stop the
+  leaderboard for everyone. Past the budget posts answer 503 `busy`; the game keeps the run and posts
+  it later. `/forget` always runs and is charged; the retention sweep deletes at most 4000 rows a run
+  and only what still fits, so a big backlog goes over the next days. It does not stop one person
+  who passes Turnstile again and again from using up the day's budget (20 posts a minute per IP):
+  a day without posts at worst, which ends at midnight UTC.
 
 None of this stops a script that adds 6 ms or more of noise (it still makes about 980 of 1000 in
 the Daily), nor a slowed-down game (a userscript slowing `performance.now` and
@@ -82,6 +90,12 @@ npx wrangler deploy                      # prints https://pulse-lb.<you>.workers
 
 Turnstile: Cloudflare dashboard → Turnstile → Add widget, hostname of the game (e.g.
 `daniel-daga.github.io`), widget mode Managed. It gives a site key (public) and a secret key.
+
+**Updating the worker:** run `schema.sql` on the remote database before every `npx wrangler deploy`
+(it is idempotent). New code can need a new index: `/forget` looks rows up by `scores_pid`, and
+without it every call reads the whole `scores` table. Deploy the worker and push the game together
+when the API changes (as when `/start` started picking the seed: an older game keeps its own seed,
+so its Endless runs are refused as `token` and dropped).
 
 Then set `const LB_='https://pulse-lb.<you>.workers.dev'` and `const TS_='<site key>'` in
 `index.html` and push. Deploy the worker and push the game together: an old game without `TS_`
@@ -124,7 +138,7 @@ running `schema.sql` again rebuilds it from `scores`.
   the next load. Scores waiting in players' browsers stay there and post once it is back on.
 - Server down or not reachable within 6 s: the same, "can't reach".
 - The game sends nothing at load; the first request comes when a player opens the leaderboard.
-  Once they have entered a name: posts after runs and a `/start` at the beginning of Endless runs.
+  Once they have entered a name: posts after runs and a `/start` ahead of Endless runs.
 
 ## Moderation
 

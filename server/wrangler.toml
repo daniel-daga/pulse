@@ -5,9 +5,10 @@ compatibility_date = "2026-12-01"
 # Kill switch: "1" hides the leaderboard in the game (/ping says off) and refuses the other routes.
 [vars]
 LB_OFF = "0"
-# Posts a UTC day, all players together (default 6000). D1 Free writes 100,000 rows a day and a post
-# writes up to about 15; past the budget posts answer 503 "busy" and wait in the game until tomorrow.
-LB_POSTS = "6000"
+# Rows written a UTC day, all players together (default 90000, under D1 Free's 100,000; every index
+# entry counts). A Daily post takes about 10, an Endless post about 27, /forget and the retention
+# sweep take theirs too. Past the budget posts answer 503 "busy" and wait in the game until tomorrow.
+LB_WRITES = "90000"
 # Secrets (not in this file): LB_KEY signs Endless run tokens (required), TS_SECRET is the Turnstile
 # secret key that checks the token on every post (required), LB_BLOCK lists words names may not
 # contain (optional). See README.
