@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Pulse</title>
-<meta name="description" content="A one-tap timing game for phones. A ring or shape shrinks or grows toward a thin target outline and the player taps the moment they line up, scored Perfect, Great, Okay or Miss. It has a daily challenge of ten rings that is the same for everyone and ends with a shareable result card and emoji grid with the link, plus an endless mode.">
+<meta name="description" content="A one-tap timing game for phones. A shape shrinks or grows toward a thin target outline and the player taps the moment they line up, scored Perfect, Great, Okay or Miss. It has a daily challenge of ten shapes that is the same for everyone and ends with a shareable result card and emoji grid with the link, plus an endless mode.">
 <meta name="theme-color" id="tc" content="#ff5b35">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -13,15 +13,15 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Pulse">
 <meta property="og:title" content="Pulse: a one-tap timing game">
-<meta property="og:description" content="Tap when the rings line up. Daily Challenge: the same 10 rings for everyone. Share your grid.">
+<meta property="og:description" content="Tap when the shapes line up. Daily Challenge: the same 10 shapes for everyone. Share your grid.">
 <meta property="og:url" content="https://daniel-daga.github.io/pulse/">
 <meta property="og:image" content="https://daniel-daga.github.io/pulse/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Pulse: a glowing ring closing on a target ring. Tap when the rings line up.">
+<meta property="og:image:alt" content="Pulse: a glowing shape closing on a target outline. Tap when the shapes line up.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Pulse: a one-tap timing game">
-<meta name="twitter:description" content="Tap when the rings line up. Same 10 rings for everyone, every day.">
+<meta name="twitter:description" content="Tap when the shapes line up. Same 10 shapes for everyone, every day.">
 <meta name="twitter:image" content="https://daniel-daga.github.io/pulse/og.png">
 <style>
 /* fonts self-hosted (latin subset, variable weight, SIL OFL: fonts/OFL-*.txt) */
@@ -108,7 +108,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 <section class="ov" id="menu">
   <div><div class="logo" id="logo"></div><h1>Pulse</h1><p class="sub">A one-tap timing game.</p></div>
   <div class="btns">
-    <button class="b1" id="bDaily"><span id="dT">Daily Challenge</span><small id="dS">10 rings · same for everyone</small><div class="mini" id="dM"></div></button>
+    <button class="b1" id="bDaily"><span id="dT">Daily Challenge</span><small id="dS">10 shapes · same for everyone</small><div class="mini" id="dM"></div></button>
     <button class="b2" id="bEndless"><span>Endless</span><small id="bestTxt">Best 0</small></button>
     <button class="b3" id="bHow">How to play</button>
   </div>
@@ -179,9 +179,9 @@ const INK='#fff8ee';
 const TUT=[
   {type:'in',rt:.16,r0:.62,v:.2,cap:'Tap anywhere when the shapes line up'},
   {type:'in',rt:.17,r0:.62,v:.2,sh:{n:3,rot:-Math.PI/2,spin:0,a:'#a6ecff',b:'#a6ecff'},cap:'Shapes too: tap when the outlines match'},
-  {type:'out',rt:.16,r0:.62,v:.13,cap:'Reverse: the ring grows from the middle'},
+  {type:'out',rt:.16,r0:.62,v:.13,cap:'Reverse: the shape grows from the middle'},
   {type:'wob',rt:.14,r0:.62,v:.28,cap:'Wobble: it speeds up and slows down'},
-  {type:'ghost',rt:.16,r0:.62,v:.22,cap:'Blind: the ring fades out. Keep the rhythm'}];
+  {type:'ghost',rt:.16,r0:.62,v:.22,cap:'Blind: the shape fades out. Keep the rhythm'}];
 const HOLD=900;   // ms the ring stays frozen after Resume, so the player can find it again
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
@@ -423,7 +423,7 @@ function hud(){
 }
 // Endless: score = points per grade as in the Daily (GR), plus the count of rings hit (G.rings).
 // Bests: pulse_hi (points), pulse_best (rings; was the only Endless best before points existed).
-function rings(n){return n+(n===1?' ring':' rings')}
+function rings(n){return n+(n===1?' shape':' shapes')}
 function saveBest(){
   G.newBest=G.score>store.get('pulse_hi',0);if(G.newBest)store.set('pulse_hi',G.score);
   if(G.rings>store.get('pulse_best',0))store.set('pulse_best',G.rings);
@@ -446,7 +446,7 @@ function start(kind){
 function tutorial(after){
   G.after=after;
   $('banT').textContent=after?'Warm-up first':'Warm-up';
-  $('banS').textContent=TUT.length+' practice rings · not scored'+(after==='daily'?' · then Daily Challenge #'+DAY:after==='endless'?' · then Endless':'');
+  $('banS').textContent=TUT.length+' practice shapes · not scored'+(after==='daily'?' · then Daily Challenge #'+DAY:after==='endless'?' · then Endless':'');
   start('tut');
 }
 function next(first){
@@ -573,7 +573,7 @@ function menu(){
   $('bDaily').className=done?'b2 done':'b1';$('bEndless').className=done?'b1':'b2';
   $('dT').textContent=done?'✓ Daily Challenge #'+DAY+' · '+d.s:'Daily Challenge #'+DAY;
   $('dM').innerHTML=done?d.r.map(g=>`<i style="background:${GR[g][3]}"></i>`).join(''):'';
-  $('dS').textContent=done?'Played today':d?'Continue · '+d.r.length+' / 10':store.get('pulse_tut',0)?'10 rings · same for everyone':'Short warm-up, then 10 rings';
+  $('dS').textContent=done?'Played today':d?'Continue · '+d.r.length+' / 10':store.get('pulse_tut',0)?'10 shapes · same for everyone':'Short warm-up, then 10 shapes';
   $('bestTxt').textContent=store.get('pulse_tut',0)?'Best '+store.get('pulse_hi',0):'Short warm-up first';
   tick();
 }

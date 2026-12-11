@@ -1,20 +1,20 @@
 # Pulse
 
-**A one-tap timing game. Tap when the rings line up.**
+**A one-tap timing game. Tap when the shapes line up.**
 
 ▶ **Play: https://daniel-daga.github.io/pulse/** (made for phones, works on desktop too: tap, click or Space)
 
 [![Pulse](og.png)](https://daniel-daga.github.io/pulse/)
 
-- **Daily Challenge**: 10 rings, the same for everyone each day. Share your result as an emoji grid.
+- **Daily Challenge**: 10 shapes, the same for everyone each day. Share your result as an emoji grid.
 - **Endless**: it gets faster and stranger until your first miss.
-- Graded Perfect / Great / Okay / Miss on how close the rings are when you tap.
+- Graded Perfect / Great / Okay / Miss on how close the shapes are when you tap.
 
 ## How it's built
 
 - One `index.html`: canvas and vanilla JS. No framework, no build step, no server, no accounts.
 - No ads, no tracking, no cookies, no third-party requests. Fonts are self-hosted, and progress stays in your browser's `localStorage`.
-- The daily rings come from a seeded PRNG (mulberry32, seeded with the date), so everyone gets the same Daily without a backend.
+- The daily shapes come from a seeded PRNG (mulberry32, seeded with the date), so everyone gets the same Daily without a backend.
 - The music (13 chiptune songs) is composed in code and played live with Web Audio. `node tools/gen_midi.mjs` exports it to `music/*.mid`.
 
 To run it locally, open `index.html` in a browser, or serve the folder with any static server.

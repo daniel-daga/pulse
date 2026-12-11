@@ -32,8 +32,8 @@ window.draw=async(kind)=>{
     ring(x,X,Y,138,INK,10,0,0,1);
     x.textBaseline='alphabetic';x.textAlign='left';
     x.font='800 132px Unbounded';x.fillStyle='rgba(0,0,0,.22)';x.fillText('Pulse',80,262);x.fillStyle=INK;x.fillText('Pulse',80,254);
-    x.font='600 44px "DM Sans"';x.fillStyle=INK;x.fillText('Tap when the rings line up.',84,334);
-    x.globalAlpha=.85;x.font='400 30px "DM Sans"';x.fillText('Daily Challenge: same 10 rings for everyone.',84,392);x.globalAlpha=1;
+    x.font='600 44px "DM Sans"';x.fillStyle=INK;x.fillText('Tap when the shapes line up.',84,334);
+    x.globalAlpha=.85;x.font='400 30px "DM Sans"';x.fillText('Daily Challenge: same 10 shapes for everyone.',84,392);x.globalAlpha=1;
     const sq=['#8af5a8','#8af5a8','#ffe066','#8af5a8','#ffa94d'];
     sq.forEach((col,i)=>{x.fillStyle=col;x.beginPath();x.roundRect(84+i*62,452,50,50,10);x.fill()});
   } else {
