@@ -30,9 +30,14 @@
 /* VOICE: punchy arcade, one tap, readable in one second
    IDEA: a metronome pulse — a ring closing on a solid disc
    PICTURE: the play field itself; disc with shadow plane and light edge, glowing ring
-   COLOUR and TYPE: one saturated field that shifts every ring, cream ink, deep disc; Unbounded + DM Sans
+   COLOUR and TYPE: neon on a dark field tinted by the palette colour (shifts every shape), cream
+   ink as the white-hot core, glowing outlines instead of filled slabs; Unbounded + DM Sans
    LAYOUT: title top, field centre, two chunky buttons bottom; same in both themes */
-:root{color-scheme:dark;--bg:#ff5b35;--deep:#5e1606;--ink:#fff8ee}
+:root{color-scheme:dark;--bg:#160704;--ink:#fff8ee;--neon:#ff6a47;
+  /* set from the palette by setPal(): --bg the dark field, --neon its neon colour */
+  --line:color-mix(in srgb,var(--neon) 60%,transparent);--soft:color-mix(in srgb,var(--neon) 32%,transparent);
+  --panel:color-mix(in srgb,var(--neon) 8%,rgba(0,0,0,.3));
+  --tglow:0 0 4px var(--neon),0 0 18px var(--neon),0 0 44px color-mix(in srgb,var(--neon) 60%,transparent)}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;margin:0;padding:0}
 html,body{height:100%}
@@ -51,7 +56,7 @@ canvas{position:fixed;inset:0;display:block}
 .hud{align-items:center}
 .hud #hr{text-align:right;white-space:pre-line;line-height:1.35}
 .hl{display:flex;align-items:center;gap:10px}
-#bPause{pointer-events:auto;min-height:0;width:44px;height:44px;padding:0;flex:none;flex-direction:row;gap:5px;border-radius:14px;background:rgba(255,255,255,.1)}
+#bPause{pointer-events:auto;min-height:0;width:44px;height:44px;padding:0;flex:none;flex-direction:row;gap:5px;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft)}
 #bPause i{display:block;width:5px;height:16px;border-radius:2px;background:var(--ink)}
 .hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 40px);text-align:center;font-weight:600;font-size:16px;opacity:.9;pointer-events:none;padding:0 24px;animation:breathe 1.6s ease-in-out infinite}
 @keyframes breathe{50%{opacity:.45}}
@@ -60,7 +65,7 @@ canvas{position:fixed;inset:0;display:block}
 <p class="hint hide" id="hint">Tap anywhere when the shapes line up</p>
 <style>
 /* warm-up banner: makes clear the tutorial is practice, not the Daily the player just picked */
-.banner{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 76px);transform:translateX(-50%);width:min(340px,calc(100% - 40px));display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 18px 13px;border-radius:18px;background:var(--deep);color:var(--ink);text-align:center;pointer-events:none;box-shadow:0 5px 0 rgba(0,0,0,.25);animation:drop .45s cubic-bezier(.3,1.4,.5,1)}
+.banner{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 76px);transform:translateX(-50%);width:min(340px,calc(100% - 40px));display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 18px 13px;border-radius:18px;background:color-mix(in srgb,var(--bg) 82%,transparent);color:var(--ink);text-align:center;pointer-events:none;box-shadow:inset 0 0 0 1.5px var(--line),0 0 22px var(--soft);animation:drop .45s cubic-bezier(.3,1.4,.5,1)}
 .banner b{font:800 19px/1.2 Unbounded,system-ui,sans-serif}
 .banner small{font-size:14px;opacity:.85}
 @keyframes drop{from{transform:translate(-50%,-24px);opacity:0}}
@@ -75,9 +80,10 @@ h1{font:800 clamp(52px,17vw,76px)/1.05 Unbounded,system-ui,sans-serif;letter-spa
 button{font:inherit;color:inherit;border:0;cursor:pointer;border-radius:20px;min-height:56px;padding:14px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .08s,box-shadow .08s}
 button span{font:600 18px/1.2 Unbounded,system-ui,sans-serif}
 button small{font-size:14px;opacity:.8;margin-top:3px}
-.b1{background:var(--ink);color:var(--deep);box-shadow:0 6px 0 rgba(0,0,0,.28)}
-.b2{background:var(--deep);color:var(--ink);box-shadow:0 6px 0 rgba(0,0,0,.28)}
-.b1:active,.b2:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
+.b1{background:color-mix(in srgb,var(--neon) 18%,transparent);color:var(--ink);text-shadow:0 0 12px var(--neon);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--neon) 55%,#fff),0 0 0 1px var(--neon),0 0 24px color-mix(in srgb,var(--neon) 55%,transparent),inset 0 0 20px color-mix(in srgb,var(--neon) 40%,transparent)}
+.b2{background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line),0 0 14px var(--soft)}
+.b1:active,.b2:active{transform:scale(.97);filter:brightness(1.3)}
+h1,.big,.pt,.hud #score{text-shadow:var(--tglow)}   /* titles and scores: neon lettering */
 .b3{background:none;min-height:44px;text-decoration:underline;text-underline-offset:4px;font-weight:600}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .tiny{font-size:13px;opacity:.75;margin-top:14px}
@@ -90,10 +96,10 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #menu button span{font-size:22px}
 /* Daily already played: the button turns into a quiet outlined result card (tick, score, mini
    result row, countdown) and Endless becomes the bright primary button */
-#menu .done{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--ink) 55%,transparent)}
-#menu .done:active{transform:none;box-shadow:inset 0 0 0 3px var(--ink)}
+#menu .done{background:transparent;color:var(--ink);text-shadow:none;filter:none;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 35%,transparent)}
+#menu .done:active{transform:none;box-shadow:inset 0 0 0 1.5px var(--ink)}
 .mini{display:flex;gap:4px;margin-top:7px}
-.mini i{display:block;width:14px;height:14px;border-radius:4px}
+.mini i{display:block;width:14px;height:14px;border-radius:4px;box-shadow:0 0 7px currentColor}
 .mini:empty{display:none}
 @keyframes nudge{0%,100%{transform:none}35%{transform:scale(1.06)}65%{transform:scale(.98)}}
 #menu.nudge .b1,#menu.nudge .b2{animation:nudge .42s ease-out}
@@ -101,12 +107,12 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 /* tip jar: plain link (no Buy Me a Coffee script or image, so nothing loads from them), pinned to
    the bottom; the menu keeps room for it so the centred buttons never overlap it */
 #menu{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
-.bmc{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:rgba(0,0,0,.18);color:var(--ink);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
+.bmc{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft);color:var(--ink);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
 .bmc:active{transform:translateX(-50%) scale(.96)}
 .bmc:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .row{display:flex;justify-content:center;gap:6px}
 .row .b3{padding:10px 10px;flex-direction:row;gap:6px}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 30%,transparent)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px var(--soft),0 0 10px var(--neon)}
 </style>
 <section class="ov" id="menu">
   <div><div class="logo" id="logo"></div><h1>Pulse</h1><p class="sub">A one-tap timing game.</p></div>
@@ -119,18 +125,18 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 </section>
 
 <style>
-#end{justify-content:center;gap:18px;background:color-mix(in srgb,var(--deep) 35%,transparent)}
+#end{justify-content:center;gap:18px;background:color-mix(in srgb,var(--bg) 45%,transparent)}
 .lab{font-weight:600;font-size:16px}
 .big{font:800 clamp(64px,22vw,104px)/1 Unbounded,system-ui,sans-serif;letter-spacing:-.03em}
-.grid{display:grid;grid-template-columns:repeat(5,34px);gap:8px;padding:14px;background:var(--deep);border-radius:20px;box-shadow:0 6px 0 rgba(0,0,0,.25)}
-.grid i{display:block;width:34px;height:34px;border-radius:9px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
-textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,sans-serif;background:var(--deep);color:var(--ink);border:0;border-radius:14px;padding:10px 12px;resize:none;user-select:text;-webkit-user-select:text}
+.grid{display:grid;grid-template-columns:repeat(5,34px);gap:8px;padding:14px;background:var(--panel);border-radius:20px;box-shadow:inset 0 0 0 1.5px var(--line),0 0 22px var(--soft)}
+.grid i{display:block;width:34px;height:34px;border-radius:9px;box-shadow:0 0 12px currentColor,inset 0 0 0 1.5px rgba(255,255,255,.45)}
+textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,sans-serif;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft);color:var(--ink);border:0;border-radius:14px;padding:10px 12px;resize:none;user-select:text;-webkit-user-select:text}
 </style>
 <style>
-#pause{justify-content:center;gap:32px;background:color-mix(in srgb,var(--deep) 84%,transparent)}
+#pause{justify-content:center;gap:32px;background:color-mix(in srgb,var(--bg) 84%,transparent)}
 @supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){
-  #pause{background:color-mix(in srgb,var(--deep) 58%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}
-  #end{background:color-mix(in srgb,var(--deep) 45%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}}
+  #pause{background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}
+  #end{background:color-mix(in srgb,var(--bg) 50%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}}
 /* every screen change is a circle growing out of where it was triggered: go() in JS runs it as a
    View Transition and animates the new view's clip-path; the old view stays put underneath */
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
@@ -159,45 +165,44 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
   <p class="tiny" id="eNext"></p>
 </section>
 <style>
-/* achievements + looks: a scrolling sheet on the plain field colour; picking a theme recolours it at once */
+/* achievements + looks: a scrolling sheet on the neon field; picking a theme recolours it at once */
 #ach{justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;padding-top:calc(env(safe-area-inset-top) + 72px)}
 #ach .in{width:min(440px,100%);display:flex;flex-direction:column;gap:10px;text-align:left}
 #ach .head{text-align:center;margin-bottom:6px}
 #ach .pt{font-size:clamp(30px,9vw,44px)}
 #pkB{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 #ach h3{font:600 15px/1.2 Unbounded,system-ui,sans-serif;margin-top:16px;opacity:.92}
-#bBack{position:fixed;top:calc(env(safe-area-inset-top) + 16px);left:20px;z-index:5;min-height:0;width:44px;height:44px;padding:0;border-radius:14px;background:rgba(0,0,0,.18)}
+#bBack{position:fixed;top:calc(env(safe-area-inset-top) + 16px);left:20px;z-index:5;min-height:0;width:44px;height:44px;padding:0;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft)}
 #bBack svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.pk{min-height:0;padding:10px 4px 8px;border-radius:16px;background:rgba(0,0,0,.16);gap:6px;font-size:12px;font-weight:600;line-height:1.2}
-.pk .sw{position:relative;display:block;width:44px;height:44px;border-radius:50%;box-shadow:0 3px 0 rgba(0,0,0,.25)}
-.pk .sw canvas{position:static;display:block;width:100%;height:100%;border-radius:50%;background:var(--deep)}
-.pk.on{box-shadow:inset 0 0 0 3px var(--ink)}
+.pk{min-height:0;padding:10px 4px 8px;border-radius:16px;background:var(--panel);gap:6px;font-size:12px;font-weight:600;line-height:1.2}
+.pk .sw{position:relative;display:block;width:44px;height:44px;border-radius:50%;box-shadow:0 0 14px var(--soft)}
+.pk .sw canvas{position:static;display:block;width:100%;height:100%;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 1px var(--soft)}
+.pk.on,.jk.on{box-shadow:inset 0 0 0 2px var(--neon),0 0 16px var(--soft)}
 .pk.lock{opacity:.55}
 .pk.lock .sw::after{content:'';position:absolute;inset:0;border-radius:50%;background:rgba(0,0,0,.5)}
 .pk .lk{position:absolute;z-index:1;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;fill:var(--ink)}
 .jb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.jk{min-height:44px;padding:8px 12px;border-radius:14px;background:rgba(0,0,0,.16);flex-direction:row;justify-content:flex-start;gap:8px;font-size:14px;font-weight:600;line-height:1.2;text-align:left}
-.jk.on{box-shadow:inset 0 0 0 3px var(--ink)}
+.jk{min-height:44px;padding:8px 12px;border-radius:14px;background:var(--panel);flex-direction:row;justify-content:flex-start;gap:8px;font-size:14px;font-weight:600;line-height:1.2;text-align:left}
 .jk.lock{opacity:.55}
 .jk svg{flex:none;width:15px;height:15px;fill:var(--ink)}
 #pkH{min-height:1.5em;font-size:14px;opacity:.9;text-align:center}
 .alist{list-style:none;display:flex;flex-direction:column;gap:8px}
-.alist li{display:flex;gap:12px;align-items:center;padding:10px 14px 10px 10px;border-radius:16px;background:rgba(0,0,0,.14)}
-.alist li.got{background:var(--deep)}
+.alist li{display:flex;gap:12px;align-items:center;padding:10px 14px 10px 10px;border-radius:16px;background:rgba(255,255,255,.04)}
+.alist li.got{background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--line),0 0 14px var(--soft)}
 .alist .ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:19px;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ink) 40%,transparent);opacity:.7}
-.alist .got .ic{background:var(--ink);color:var(--deep);box-shadow:none;opacity:1}
+.alist .got .ic{background:var(--ink);color:var(--bg);box-shadow:0 0 0 2px var(--neon),0 0 14px var(--neon);opacity:1}
 .alist .tx{flex:1}
 .alist b{display:block;font:600 15px/1.25 Unbounded,system-ui,sans-serif}
 .alist small{display:block;font-size:13px;opacity:.85;line-height:1.35}
 .alist .rw{opacity:1;font-weight:600}
 .pr{display:flex;align-items:center;gap:10px;margin-top:6px}
 .pr small{flex:none;font-weight:600;font-variant-numeric:tabular-nums}
-.bar{flex:1;display:block;height:6px;border-radius:3px;background:rgba(0,0,0,.22);overflow:hidden}
-.bar i{display:block;height:100%;border-radius:3px;background:var(--ink)}
-.tabs{display:flex;gap:4px;padding:4px;border-radius:18px;background:rgba(0,0,0,.18)}
+.bar{flex:1;display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.1)}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--ink);box-shadow:0 0 0 1px var(--neon),0 0 10px var(--neon)}
+.tabs{display:flex;gap:4px;padding:4px;border-radius:18px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft)}
 .tabs button{flex:1 1 auto;min-height:42px;padding:8px 10px;border-radius:14px;background:transparent;flex-direction:row;gap:6px;font:600 clamp(11px,3.4vw,13px)/1.1 Unbounded,system-ui,sans-serif;white-space:nowrap}
-.tabs button[aria-selected="true"]{background:var(--ink);color:var(--deep)}
+.tabs button[aria-selected="true"]{background:color-mix(in srgb,var(--neon) 22%,transparent);text-shadow:0 0 10px var(--neon);box-shadow:inset 0 0 0 1.5px var(--neon),0 0 14px var(--soft)}
 .tabs .dot,.alist .dot,.jk .dot{background:currentColor;box-shadow:none;width:8px;height:8px}
 #aSub{text-align:center;margin:2px 0 4px;font-size:15px}
 .alist b .dot{margin-left:8px;vertical-align:2px}
@@ -207,9 +212,9 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 #tabL h3:first-child{margin-top:4px}
 #ach .btns{margin:22px auto 0}
 /* unlock toast: drops in under the HUD, one at a time */
-.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 76px);transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 40px);padding:10px 18px 11px 10px;border-radius:18px;background:var(--ink);color:var(--deep);box-shadow:0 5px 0 rgba(0,0,0,.25);pointer-events:none;animation:drop .45s cubic-bezier(.3,1.4,.5,1);transition:opacity .25s,transform .25s}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 76px);transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 40px);padding:10px 18px 11px 10px;border-radius:18px;background:color-mix(in srgb,var(--bg) 88%,transparent);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line),0 0 24px var(--soft);pointer-events:none;animation:drop .45s cubic-bezier(.3,1.4,.5,1);transition:opacity .25s,transform .25s}
 .toast.out{opacity:0;transform:translate(-50%,-14px)}
-.toast .ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--deep);color:var(--ink);font-size:19px}
+.toast .ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);box-shadow:0 0 14px var(--neon);font-size:19px}
 .toast b{display:block;font:800 16px/1.2 Unbounded,system-ui,sans-serif}
 .toast small{display:block;font-size:13px;font-weight:600;opacity:.8}
 </style>
@@ -230,7 +235,7 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 <button id="bMus" class="hide" aria-label="Music" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V5.5l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/><line class="x" x1="3" y1="3" x2="21" y2="21"/></svg></button>
 <style>
 /* music toggle: corner icon on menu, pause and end screens (in play the HUD owns the corners) */
-#bMus{position:fixed;top:calc(env(safe-area-inset-top) + 16px);right:20px;z-index:5;min-height:0;width:44px;height:44px;padding:0;border-radius:14px;background:rgba(0,0,0,.18)}
+#bMus{position:fixed;top:calc(env(safe-area-inset-top) + 16px);right:20px;z-index:5;min-height:0;width:44px;height:44px;padding:0;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft)}
 #bMus svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #bMus circle{fill:var(--ink)}
 #bMus .x{display:none}
@@ -373,7 +378,7 @@ const WD=3200;   // ms a menu wave takes to cross the whole screen
 function size(){DPR=Math.min(devicePixelRatio||1,2.5);W=innerWidth;H=innerHeight;S=Math.min(W,H,640);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px'}
 addEventListener('resize',size);size();
 
-function setPal(i){pi=i;const P=look().t.pal;pal=P[((i%P.length)+P.length)%P.length];root.style.setProperty('--bg',pal[0]);root.style.setProperty('--deep',pal[1])}   // theme-color: frame()
+function setPal(i){pi=i;const P=look().t.pal;pal=P[((i%P.length)+P.length)%P.length];const f=fieldOf(pal[0]);root.style.setProperty('--bg',f.hex);root.style.setProperty('--neon',f.nhex)}   // theme-color: frame()
 
 /* ---------- audio + haptics ---------- */
 function audio(){if(!ac){try{const A=window.AudioContext||window.webkitAudioContext;if(A)ac=new A()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});if(ac&&!M&&MW)music(MW)}
@@ -758,7 +763,7 @@ function result(kind,score,res){
   $('eLab').textContent=kind==='daily'?'Daily Challenge #'+DAY:'Endless';
   $('eScore').textContent=score;
   $('eSub').textContent=kind==='daily'?'out of 1000':rings(n)+(G.newBest&&score>0?' · new best':' · best '+best);
-  $('eGrid').innerHTML=shown.map(g=>`<i style="background:${GR[g][3]}" title="${GR[g][1]}"></i>`).join('');
+  $('eGrid').innerHTML=shown.map(g=>`<i style="background:${GR[g][3]};color:${GR[g][3]}" title="${GR[g][1]}"></i>`).join('');
   const c=[0,1,2,3].map(i=>res.filter(g=>g===i).length);
   $('eStats').textContent=`${c[0]} perfect · ${c[1]} great · ${c[2]} okay · ${c[3]} miss`;
   $('aT').textContent=kind==='daily'?'Play endless':'Play again';
@@ -785,7 +790,7 @@ function menu(){
   const d=store.get('pulse_d'+DAY,null),done=d&&d.r.length>=10;
   $('bDaily').className=done?'b2 done':'b1';$('bEndless').className=done?'b1':'b2';
   $('dT').textContent=done?'✓ Daily Challenge #'+DAY+' · '+d.s:'Daily Challenge #'+DAY;
-  $('dM').innerHTML=done?d.r.map(g=>`<i style="background:${GR[g][3]}"></i>`).join(''):'';
+  $('dM').innerHTML=done?d.r.map(g=>`<i style="background:${GR[g][3]};color:${GR[g][3]}"></i>`).join(''):'';
   $('dS').textContent=done?'Played today':d?'Continue · '+d.r.length+' / 10':store.get('pulse_tut',0)?'10 shapes · same for everyone':'Short warm-up, then 10 shapes';
   $('bestTxt').textContent=store.get('pulse_tut',0)?'Best '+store.get('pulse_hi',0):'Short warm-up first';
   const nw=news(seen()),n=ACH.filter(a=>A[a[0]]).length;
@@ -805,7 +810,7 @@ function news(sn){return{a:ACH.some(q=>fresh(q[0],sn.a)),l:THEMES.concat(BURSTS)
 let TAB='a',SEEN0={a:0,l:0,m:0};   // SEEN0: seen at the start of this visit, so dots stay while the screen is open
 function picks(){
   const l=look(),pk=(it,k,on,sw)=>`<button class="pk${on?' on':''}${got(it.need)?'':' lock'}" data-k="${k}" data-id="${it.id}" aria-pressed="${on}" aria-label="${it.n}${got(it.need)?'':' (locked)'}">${sw}${it.n}${fresh(it.need,SEEN0.l)?DOT:''}</button>`;
-  $('pkT').innerHTML=THEMES.map(t=>pk(t,'t',l.t===t,`<i class="sw" style="background:conic-gradient(${t.pal.map((p,i,a)=>`${p[0]} ${i/a.length*360}deg ${(i+1)/a.length*360}deg`).join(',')})">${got(t.need)?'':LOCK}</i>`)).join('');
+  $('pkT').innerHTML=THEMES.map(t=>pk(t,'t',l.t===t,`<i class="sw" style="background:conic-gradient(${t.pal.map((p,i,a)=>`${fieldOf(p[0]).nhex} ${i/a.length*360}deg ${(i+1)/a.length*360}deg`).join(',')})">${got(t.need)?'':LOCK}</i>`)).join('');
   $('pkB').innerHTML=BURSTS.map(b=>pk(b,'b',l.b===b,`<i class="sw"><canvas data-st="${b.id}"></canvas>${got(b.need)?'':LOCK}</i>`)).join('');
   const j=jbox(),NOTE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18.5V6l11-2.5v12" stroke="currentColor" stroke-width="2.4" fill="none"/><circle cx="6.5" cy="18.5" r="3"/><circle cx="17.5" cy="16" r="3"/></svg>';
   $('pkM').innerHTML=[{id:'',n:'Shuffle'}].concat(POOL.map(k=>({id:k,n:SONG[k][0],need:(BONUS.find(q=>q.id===k)||{}).need}))).map(it=>{
@@ -860,42 +865,35 @@ function rho(sh,q){if(!sh||!sh.n)return 1;const s=Math.PI*2/sh.n,d=((q-sh.rot)%s
 function morphPath(X,Y,ra,a,rb,b,k){
   x.beginPath();for(let i=0;i<144;i++){const q=i*Math.PI/72,p=(1-k)*ra*rho(a,q)+k*rb*rho(b,q);x.lineTo(X+Math.cos(q)*p,Y+Math.sin(q)*p)}x.closePath();
 }
-// The target is a thin dark ring, not a filled button: its edge is the goal. A faint fill keeps
-// the size readable, no drop shadow (that made it read as a button); on a hit it pops a little
-// larger and thicker. sh = shape (null: circle), drawn at its resting angle.
+// The target is a dim neon tube, not a filled button: its edge is the goal. A faint fill keeps the
+// size readable; it breathes a little on the beat and on a hit lights up fully, a little larger and
+// thicker. sh = shape (null: circle), drawn at its resting angle.
 // m = {sh,r,k}: morph from shape m.sh with radius m.r (k=0) into sh with radius r (k=1).
 function disc(X,Y,r,pop,sh,m){
-  pop=pop||0;r*=1+.07*pop;const lw=Math.max(2.5,r*.06)*(1+pop),an=sh?sh.rot:0;
-  if(NEON){   // in a run: a dim neon tube that lights up fully on a hit, breathing a little on the beat
-    const p=()=>m?morphPath(X,Y,m.r,m.sh,r,sh,m.k):path(X,Y,r,sh,an);
-    x.save();x.globalCompositeOperation='lighter';x.fillStyle=css(F.neon,.05+.06*pop);p();x.fill();x.restore();
-    tube(p,F.neon,INK,Math.max(2.5,S*.011)*(1+.6*pop),.38+.14*FL.beat+.62*pop);return}
-  x.save();x.lineJoin='round';x.globalAlpha=.1;x.fillStyle=pal[1];
-  if(m)morphPath(X,Y,m.r,m.sh,r,sh,m.k);else path(X,Y,r,sh,an);x.fill();x.globalAlpha=1;
-  x.lineWidth=lw;x.strokeStyle=pal[1];x.stroke();x.restore();
+  pop=pop||0;r*=1+.07*pop;const an=sh?sh.rot:0,p=()=>m?morphPath(X,Y,m.r,m.sh,r,sh,m.k):path(X,Y,r,sh,an);
+  x.save();x.globalCompositeOperation='lighter';x.fillStyle=css(F.neon,.05+.06*pop);p();x.fill();x.restore();
+  tube(p,F.neon,INK,Math.max(2.5,S*.011,r*.05)*(1+.6*pop),.38+.14*FL.beat+.62*pop);
 }
+// a moving shape: neon tube, halo in the field's neon (cream) or in the neon of its tint / grade colour
 function ring(X,Y,r,a,col,lw,sh,an){
   if(a<=0||r<=0)return;
-  if(NEON){tube(()=>path(X,Y,r,sh,an||0),col===INK?F.neon:glowOf(col,.6),col,lw||Math.max(3,S*.016),Math.min(1,a));return}
-  x.save();x.globalAlpha=Math.min(1,a);x.strokeStyle=col;x.lineWidth=lw||Math.max(3,S*.016);x.lineJoin='round';
-  x.shadowColor=col;x.shadowBlur=14;path(X,Y,r,sh,an||0);x.stroke();x.restore();
+  tube(()=>path(X,Y,r,sh,an||0),col===INK?F.neon:glowOf(col,.6),col,lw||Math.max(3,S*.016),Math.min(1,a));
 }
 function text(s,X,Y,size,a,scale){
   x.save();x.globalAlpha=Math.max(0,Math.min(1,a));x.translate(X,Y);x.scale(scale||1,scale||1);
   x.font=`800 ${Math.round(size)}px Unbounded, system-ui, sans-serif`;x.textAlign='center';x.textBaseline='middle';
-  x.fillStyle='rgba(0,0,0,.22)';x.fillText(s,0,size*.06);x.fillStyle=INK;x.fillText(s,0,0);x.restore();
+  x.shadowColor=css(F.neon);x.shadowBlur=size*.45;x.fillStyle=INK;x.fillText(s,0,0);x.restore();   // neon lettering
 }
 
-/* ---------- neon field (runs only) ----------
-   In a run (mode play, pause and warm-up included) the canvas paints its own dark field instead of
-   the flat palette colour: a near-black tint of pal[0] with a soft glow in the middle and a vignette,
+/* ---------- neon field ----------
+   On every screen the canvas paints a dark field: a near-black tint of pal[0] with a soft glow (in
+   the menu behind the logo) and a vignette; in a run (and behind the end screen) also
    echoes of the current shape flying in toward the target (out again for Reverse), all breathing on
    the music's beat and heating up with the Perfect combo. Shapes are neon tubes: wide faint halo
    passes in a saturated colour plus a crisp light core exactly on the outline (grading needs the
    edge), additive, no shadowBlur (slow on phones). Every theme works through glowOf(): same hue,
-   saturation pushed up, greys stay grey. Menu and end screen keep the flat palette look.
+   saturation pushed up, greys stay grey. The DOM screens follow through --bg and --neon (setPal()).
    Look only: reads pal, G.ring, G.combo and the music clock, never spec(), rad() or any RNG. */
-let NEON=false;
 const FL={ph:0,heat:0,beat:0,flash:-1e9,miss:-1e9,last:0,on:false,tc:''},FC={};
 function toHsl(c){const v=[1,3,5].map(i=>parseInt(c.substr(i,2),16)/255),mx=Math.max(...v),mn=Math.min(...v),l=(mx+mn)/2,d=mx-mn;let h=0,s=0;
   if(d){s=d/(1-Math.abs(2*l-1));h=60*(mx===v[0]?((v[1]-v[2])/d+6)%6:mx===v[1]?(v[2]-v[0])/d+2:(v[0]-v[1])/d+4)}return[h,s,l]}
@@ -904,7 +902,8 @@ function glowOf(c,l){const[h,s]=toHsl(c);return fromHsl(h,s<.08?0:Math.max(s,.8)
 const css=(a,al)=>`rgba(${a[0]|0},${a[1]|0},${a[2]|0},${al==null?1:al})`;
 // field colours of a palette colour: background, centre glow, neon (the target and the echoes)
 function fieldOf(c){if(FC[c])return FC[c];const[h,s]=toHsl(c),g=s<.08?0:Math.max(s,.7),bg=fromHsl(h,Math.min(s,.7),.055);
-  return FC[c]={bg,glow:fromHsl(h,g,.32),neon:glowOf(c,.6),hex:'#'+bg.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('')}}
+  return FC[c]={bg,glow:fromHsl(h,g,.32),neon:glowOf(c,.6),hex:hex(bg),nhex:hex(glowOf(c,.6))}}
+function hex(a){return'#'+a.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('')}
 const F={bg:[0,0,0],glow:[0,0,0],neon:[0,0,0]};
 const TUBE=[[6,.05],[3.4,.1],[1.9,.22],[1.15,.55]];   // halo passes: [width factor, alpha]
 // neon tube along the path p() builds: halo passes in col (rgb), then the core (hex) on the outline
@@ -917,9 +916,9 @@ function tube(p,col,core,w,a){
 function beatK(){if(!M||!ac||!M.s.bpm||ac.state!=='running')return 0;const b=(ac.currentTime-M.t0)*M.s.bpm/60;return b<0?0:Math.max(0,1-(b%1)*4)**2}
 function field(now,X,Y){
   const dt=Math.min(100,now-FL.last),T=fieldOf(pal[0]),calm=CALM.matches;
-  if(!FL.on)for(const k in F)F[k]=T[k].slice();   // entering a run: no fade from whatever was before
+  if(!FL.on){FL.on=true;for(const k in F)F[k]=T[k].slice()}   // first frame: no fade from black
   else{const e=1-Math.exp(-dt/150);for(const k in F)F[k]=F[k].map((v,i)=>v+(T[k][i]-v)*e)}   // palette change: crossfade
-  FL.heat+=(Math.min(1,G.combo/8)-FL.heat)*(1-Math.exp(-dt/400));
+  FL.heat+=((G.mode==='play'?Math.min(1,G.combo/8):0)-FL.heat)*(1-Math.exp(-dt/400));
   FL.beat=calm?0:beatK();
   const R=G.ring,heat=FL.heat,mk=Math.min(1,(now-FL.miss)/600),dim=.35+.65*mk;   // a Miss dims the field for a moment
   x.fillStyle=css(F.bg);x.fillRect(0,0,W,H);
@@ -944,14 +943,13 @@ function frame(now){
   x.setTransform(DPR,0,0,DPR,0,0);x.clearRect(0,0,W,H);
   let X=W/2,Y=H*.5;
   const sk=(now-G.shakeT)/320;if(sk<1){const m=12*(1-sk);X+=(Math.random()-.5)*m;Y+=(Math.random()-.5)*m}
-  NEON=G.mode==='play';
-  if(NEON)field(now,X,Y);
-  FL.on=NEON;FL.last=now;
-  const tc=NEON?fieldOf(pal[0]).hex:pal[0];if(tc!==FL.tc){FL.tc=tc;$('tc').setAttribute('content',tc)}
+  const fc=G.mode==='menu'?centre($('logo')):{x:X,y:Y};   // the field's glow sits behind the logo in the menu
+  field(now,fc.x,fc.y);FL.last=now;
+  const tc=fieldOf(pal[0]).hex;if(tc!==FL.tc){FL.tc=tc;$('tc').setAttribute('content',tc)}
 
   for(let i=rip.length-1;i>=0;i--){const p=rip[i],k=(now-p.t)/750;if(k>=1){rip.splice(i,1);continue}
-    x.save();if(NEON)x.globalCompositeOperation='lighter';
-    x.strokeStyle=NEON?css(F.neon,.55*(1-k)):`rgba(255,248,238,${.4*(1-k)})`;x.lineWidth=1+(p.px?2:5)*(1-k);x.beginPath();
+    x.save();x.globalCompositeOperation='lighter';
+    x.strokeStyle=css(F.neon,.55*(1-k));x.lineWidth=1+(p.px?2:5)*(1-k);x.beginPath();
     if(p.px)path(p.X,p.Y,p.px+k*p.sp,p.sh,p.sh?p.sh.rot:0);else path(X,Y,p.r*S+k*S*.45,p.sh,p.sh?p.sh.rot:0);x.stroke();x.restore()}
 
   // run the scheduled step (next ring / finish) before drawing, so this frame sees the new ring
@@ -970,8 +968,8 @@ function frame(now){
     if(hit&&G.ac!==ci){G.ac=ci;rip.push({t:now,px:rt,X:LX,Y:LY,sp:u*.6,sh});if(!calm)waves.push({t:now,d:0},{t:now+320,d:1})}
     for(let i=waves.length-1;i>=0;i--){const w=waves[i],k=(now-w.t)/WD;if(k>=1){waves.splice(i,1);continue}if(k<0)continue;
       const e=1-(1-k)**2,r=rt+e*(far-rt);
-      x.strokeStyle=`rgba(255,248,238,${(w.d?.12:.3)*(1-k)**1.5})`;x.lineWidth=(w.d?1.5:2)+u*.06*(1-k);
-      x.beginPath();x.arc(LX,LY,r,0,7);x.stroke()}
+      x.save();x.globalCompositeOperation='lighter';x.strokeStyle=css(F.neon,(w.d?.2:.45)*(1-k)**1.5);x.lineWidth=(w.d?1.5:2)+u*.06*(1-k);
+      x.beginPath();x.arc(LX,LY,r,0,7);x.stroke();x.restore()}
     disc(LX,LY,rt,hit?Math.max(0,1-(ph-tr)/.4):0,shR,m);
     const q=ph/tr;   // incoming ring: closes in gently, a little faster near the beat, fades in as it closes
     ring(LX,LY,hit?rt:r0-(r0-rt)*(calm?q:q**1.6),hit?1-(ph-tr)/.7:calm?q/.2:.08+.92*q*q,INK,Math.max(3,u*.06),sh,sh?sh.rot:0);
@@ -1005,7 +1003,7 @@ function frame(now){
     else if(G.label&&lk<1&&G.phase==='play')text(G.label,X,Y-R.rt*S-S*.14,S*.06,lk<.75?1:(1-lk)*4,1);
   }
 
-  if(NEON)x.globalCompositeOperation='lighter';   // particles glow on the dark field
+  x.globalCompositeOperation='lighter';   // particles glow on the dark field
   for(let i=parts.length-1;i>=0;i--){const p=parts[i],k=(now-p.t)/650;if(k>=1){parts.splice(i,1);continue}
     pdraw(x,p,p.ox??X,p.oy??Y,k)}
   x.globalCompositeOperation='source-over';
@@ -1041,24 +1039,27 @@ $('bMus').onclick=musToggle;
 act('bAgain',()=>start('endless'));
 act('bHome',menu);
 const URL_='https://daniel-daga.github.io/pulse/';
-// Share card: a 1080x1350 PNG drawn like the end screen at 3x (same fonts, colors, grid panel). No link: that goes in the text.
+// Share card: a 1080x1350 PNG drawn like the end screen at 3x (same fonts, neon field, glowing grid panel). No link: that goes in the text.
 const mix=(h1,h2,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h1.substr(i,2),16)*(1-t)+parseInt(h2.substr(i,2),16)*t).toString(16).padStart(2,'0')).join('');
 async function card(){
   try{await Promise.all([document.fonts.load('800 100px Unbounded'),document.fonts.load('600 40px "DM Sans"'),document.fonts.load('400 40px "DM Sans"')])}catch(e){}
   const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d'),d=G.card,ink='#fff8ee';
-  x.fillStyle=mix(pal[0],pal[1],.45);x.fillRect(0,0,1080,1350);
-  x.textAlign='center';x.fillStyle=ink;
+  const f=fieldOf(pal[0]),nc=css(f.neon),glow=b=>{x.shadowColor=nc;x.shadowBlur=b};
   const n=d.res.length,rows=Math.ceil(n/5),T=102,g=24,p=42,pw=5*T+4*g+2*p,ph=rows*T+(rows-1)*g+2*p;
   const H=48+30+230+30+51+54+ph+54+51,y=(1350-H)/2;
+  x.fillStyle=css(f.bg);x.fillRect(0,0,1080,1350);   // the field: dark tint, glow behind the score, vignette
+  let gr=x.createRadialGradient(540,y+200,0,540,y+200,900);gr.addColorStop(0,css(f.glow,.7));gr.addColorStop(1,css(f.glow,0));x.fillStyle=gr;x.fillRect(0,0,1080,1350);
+  gr=x.createRadialGradient(540,675,400,540,675,980);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=gr;x.fillRect(0,0,1080,1350);
+  x.textAlign='center';x.fillStyle=ink;
   x.font='600 48px "DM Sans",system-ui,sans-serif';x.fillText(d.kind==='daily'?'Daily Challenge #'+DAY:'Endless',540,y+40);
-  x.font='800 250px Unbounded,system-ui,sans-serif';x.fillText(d.score,540,y+78+220);
+  x.font='800 250px Unbounded,system-ui,sans-serif';glow(70);x.fillText(d.score,540,y+78+220);glow(18);x.fillText(d.score,540,y+78+220);x.shadowBlur=0;
   x.globalAlpha=.92;x.font='400 51px "DM Sans",system-ui,sans-serif';x.fillText(d.sub,540,y+338+42);x.globalAlpha=1;
   const gy=y+443,gx=540-pw/2;
-  x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.roundRect(gx,gy+18,pw,ph,60);x.fill();
-  x.fillStyle=pal[1];x.beginPath();x.roundRect(gx,gy,pw,ph,60);x.fill();
+  x.beginPath();x.roundRect(gx,gy,pw,ph,60);x.fillStyle=css(f.neon,.08);x.fill();
+  glow(60);x.strokeStyle=css(f.neon,.75);x.lineWidth=5;x.stroke();x.shadowBlur=0;
   d.res.forEach((q,i)=>{const tx=gx+p+(i%5)*(T+g),ty=gy+p+(i/5|0)*(T+g);
-    x.fillStyle=GR[q][3];x.beginPath();x.roundRect(tx,ty,T,T,27);x.fill();
-    x.save();x.clip();x.fillStyle='rgba(0,0,0,.2)';x.fillRect(tx,ty+T-9,T,9);x.restore()});
+    x.beginPath();x.roundRect(tx,ty,T,T,27);x.fillStyle=x.shadowColor=GR[q][3];x.shadowBlur=36;x.fill();x.shadowBlur=0;
+    x.strokeStyle='rgba(255,255,255,.45)';x.lineWidth=4;x.stroke()});
   const cs=[0,1,2,3].map(i=>d.res.filter(q=>q===i).length);
   x.fillStyle=ink;x.globalAlpha=.92;x.font='400 44px "DM Sans",system-ui,sans-serif';
   x.fillText(`${cs[0]} perfect · ${cs[1]} great · ${cs[2]} okay · ${cs[3]} miss`,540,gy+ph+54+40);

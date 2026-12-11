@@ -90,15 +90,18 @@ the code.
 - Screen changes all go through `go(fn, origin)`: a View Transition whose new view grows as a circle
   from the tap point (pause: the pause button; end screen and tutorial end: the disc). Never call
   `show()` for a visible screen change outside `go()`. Without View Transitions it just switches.
-- Neon field (`NEON`, `field()`, `tube()`): during a run (mode `play`, pause and warm-up included) the
-  canvas paints its own dark field: a near-black tint of `pal[0]`, centre glow, vignette, and a tunnel
-  of echoes of the current shape flying in to the target (outward for Reverse), pulsing on the
+- Neon look, everywhere (`field()`, `tube()`): on every screen the canvas paints a dark field: a
+  near-black tint of `pal[0]`, centre glow (behind the logo in the menu), vignette. In a run (and
+  behind the end screen) also a tunnel of echoes of the current shape flying in to the target
+  (outward for Reverse), pulsing on the
   song's beat (`beatK()`, from `bpm` on the composed song) and heating up with the Perfect combo
   (`FL.heat`); Perfect flashes, Miss dims. Shapes and target are neon tubes (additive halo passes plus
   a crisp core on the outline; no `shadowBlur`). Colours come from `fieldOf()`/`glowOf()` (same hue,
-  saturation pushed up, greys stay grey), so every theme works without its own neon colours. Menu,
-  end screen and share card keep the flat palette look. Reduced motion: static echoes, no beat, no
-  flash. Look only, like themes.
+  saturation pushed up, greys stay grey), so every theme works without its own neon colours.
+  `setPal()` puts them into CSS as `--bg` (field) and `--neon`; all DOM screens build on those
+  (`--line`, `--soft`, `--panel`, `--tglow`): glowing outlines and panels instead of filled slabs,
+  neon lettering for titles and scores, grade tiles glowing in their colour. Reduced motion: static
+  echoes, no beat, no flash. Look only, like themes.
 - Music: `SONG` table (13 songs plus 2 bonus remixes, 32 bars each: intro, A, B, A' with harmony,
   break; optional 11th field `{drive, mot}`: harmony throughout, crash on the loop start and a snare
   build-up instead of the quiet break, fixed motif A — the remixes reuse the menu song's seed and the
@@ -116,7 +119,7 @@ the code.
 
 ## Sharing
 
-"Share result" (`#bCopy`): on touch devices the native share sheet with a 1080x1350 PNG card (`card()`, drawn like the end screen at 3x: Unbounded score, grid panel) plus the text; elsewhere it copies the text. The text (`G.share`) is the emoji grid with "can you beat it?" plus the site link (`URL_`), always; the card has no link.
+"Share result" (`#bCopy`): on touch devices the native share sheet with a 1080x1350 PNG card (`card()`, drawn like the end screen at 3x: neon field, glowing Unbounded score, glowing grid panel) plus the text; elsewhere it copies the text. The text (`G.share`) is the emoji grid with "can you beat it?" plus the site link (`URL_`), always; the card has no link.
 
 ## Next step
 
