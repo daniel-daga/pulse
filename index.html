@@ -689,7 +689,7 @@ function judge(r){
   const R=G.ring,e=Math.abs(r-R.rt),now=performance.now(),v=vt(now);
   let g=GR.findIndex(q=>e<q[0]);
   G.hitR=r;G.hitT=v;G.grade=g;G.combo=g===0?G.combo+1:0;
-  rip.push({t:now,r:R.rt,sh:R.sh});if(g===0){burst(R.rt,now);FL.flash=now}if(g===3){G.shakeT=now;FL.miss=now}
+  rip.push({t:now,r:R.rt,sh:R.sh});if(g<3&&!CALM.matches)FL.wv.push({t:now,g,r:R.rt*S,X:W/2,Y:H*.5});if(g===0){burst(R.rt,now);FL.flash=now}if(g===3){G.shakeT=now;FL.miss=now}
   buzz(g);
   if(g===0&&G.kind!=='tut'){   // every Perfect tap counts, Salvo taps included
     ST.p++;ST.c=Math.max(ST.c,G.combo);ST.sh=(ST.sh||0)|1<<Math.max(0,SHP.indexOf(R.sh?R.sh.n:0));store.set('pulse_stat',ST);
@@ -923,20 +923,24 @@ function text(s,X,Y,size,a,scale){
 
 /* ---------- neon field ----------
    On every screen the canvas paints a dark field: a near-black tint of pal[0] with a soft glow (in
-   the menu behind the logo) and a vignette; in a run (and behind the end screen) also
-   echoes of the current shape flying in toward the target (out again for Reverse), all breathing on
-   the music's beat and heating up with the Perfect combo. Shapes are neon tubes: wide faint halo
+   the menu behind the logo) and a vignette, with neon dust drifting slowly at random (parallax by
+   depth), brighter on the music's beat and livelier with the Perfect combo. Each hit sends a soft wave
+   of light out from the target (strongest on Perfect, none on Miss) that lights up the dust it passes.
+   Nothing in the field has the shape's outline or moves toward the target: playtesters mistook the
+   old tunnel of shape echoes for the shape to tap. Shapes are neon tubes: wide faint halo
    passes in a saturated colour plus a crisp light core exactly on the outline (grading needs the
    edge), additive, no shadowBlur (slow on phones). Every theme works through glowOf(): same hue,
    saturation pushed up, greys stay grey. The DOM screens follow through --bg and --neon (setPal()).
    Look only: reads pal, G.ring, G.combo and the music clock, never spec(), rad() or any RNG. */
-const FL={ph:0,heat:0,beat:0,flash:-1e9,miss:-1e9,last:0,on:false,tc:''},FC={};
+const DUST=Array.from({length:70},()=>{const z=.2+.8*Math.random()**1.5,a=Math.random()*2*Math.PI;   // look only: Math.random, never a game RNG
+  return{x:Math.random(),y:Math.random(),z,vx:Math.cos(a)*.012*z,vy:Math.sin(a)*.012*z,tw:Math.random()*6.3}});
+const FL={wv:[],heat:0,beat:0,flash:-1e9,miss:-1e9,last:0,on:false,tc:''},FC={};
 function toHsl(c){const v=[1,3,5].map(i=>parseInt(c.substr(i,2),16)/255),mx=Math.max(...v),mn=Math.min(...v),l=(mx+mn)/2,d=mx-mn;let h=0,s=0;
   if(d){s=d/(1-Math.abs(2*l-1));h=60*(mx===v[0]?((v[1]-v[2])/d+6)%6:mx===v[1]?(v[2]-v[0])/d+2:(v[0]-v[1])/d+4)}return[h,s,l]}
 function fromHsl(h,s,l){const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return 255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))};return[f(0),f(8),f(4)]}
 function glowOf(c,l){const[h,s]=toHsl(c);return fromHsl(h,s<.08?0:Math.max(s,.8),l)}   // neon version of a colour
 const css=(a,al)=>`rgba(${a[0]|0},${a[1]|0},${a[2]|0},${al==null?1:al})`;
-// field colours of a palette colour: background, centre glow, neon (the target and the echoes)
+// field colours of a palette colour: background, centre glow, neon (the target and the dust)
 function fieldOf(c){if(FC[c])return FC[c];const[h,s]=toHsl(c),g=s<.08?0:Math.max(s,.7),bg=fromHsl(h,Math.min(s,.7),.055);
   return FC[c]={bg,glow:fromHsl(h,g,.32),neon:glowOf(c,.6),hex:hex(bg),nhex:hex(glowOf(c,.6))}}
 function hex(a){return'#'+a.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('')}
@@ -958,20 +962,26 @@ function field(now,X,Y){
   else{const e=1-Math.exp(-dt/150);for(const k in F)F[k]=F[k].map((v,i)=>v+(T[k][i]-v)*e)}   // palette change: crossfade
   FL.heat+=((G.mode==='play'?Math.min(1,G.combo/8):0)-FL.heat)*(1-Math.exp(-dt/400));
   FL.beat+=((calm?0:beatK())-FL.beat)*(1-Math.exp(-dt/70));   // eased, so song changes never jump
-  const R=G.ring,heat=FL.heat,mk=Math.min(1,(now-FL.miss)/600),dim=.35+.65*mk;   // a Miss dims the field for a moment
+  const heat=FL.heat,mk=Math.min(1,(now-FL.miss)/600),dim=.35+.65*mk;   // a Miss dims the field for a moment
   x.fillStyle=css(F.bg);x.fillRect(0,0,W,H);
   let g=x.createRadialGradient(X,Y,0,X,Y,S*.8);
   g.addColorStop(0,css(F.glow,(.5+.3*heat+.08*FL.beat)*dim));g.addColorStop(1,css(F.glow,0));x.fillStyle=g;x.fillRect(0,0,W,H);
-  if(R){   // the tunnel: echoes of the current shape converging on the target
-    if(!G.paused&&!calm)FL.ph+=dt/1000*(.4+.35*heat);
-    const rt=R.rt*S,far=Math.hypot(W,H)/2+S*.1,out=R.type==='out',N=7;
-    x.save();x.globalCompositeOperation='lighter';x.lineJoin='round';
-    for(let i=0;i<N;i++){
-      const f=calm?(i+.5)/N:(FL.ph+i/N)%1,r=rt+(far-rt)*(out?f*f:(1-f)**2);   // f: 0 far out, 1 at the target (Reverse: the other way)
-      const a=Math.sin(Math.PI*f)**1.5*(.16+.2*heat)*(1+.3*FL.beat)*dim,w=S*(.0025+.004*(out?1-f:f));
-      path(X,Y,r,R.sh,ang(R,r/S));x.strokeStyle=css(F.neon,a*.3);x.lineWidth=w*4;x.stroke();x.strokeStyle=css(F.neon,a);x.lineWidth=w;x.stroke()}
-    x.restore();
-  }
+  const far=Math.hypot(W,H)*.6,run=!G.paused&&!calm,sp=dt/1000*(.6+1.2*heat);
+  const wv=FL.wv.filter(w=>now-w.t<1300);FL.wv=wv;
+  for(const w of wv){   // hit waves: a soft band of light rolling out from the target
+    const k=(now-w.t)/1300,r=w.r+(far-w.r)*(1-(1-k)**2),bw=S*(.05+.1*k),a=[.2,.12,.06][w.g]*(1-k)**1.5*dim;
+    w.R=r;w.bw=bw;w.a=a;g=x.createRadialGradient(w.X,w.Y,Math.max(0,r-bw),w.X,w.Y,r+bw);
+    g.addColorStop(0,css(F.neon,0));g.addColorStop(.5,css(F.neon,a));g.addColorStop(1,css(F.neon,0));
+    x.save();x.globalCompositeOperation='lighter';x.fillStyle=g;x.fillRect(0,0,W,H);x.restore()}
+  x.save();x.globalCompositeOperation='lighter';
+  for(const d of DUST){   // neon dust: drifts at random, wraps around, nearer motes larger and faster
+    if(run){d.x=(d.x+d.vx*sp+1)%1;d.y=(d.y+d.vy*sp+1)%1;d.tw+=dt/1000*(.8+d.z)}
+    const px=d.x*W,py=d.y*H;let lift=0;
+    for(const w of wv){const e=(Math.hypot(px-w.X,py-w.Y)-w.R)/w.bw;lift+=w.a*5*Math.exp(-e*e)}
+    const a=Math.min(1,((.1+.3*d.z)*(.55+.45*heat)*(1+.6*FL.beat)*(.75+.25*Math.sin(d.tw))+lift)*dim),r=S*(.0012+.0035*d.z)*(1+.25*FL.beat);
+    x.fillStyle=css(F.neon,a*.18);x.beginPath();x.arc(px,py,r*3.2,0,7);x.fill();
+    x.fillStyle=css(F.neon,a);x.beginPath();x.arc(px,py,r,0,7);x.fill()}
+  x.restore();
   g=x.createRadialGradient(X,Y,S*.35,X,Y,Math.max(W,H)*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=g;x.fillRect(0,0,W,H);
   const fk=(now-FL.flash)/260;   // Perfect: a short flash of light
   if(fk<1&&!calm){x.save();x.globalCompositeOperation='lighter';x.fillStyle=css(F.neon,.13*(1-fk)**2);x.fillRect(0,0,W,H);x.restore()}
