@@ -44,6 +44,8 @@ the code.
   never the ring RNG. Warm-up shapes are fixed in `TUT` (one triangle); first rings (Daily 2, Endless 4) are plain circles.
   Between rings the target morphs (300 ms, `G.morph`, `morphPath()`) from the old shape and size
   into the new one, during the gap before the ring starts.
+  The menu logo does the same: one shape per 3.4 s cycle (`msh()`, `G.msh`/`G.mnx`, never the same
+  twice in a row), morphing after the pulse has faded so the next ring comes in with the new shape.
 - Grade windows (`GR`): radius error < 0.008 / 0.02 / 0.04 of the short screen side.
 - Endless score: points per grade as in the Daily (`GR`), plus `G.rings` (rings hit). The run ends
   at the first Miss.

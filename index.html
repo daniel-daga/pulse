@@ -88,7 +88,6 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
     <button class="b1" id="bDaily"><span id="dT">Daily Challenge</span><small id="dS">10 rings · same for everyone</small><div class="mini" id="dM"></div></button>
     <button class="b2" id="bEndless"><span>Endless</span><small id="bestTxt">Best 0</small></button>
     <button class="b3" id="bHow">How to play</button>
-    <p class="tiny">Prototype · no ads · no login</p>
   </div>
 </section>
 
@@ -542,8 +541,10 @@ function tick(){
 }
 setInterval(tick,1000);
 
+// Menu logo shape: circle (null) or 3-6 sides at the same resting angle as in play (look only).
+function msh(n){return n?{n,rot:-Math.PI/2+(n%2?0:Math.PI/n)}:null}
 function menu(){
-  music('menu');musLab();G.mode='menu';G.ring=null;G.paused=false;G.pend=null;rip.length=0;parts.length=0;waves.length=0;show('menu');$('hud').classList.add('hide');$('ban').classList.add('hide');hint('');setPal(DAY);
+  music('menu');musLab();G.mode='menu';G.mc=null;G.msh=null;G.mnx=null;G.ring=null;G.paused=false;G.pend=null;rip.length=0;parts.length=0;waves.length=0;show('menu');$('hud').classList.add('hide');$('ban').classList.add('hide');hint('');setPal(DAY);
   const d=store.get('pulse_d'+DAY,null),done=d&&d.r.length>=10;
   $('bDaily').className=done?'b2 done':'b1';$('bEndless').className=done?'b1':'b2';
   $('dT').textContent=done?'✓ Daily Challenge #'+DAY+' · '+d.s:'Daily Challenge #'+DAY;
@@ -592,7 +593,7 @@ function frame(now){
 
   for(let i=rip.length-1;i>=0;i--){const p=rip[i],k=(now-p.t)/750;if(k>=1){rip.splice(i,1);continue}
     x.strokeStyle=`rgba(255,248,238,${.4*(1-k)})`;x.lineWidth=1+(p.px?2:5)*(1-k);x.beginPath();
-    if(p.px)x.arc(p.X,p.Y,p.px+k*p.sp,0,7);else path(X,Y,p.r*S+k*S*.45,p.sh,p.sh?p.sh.rot:0);x.stroke()}
+    if(p.px)path(p.X,p.Y,p.px+k*p.sp,p.sh,p.sh?p.sh.rot:0);else path(X,Y,p.r*S+k*S*.45,p.sh,p.sh?p.sh.rot:0);x.stroke()}
 
   // run the scheduled step (next ring / finish) before drawing, so this frame sees the new ring
   if(G.mode==='play'&&G.pend&&!G.paused&&vt(now)>=G.pend.at){const f=G.pend.fn;G.pend=null;f()}
@@ -603,14 +604,18 @@ function frame(now){
     const L=$('logo').getBoundingClientRect(),u=L.width/2,LX=L.left+u,LY=L.top+u;
     const cyc=3.4,ph=(now/1000)%cyc,ci=Math.floor(now/1000/cyc),rt=u*.42,tr=2.3,hit=ph>=tr,calm=CALM.matches;
     const far=Math.hypot(Math.max(LX,W-LX),Math.max(LY,H-LY))+20,r0=calm?u*.95:far;
-    if(hit&&G.ac!==ci){G.ac=ci;rip.push({t:now,px:rt,X:LX,Y:LY,sp:u*.6});if(!calm)waves.push({t:now,d:0},{t:now+320,d:1})}
+    // Shapes: each cycle has one; after the pulse has faded the disc morphs (300 ms, as in play)
+    // into the next one, so the next ring already comes in with its new shape. Never the same twice.
+    if(G.mc!==ci){G.mc=ci;G.msh=G.mnx;const o=G.msh?G.msh.n:0,c=[0,3,4,5,6].filter(n=>n!==o);G.mnx=msh(c[Math.floor(Math.random()*c.length)])}
+    const sh=G.msh,mk=(ph-3.05)/.3,m=mk>0?{sh,r:rt,k:1-(1-Math.min(1,mk))**3}:null,shR=mk>0?G.mnx:sh;
+    if(hit&&G.ac!==ci){G.ac=ci;rip.push({t:now,px:rt,X:LX,Y:LY,sp:u*.6,sh});if(!calm)waves.push({t:now,d:0},{t:now+320,d:1})}
     for(let i=waves.length-1;i>=0;i--){const w=waves[i],k=(now-w.t)/WD;if(k>=1){waves.splice(i,1);continue}if(k<0)continue;
       const e=1-(1-k)**2,r=rt+e*(far-rt);
       x.strokeStyle=`rgba(255,248,238,${(w.d?.12:.3)*(1-k)**1.5})`;x.lineWidth=(w.d?1.5:2)+u*.06*(1-k);
       x.beginPath();x.arc(LX,LY,r,0,7);x.stroke()}
-    disc(LX,LY,rt,hit?Math.max(0,1-(ph-tr)/.4):0);
+    disc(LX,LY,rt,hit?Math.max(0,1-(ph-tr)/.4):0,shR,m);
     const q=ph/tr;   // incoming ring: closes in gently, a little faster near the beat, fades in as it closes
-    ring(LX,LY,hit?rt:r0-(r0-rt)*(calm?q:q**1.6),hit?1-(ph-tr)/.7:calm?q/.2:.08+.92*q*q,INK,Math.max(3,u*.06));
+    ring(LX,LY,hit?rt:r0-(r0-rt)*(calm?q:q**1.6),hit?1-(ph-tr)/.7:calm?q/.2:.08+.92*q*q,INK,Math.max(3,u*.06),sh,sh?sh.rot:0);
   }
   else if(G.mode==='over'&&G.ring){   // last disc and graded ring stay behind the blurred end screen
     const R=G.ring;disc(X,Y,R.rt*S,0,R.sh);ring(X,Y,G.hitR*S,.9,GR[G.grade][3],0,R.sh,ang(R,G.hitR));
