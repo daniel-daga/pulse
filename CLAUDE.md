@@ -27,6 +27,12 @@ the code.
 - Live for testing at https://daniel-daga.github.io/pulse/ (GitHub Pages from `main`, repo is
   public). Every push to `main` goes live within a minute or two.
 - `docs/briefing.md` — concept, parameters, roadmap.
+- `fonts/` — Unbounded and DM Sans, self-hosted (latin subset, variable weight, OFL). No request may go
+  to a third party (HN/Reddit audience checks); keep it that way.
+- Link preview and icons: `og.png` (1200x630), `apple-touch-icon.png`, `icon-512.png`, written by
+  `node tools/gen_images.mjs`; `icon.svg` and `manifest.webmanifest` by hand. The `og:`/`twitter:`
+  tags in `index.html` use absolute URLs on `URL_`'s host: change them with the domain.
+- `README.md` — public face of the repo; keep its claims (no tracking, one file) true.
 - `music/*.mid` — every in-game song as MIDI, written by `node tools/gen_midi.mjs`. The game does
   not load them: `index.html` composes the notes at runtime and plays them with Web Audio. The
   exporter evaluates the code between `// <music>` and `// </music>` in `index.html`, so the song

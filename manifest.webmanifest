@@ -1,0 +1,16 @@
+{
+  "name": "Pulse",
+  "short_name": "Pulse",
+  "description": "A one-tap timing game. Tap when the rings line up.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ff5b35",
+  "theme_color": "#ff5b35",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
