@@ -106,7 +106,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #menu.nudge .b2{animation-delay:.08s}
 /* tip jar: plain link (no Buy Me a Coffee script or image, so nothing loads from them), pinned to
    the bottom; the menu keeps room for it so the centred buttons never overlap it */
-#menu{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
+#menu{padding-bottom:calc(env(safe-area-inset-bottom) + 116px)}
 .bmc{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft);color:var(--ink);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
 .bmc:active{transform:translateX(-50%) scale(.96)}
 .bmc:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
@@ -136,6 +136,7 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 #pause{justify-content:center;gap:32px;background:color-mix(in srgb,var(--bg) 84%,transparent)}
 @supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){
   #pause{background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}
+  #ach.fromP{background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}
   #end{background:color-mix(in srgb,var(--bg) 50%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}}
 /* every screen change is a circle growing out of where it was triggered: go() in JS runs it as a
    View Transition and animates the new view's clip-path; the old view stays put underneath */
@@ -233,6 +234,7 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 </section>
 <div class="toast hide" id="toast" role="status"><span class="ic" aria-hidden="true">★</span><span><b id="toT"></b><small id="toS"></small></span></div>
 <button id="bMus" class="hide" aria-label="Music" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V5.5l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/><line class="x" x1="3" y1="3" x2="21" y2="21"/></svg></button>
+<button id="np" class="hide" aria-label="Now playing"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><b id="npT"></b></button>
 <style>
 /* music toggle: corner icon on menu, pause and end screens (in play the HUD owns the corners) */
 #bMus{position:fixed;top:calc(env(safe-area-inset-top) + 16px);right:20px;z-index:5;min-height:0;width:44px;height:44px;padding:0;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft)}
@@ -241,6 +243,20 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 #bMus .x{display:none}
 #bMus[aria-pressed="false"]{opacity:.6}
 #bMus[aria-pressed="false"] .x{display:inline}
+/* now playing: song name at the bottom edge. In a run it is only a label (the whole screen is the
+   tap target); on menu and pause it is a button that opens the jukebox */
+#np{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);z-index:4;min-height:0;max-width:calc(100% - 40px);padding:7px 14px 7px 12px;border-radius:999px;flex-direction:row;gap:9px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft);font-size:13px;font-weight:600;white-space:nowrap}
+#np b{overflow:hidden;text-overflow:ellipsis;font-weight:600}
+#np[data-at="play"]{pointer-events:none;background:none;box-shadow:none;opacity:.55}
+#np[data-at="menu"]{bottom:calc(env(safe-area-inset-bottom) + 68px)}
+#np:active{transform:translateX(-50%) scale(.96)}
+#np .eq{display:flex;align-items:flex-end;gap:2px;height:12px}
+#np .eq i{display:block;width:3px;height:100%;border-radius:1px;background:var(--ink);box-shadow:0 0 6px var(--neon);transform-origin:bottom;animation:eq .9s ease-in-out infinite}
+#np .eq i:nth-child(2){animation-delay:-.3s;animation-duration:.7s}
+#np .eq i:nth-child(3){animation-delay:-.6s;animation-duration:1.1s}
+#np[data-at="pause"] .eq i{animation:none;transform:scaleY(.45)}
+@keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){#np .eq i{animation:none;transform:scaleY(.6)}}
 </style>
 
 <script>
@@ -547,6 +563,7 @@ function music(k,fresh){
   M={k,s:SONGS[id]||(SONGS[id]=compose(id)),t0:ac.currentTime+.08,i:0};
 }
 setInterval(()=>{
+  npUp();
   if(!M||!ac||ac.state!=='running')return;const now=ac.currentTime;
   if(M.i<M.s.N.length&&M.t0+M.s.N[M.i][0]<now-.5){M.t0=now+.05;M.i=0}   // fell behind (tab throttled): restart cleanly
   for(;;){
@@ -556,6 +573,21 @@ setInterval(()=>{
       else if(!M.s.loop){M=null;MW=null;return}}
     const n=M.s.N[M.i],t=M.t0+n[0];if(t>now+.2)break;try{voice(n,t)}catch(e){}M.i++}
 },25);
+// Now playing (#np): the song that plays, or in pause the one that was cut off; hidden when muted,
+// silent (end screen after the jingle), in the warm-up and while the hint shows (it owns the bottom), and on the
+// Achievements screen (its Music tab shows the pick).
+let NP='';
+function npUp(){
+  const p=G.mode==='play'&&G.paused,mu=store.get('pulse_mute',0);
+  let id=null,at=G.mode==='menu'?'menu':p?'pause':G.mode==='play'?'play':null;
+  if(!$('ach').classList.contains('hide')||at==='play'&&(G.kind==='tut'||!$('hint').classList.contains('hide')))at=null;
+  if(at&&!mu)id=p?(PL&&PL.k===G.kind?PL.cur:null):M?(PL&&PL.k===M.k?PL.cur:M.k):null;
+  if(id&&!SONG[id])id=null;
+  const k=id?id+at:'';if(k===NP)return;NP=k;
+  $('np').classList.toggle('hide',!id);if(!id)return;
+  $('np').dataset.at=at;$('npT').textContent=SONG[id][0];
+  $('np').setAttribute('aria-label','Now playing: '+SONG[id][0]+(at==='play'?'':'. Open jukebox'));
+}
 function musLab(){const on=!store.get('pulse_mute',0);$('bMus').setAttribute('aria-pressed',on);$('bMus').setAttribute('aria-label',on?'Music on':'Music off')}
 function musToggle(){const k=MW;store.set('pulse_mute',store.get('pulse_mute',0)?0:1);musLab();audio();music(null);music(k)}
 function buzz(g){try{navigator.vibrate&&navigator.vibrate(g===3?[40,30,80]:g===0?18:8)}catch(e){}}
@@ -821,7 +853,11 @@ function picks(){
     const D=Math.min(devicePixelRatio||1,2.5),cx=c.getContext('2d'),st=c.dataset.st;c.width=c.height=Math.round(44*D);cx.scale(D,D);
     for(let i=0;i<8;i++)pdraw(cx,{a:i/8*Math.PI*2+.3,d:6,sp:26,s:i%2?3:3.8,st,r:i,c:st==='hearts'?(i%3?'#ff8fab':INK):CONF[i%CONF.length]},22,22,.3)}
 }
-function achScreen(){G.mode='ach';G.ring=null;SEEN0=seen();show('ach');tab('a')}
+// t: tab to open. From the pause screen (jukebox via #np) the run stays paused behind it and Back
+// returns to pause (JBP).
+let JBP=false;
+function achScreen(t){JBP=G.mode==='play'&&G.paused;if(!JBP){G.mode='ach';G.ring=null}$('ach').classList.toggle('fromP',JBP);SEEN0=seen();show('ach');tab(t||'a')}
+function achBack(){if(JBP){JBP=false;music(null);show('pause')}else menu()}
 // One tab at a time: Achievements (the list), Looks (theme + Perfect burst), Music (jukebox).
 function tab(t){
   TAB=t;$('ach').scrollTop=0;$('pkH').textContent='';
@@ -849,7 +885,7 @@ $('ach').addEventListener('click',e=>{
   if(!got(it.need)){const a=achOf(it.need);$('pkH').textContent=SECRET.has(it.need)&&!A[it.need]?`🔒 ${it.n}: a secret achievement`:`🔒 ${it.n}: ${a[2]} (“${a[1]}”)`;buzz(2);return}
   const l=store.get('pulse_look',{});if(k==='m'&&!id)delete l.m;else l[k]=id;store.set('pulse_look',l);$('pkH').textContent='';
   if(k==='t')setPal(DAY);
-  if(k==='m')music(id||'menu');   // preview: the picked song plays right here
+  if(k==='m'){music(id||'menu');if(PL&&id)PL.cur=id}   // preview: the picked song plays right here; a paused run resumes with it
   picks();
 });
 
@@ -1018,7 +1054,8 @@ addEventListener('pointerdown',e=>{audio();if(G.mode==='play'&&!G.paused&&!e.tar
   // a tap beside the buttons in the menu makes the buttons bounce: "pick one of these"
   else if(G.mode==='menu'&&!e.target.closest('button,a')){const m=$('menu');m.classList.remove('nudge');void m.offsetWidth;m.classList.add('nudge')}},{passive:false});
 addEventListener('keydown',e=>{
-  if(G.mode==='ach'&&e.code==='Escape'){go(menu,centre($('bBack')));return}
+  if((G.mode==='ach'||JBP)&&e.code==='Escape'){go(achBack,centre($('bBack')));return}
+  if(JBP)return;   // jukebox over a paused run: no pause keys
   if(G.mode!=='play')return;
   if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();G.paused?resume():pause();return}   // both from the pause button
   if(!G.paused&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();audio();tap()}});
@@ -1030,9 +1067,10 @@ function act(id,fn){$(id).onclick=e=>go(fn,from(e,id))}   // screen change grows
 act('bDaily',()=>{const d=store.get('pulse_d'+DAY,null);if(d&&d.r.length>=10){G.newBest=false;G.ring=null;result('daily',d.s,d.r)}else if(!tutDone()&&!d)tutorial('daily');else start('daily')});
 act('bEndless',()=>tutDone()?start('endless'):tutorial('endless'));
 act('bHow',()=>tutorial(null));
-act('bAch',achScreen);
-act('bBack',menu);
-act('bAchBack',menu);
+act('bAch',()=>achScreen('a'));
+act('np',()=>achScreen('m'));
+act('bBack',achBack);
+act('bAchBack',achBack);
 $('bPause').onclick=pause;
 act('bResume',()=>resume());
 act('bRestart',()=>G.kind==='tut'?endTutorial():start(G.kind));

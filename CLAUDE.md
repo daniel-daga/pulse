@@ -78,6 +78,12 @@ the code.
   "Achievements" link in the menu (`achScreen()`, mode `ach`), three tabs (`tab()`): Achievements
   (the list, opens first), Looks (theme and burst pickers), Music (jukebox: shuffle or one song on
   repeat in runs, `jbox()`; a tap previews it). New things are marked with the dot, never a badge.
+- Now playing (`#np`, `npUp()`, polled by the music scheduler): song name at the bottom edge. In a
+  run only a faint label (`pointer-events:none`, the whole screen is the tap target; hidden while the
+  hint shows and in the warm-up); on menu (above the coffee link) and pause a button that opens the
+  Music tab (`achScreen('m')`). From pause the run stays paused behind it (`JBP`, blurred like the
+  pause screen), Back/Esc return to pause, and a picked song becomes `PL.cur` so Resume plays it.
+  Hidden when muted, on the end screen and on the Achievements screen.
 - Game time runs on a virtual clock `vt()` that stops while paused and stays frozen `HOLD` ms after
   Resume. All game timers (`t0`, `hitT`, `labelT`, `G.pend`) use it; never schedule game steps with
   `setTimeout` (it keeps running during pause). `G.pend` runs at the top of `frame()`, before the
