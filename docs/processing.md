@@ -7,9 +7,9 @@ officer (not required). Keep in step with `privacy.html`.
 |---|---|---|---|
 | Purpose | deliver `index.html` and assets | public top lists, ranks, Daily and Endless boards | keep scripts from posting |
 | Data subjects | every visitor | players who entered a name | players who post |
-| Data | IP address, browser details (access logs) | player id (random), chosen name, country (from IP, by Cloudflare), score, grades, shape count, post time, hidden-flag, tap spread (tap times and Endless seed/token are received to check the score, not stored) | browser signals, IP address |
+| Data | IP address, browser details (access logs) | player id (random), chosen name, country (from IP, by Cloudflare), score, grades, shape count, post time, hidden-flag, tap spread (tap times and Endless seed/token are received to check the score, not stored) | IP address, TLS fingerprint, User-Agent, site key and origin |
 | Legal basis | Art. 6(1)(f) | Art. 6(1)(b); anti-cheat Art. 6(1)(f) | Art. 6(1)(f); device access § 165(3) TKG 2021 |
-| Recipients | GitHub, Inc. (USA, DPF) | Cloudflare, Inc. (USA, DPF + SCC, processor under its DPA); name, country, scores public | Cloudflare, Inc. (as left) |
+| Recipients | GitHub, Inc. (USA, DPF) | Cloudflare, Inc. (USA, DPF + SCC, processor under its DPA); name, country, scores public | Cloudflare, Inc.: processor for the check, independent controller for improving its bot detection |
 | Retention | GitHub's own | Daily boards 90 days, weekly boards 13 weeks (cron `sweep()`); all-time best until the player deletes it (`/forget`) or the leaderboard shuts down; IP not stored (rate limits count it in Cloudflare only) | Cloudflare's own; token single use |
 | Security | HTTPS | HTTPS, no IP stored, pid is a 128-bit random secret, rate limits | HTTPS |
 

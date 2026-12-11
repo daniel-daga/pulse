@@ -84,7 +84,7 @@ interest in a fair leaderboard without bots (Art. 6(1)(f) GDPR).</p>
 all-time Endless best stays until you delete it or the leaderboard shuts down. A block on a player
 id is kept; it holds no name.</p>
 <p><b>Delete it yourself:</b> in the leaderboard, tap "Delete my scores". This deletes all your scores
-and your name from the server at once, and the name and id from your browser. "Change" uses a new name from your next post on; Daily entries
+and your name from the server at once, and the name and id from your browser. "Change" uses a new name from your next post on; entries
 already posted keep the old one (delete your scores to remove it). If you no longer have the browser you played in,
 write to us with your name and roughly when you played; we can only delete what we can match to you.</p>
 
@@ -93,12 +93,16 @@ write to us with your name and roughly when you played; we can only delete what 
 our processor under its Data Processing Addendum). Cloudflare is certified under the EU-US Data
 Privacy Framework; its addendum also includes the EU Standard Contractual Clauses.</p>
 <p><b>Bot check:</b> before each post, Cloudflare Turnstile checks that a person's browser is posting,
-not a script. For this the game loads Cloudflare's Turnstile script, which reads technical signals
-from your browser (for example browser and device properties) and sends them, with your IP address,
-to Cloudflare. It sets no cookies and is usually invisible; sometimes it asks for a click. It runs
-only when you post, never for players who don't join. Legal basis: our legitimate interest in keeping
-bots off the leaderboard (Art. 6(1)(f) GDPR); reading these signals is needed for the posting you
-asked for (§ 165(3) TKG 2021). See
+not a script. For this the game loads Cloudflare's Turnstile script. It runs small checks in your
+browser and sends Cloudflare your IP address, TLS fingerprint, User-Agent and the site the check comes
+from. It does not see what you type. We don't use Turnstile's optional cookie ("pre-clearance"). The
+check is usually invisible; sometimes it asks for a click. It runs only when you post, never for
+players who don't join.</p>
+<p>For the bot check itself, Cloudflare acts as our processor. Cloudflare also uses these signals as an
+independent controller, on the basis of its own legitimate interest, to improve its bot detection;
+for that part Cloudflare is responsible (contact: dpo@cloudflare.com). Our legal basis: our legitimate
+interest in keeping bots off the leaderboard (Art. 6(1)(f) GDPR); running the check in your browser is
+needed for the posting you asked for (§ 165(3) TKG 2021). See
 <a href="https://www.cloudflare.com/turnstile-privacy-policy/" rel="noopener">Cloudflare's Turnstile privacy addendum</a> and
 <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">privacy policy</a>.</p>
 
@@ -116,7 +120,7 @@ authority, for example the Austrian one: Datenschutzbehörde, Barichgasse 40–4
 You don't have to join the leaderboard; the game works fully without it.</p>
 
 <h2>Imprint</h2>
-<p>Media owner and publisher (§ 25 MedienG, § 5 ECG): Daniel Fraisl, Vienna, Austria.<br>
+<p>Media owner and publisher (§ 25 MedienG): Daniel Fraisl, Vienna, Austria.<br>
 Email: <a href="mailto:pulse@fraisl.eu">pulse@fraisl.eu</a><br>
 Purpose: a free one-tap timing game, without ads. Source code:
 <a href="https://github.com/daniel-daga/pulse" rel="noopener">github.com/daniel-daga/pulse</a>.</p>
