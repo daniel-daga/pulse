@@ -5,7 +5,8 @@ Gesammeltes Feedback aus Playtests, neueste oben. Nur notiert, noch nichts gebau
 ## 2026-12-12
 
 - **Salven aufbauen.** Salven immer steigern: erst 2er, dann 3er, dann 4er usw. Sprünge direkt
-  auf große Salven kommen zu überraschend.
+  auf große Salven kommen zu überraschend. *Gebaut 2026-12-12: erste Salve eines Laufs 2er, jede
+  weitere höchstens eine Form größer als die größte bisher, bis zur Größe des Levels (Rules-Bit `RSR`).*
 - **Training Mode.** Einzelne Effekte (Formtypen wie Reverse, Wobble, Blind, Salve, Scatter,
   Decoy, Lock …) gezielt üben können. *Gebaut 2026-12-12: Practice hinter dem `?`, 10 Formen pro
   Runde, ein Typ schaltet frei, sobald man ihm im Daily/Endless begegnet; Achievements Field guide

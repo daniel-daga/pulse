@@ -443,6 +443,8 @@ const RV=1024;
 // Rules bit RTK (every Endless run since 2026-12-13, runM()): a Wobble is a Tick (type 'tick', see spec()).
 // Without it spec() deals the old Wobble, so older seeds and challenges keep it.
 const RTK=2048;
+// Rules bit RSR (every Endless run since 2026-12-13, runM()): Salvos grow one shape at a time (spec()).
+const RSR=4096;
 const NAMES={out:'Reverse',wob:'Wobble',tick:'Tick',ghost:'Blind',salvo:'Salvo',no:"Don't tap",lock:'Lock',bnc:'Bounce',br:'Breath',cv:'Converge'};
 const INK='#fff8ee';
 // Tutorial: five slow practice rings: normal, a shape (so players see there are others), then one
@@ -496,7 +498,7 @@ const MUT=[['🙈','Blind','Every shape fades out on the way in','blind3'],['⏩
 const MALL=(1<<MUT.length)-1;
 function mutOn(){const m=store.get('pulse_mut',0)|0;return MUT.reduce((a,q,i)=>a|(m>>i&1&&got(q[3])?1<<i:0),0)}
 const mutN=()=>MUT.filter(q=>got(q[3])).length;
-const runM=()=>mutOn()|RV|RTK;   // m of a new Endless run: the picked mutators and the rules bits
+const runM=()=>mutOn()|RV|RTK|RSR;   // m of a new Endless run: the picked mutators and the rules bits
 const mutTag=m=>(m&=MALL)?MUT.filter((q,i)=>m>>i&1).map(q=>q[0]).join('')+' +'+(mbon(m)-100)+' %':'';   // '🙈⏩ +80 %'
 const SHP=[0,3,4,5,6];   // shape sides for the Shape collector: circle, then 3-6 sides
 const REP=[220,330,440,550,660,770,880];   // repdigit Daily scores that can happen (scores are sums of 100/60/30/0)
@@ -833,7 +835,11 @@ function spec(n,rnd,kind,m,d){
   // Scatter (sp, from level 3, the last shape of level 3 always): small shapes side by side, each at
   // its own spot (spots(), look only), so the eye has to move; same timing rules as a Salvo.
   if(kind==='endless'&&L>=1&&(p===9||rnd()<(p<4?.05:.1+(p-4)*.08))){
-    const top=[3,3,4,5,5,6][Math.min(L,5)],cnt=p===9?top:Math.max(3,top-(rnd()<.5?1:0));
+    const top=[3,3,4,5,5,6][Math.min(L,5)];let cnt=p===9?top:Math.max(3,top-(rnd()<.5?1:0));
+    // With the rules bit (m&RSR; playtest: jumping straight to big Salvos surprised) the first Salvo of
+    // a run has 2 shapes and each later one at most 1 more than the biggest so far (rnd.sl, on the run's
+    // RNG like rnd.dc), up to the size of the level.
+    if(m&RSR){cnt=Math.min(cnt,(rnd.sl||1)+1);rnd.sl=Math.max(rnd.sl||1,cnt)}
     const sp=L>=2&&(L===2&&p===9||rnd()<.4),gap=sp?.55:cnt<5?.42:cnt<6?.36:.32,odd=!sp&&n>=17&&rnd()<.4,at=[0];
     for(let i=1;i<cnt;i++)at.push(at[i-1]+gap*(odd?(i===1?1.5:.75):1));
     // from level 3 a Salvo of 4 or more may hide one Decoy (no = its index, never the first or last);
@@ -1013,7 +1019,7 @@ function show(id){for(const s of ['menu','end','pause','ach','lb','mut','prac'])
 function hint(txt){$('hint').textContent=txt;$('hint').classList.toggle('hide',!txt)}
 
 function start(kind){
-  music(musK(kind),kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.shat=false;G.run={wob:0,out:0,bp:0,no:0};G.combo=0;G.P={s:0,c:0,q:0,sh:0};G.note=null;G.hm=1;G.hsh=0;G.hsc=0;G.hi0=store.get('pulse_hi',0);G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;G.m=kind==='endless'?G.ch?G.ch.m&(MALL|RV|RTK):runM():0;
+  music(musK(kind),kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.shat=false;G.run={wob:0,out:0,bp:0,no:0};G.combo=0;G.P={s:0,c:0,q:0,sh:0};G.note=null;G.hm=1;G.hsh=0;G.hsc=0;G.hi0=store.get('pulse_hi',0);G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;G.m=kind==='endless'?G.ch?G.ch.m&(MALL|RV|RTK|RSR):runM():0;
   // Endless: a fresh seed per run, so the leaderboard server can replay it (G.seed, G.taps); for a
   // player with a name the server's (lbTake(), before the first shape), else a local one
   G.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;G.taps=kind==='tut'?null:[];G.prs=[];G.tt=null;G.tok=null;G.lbp=false;G.chr=null;
@@ -1080,7 +1086,7 @@ function judge(r){
     // the Salvo counts as one ring: Miss if more than half its taps missed, else their rounded mean
     // a Feint counts as its real shape, and as a Miss if its Decoy was tapped
     g=G.grade=R.fe?(R.sub[0]===3?3:R.sub[1]):R.sub.filter(q=>q===3).length*2>R.n?3:Math.round(R.sub.reduce((a,b)=>a+b,0)/R.n);
-    if(!R.fe&&!R.cv&&real()){if(!R.sub.includes(3))ach('salvo');if(R.sub.every(q=>q===0))ach('salvoP')}
+    if(!R.fe&&!R.cv&&R.n>=3&&real()){if(!R.sub.includes(3))ach('salvo');if(R.sub.every(q=>q===0))ach('salvoP')}
   }else sfx(g);
   G.phase='hit';G.res.push(g);if(G.taps)G.taps.push(R.type==='salvo'?R.ts:tt);
   if(real()){   // per-run counts (G.run, reset in start())

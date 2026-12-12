@@ -3,6 +3,7 @@ const GR=[[.008,'Perfect',100,'#8af5a8','🟩'],[.02,'Great',60,'#ffe066','🟨'
 const MB=[50,30,20,20];
 const RV=1024;
 const RTK=2048;
+const RSR=4096;
 function mbon(m){return 100+MB.reduce((a,b,i)=>a+(m>>i&1?b:0),0)}
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function spec(n,rnd,kind,m,d){
@@ -20,7 +21,11 @@ function spec(n,rnd,kind,m,d){
   // Scatter (sp, from level 3, the last shape of level 3 always): small shapes side by side, each at
   // its own spot (spots(), look only), so the eye has to move; same timing rules as a Salvo.
   if(kind==='endless'&&L>=1&&(p===9||rnd()<(p<4?.05:.1+(p-4)*.08))){
-    const top=[3,3,4,5,5,6][Math.min(L,5)],cnt=p===9?top:Math.max(3,top-(rnd()<.5?1:0));
+    const top=[3,3,4,5,5,6][Math.min(L,5)];let cnt=p===9?top:Math.max(3,top-(rnd()<.5?1:0));
+    // With the rules bit (m&RSR; playtest: jumping straight to big Salvos surprised) the first Salvo of
+    // a run has 2 shapes and each later one at most 1 more than the biggest so far (rnd.sl, on the run's
+    // RNG like rnd.dc), up to the size of the level.
+    if(m&RSR){cnt=Math.min(cnt,(rnd.sl||1)+1);rnd.sl=Math.max(rnd.sl||1,cnt)}
     const sp=L>=2&&(L===2&&p===9||rnd()<.4),gap=sp?.55:cnt<5?.42:cnt<6?.36:.32,odd=!sp&&n>=17&&rnd()<.4,at=[0];
     for(let i=1;i<cnt;i++)at.push(at[i-1]+gap*(odd?(i===1?1.5:.75):1));
     // from level 3 a Salvo of 4 or more may hide one Decoy (no = its index, never the first or last);
@@ -81,4 +86,4 @@ function step(P,g,m){
   if(g===0&&!P.sh&&!(m&8)&&++P.q>=10){P.q=0;P.sh=1;return'shield'}
   return'';
 }
-export { GR, MB, RV, RTK, mbon, mulberry, spec, sr, rad, mult, step };
+export { GR, MB, RV, RTK, RSR, mbon, mulberry, spec, sr, rad, mult, step };
