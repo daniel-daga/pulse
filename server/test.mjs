@@ -284,7 +284,7 @@ await t('rate limit for posts per IP, daily budget', async () => {
 });
 
 await t('forget: a player deletes all their rows, hist follows', async () => {
-  const p = pid(400), r = make('daily', SEED, 10, .012);
+  const p = pid(400), r = make('daily', SEED, 10, .008);   // clean enough for the top 50 of this board
   assert.equal((await call('POST', '/post', { p, n: 'Del', k: 'daily', d: day, taps: r.taps, s: r.s })).st, 200);
   const seed = 4242, e = make('endless', seed, 15, .012), { j: { tok } } = await startRun(seed);
   now += e.dur * 1000;

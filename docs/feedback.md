@@ -15,7 +15,8 @@ Gesammeltes Feedback aus Playtests, neueste oben. Nur notiert, noch nichts gebau
   Flugs ein- und ausblenden.
 - **Mutierende Form.** Eine Form, die ihre Gestalt während des Flugs ändert (z. B. Kreis wird
   Dreieck, Eckenzahl wechselt). Bewertung bliebe auf dem Radius, nur die Optik wechselt.
-- **Wobble balancen.** Manchmal ist Wobble so schnell, dass man das Wobbeln gar nicht sieht.
+- **Wobble balancen.** Manchmal ist Wobble so schnell, dass man das Wobbeln gar nicht sieht. *Gebaut 2026-12-12: immer 1,25 Perioden, mindestens 0,9 s Flug.*
+- **Decoy.** Manche verstehen ihn nicht; wer ihn versteht, tippt einfach nicht. *Gebaut 2026-12-12: erster Decoy allein und erklärt (✕, Label bleibt, Hinweis nach Fehltipp), danach Finten mit echter Form dicht dahinter.*
 - **Stats als Player Engagement.** Statistiken, die Spieler bei der Stange halten. Noch zu klären:
   Stats-Screen im Spiel (lokal, z. B. Läufe, Perfects, Serien, Verlauf) oder Messung von außen.
   Letzteres kollidiert mit „kein Tracking“ (CLAUDE.md, README, `privacy.html`).

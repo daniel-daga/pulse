@@ -50,7 +50,13 @@ the code.
 ## Key mechanics in code
 
 - Daily seed: date as `YYYYMMDD` into mulberry32; Daily #1 = 2026-12-09 (`DAY` in `index.html`).
-  Changing `spec()`, `rad()` or the RNG call order changes every past and future Daily.
+  Changing `spec()`, `rad()` or the RNG call order changes every past and future Daily; gate a change
+  by the Daily number, the 5th argument `d` of `spec()` (the game passes `DAY`, `server/replay.js`
+  `dayOf(seed)`), as the Wobble does (`d >= 5`).
+- Wobble (`type:'wob'`): `rad()` adds a sine to the speed (0.3x-1.7x). Since Endless 2026-12-12 and
+  Daily #5, `spec()` gives it `w` (frequency tied to its flight: always 1.25 periods, slow, surge, slow,
+  speeding up on arrival) and caps its speed so it flies at least 0.9 s (playtest: fast ones did not
+  visibly wobble). Without `w` `rad()` keeps the old fixed 5.
 - Endless levels (in `spec()`): 10 shapes each. Speed climbs through a level (+0.035 per shape) and
   drops back at the next, each level starting 0.18 faster than the last up to 0.6 (level 3 on).
   Between levels a longer gap (1.5 s, `G.lv`): "Level N" over the target, a flash and two waves of
@@ -90,6 +96,12 @@ the code.
   tap `null`, no burst, not in `ST` or `timing()`). It is passed the moment it crosses the target
   (playtest: a tap meant for the next shape must never hit it). In every Salvo the shape to tap next is bright, the later ones dim. A toast during a
   run sits lower (`.toast.lo`), below the score, pips and sub line.
+  Playtests: some did not get it, and once understood, not tapping was easy. So the first solo Decoy
+  of a run comes alone (`f1`, remembered as `rnd.dc` on the run's RNG, so the server replay agrees):
+  its label "Don't tap" stays the whole flight and an ✕ sits in the target. Every later solo Decoy is
+  a Feint (`fe`): a Salvo of two, the Decoy first (`no:0`), a real shape .3-.45 s behind it; it counts
+  as the real shape's grade, a Miss if the Decoy was tapped (game and `server/replay.js`), and earns
+  no Salvo achievements. Any tapped Decoy shows the note "Red = let it pass".
 - Lock (`type:'lock'`, Endless from level 2): the shape sits at the target size (`lr`, larger than
   other targets) and turns into place by less than one symmetry step, so outlines match once. `rad()`
   returns `rt` plus the arc its corners still travel, so grading, auto-miss and replay are unchanged;

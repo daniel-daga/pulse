@@ -15,6 +15,7 @@ export const mutOk = m => Number.isInteger(m) && m >= 0 && m <= MUTS;
 
 export const EPOCH = Date.UTC(2026, 11, 9);   // Daily #1
 export function seedOf(day) { const d = new Date(EPOCH + (day - 1) * 864e5); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); }
+export function dayOf(seed) { return Math.round((Date.UTC(Math.floor(seed / 1e4), Math.floor(seed / 100) % 100 - 1, seed % 100) - EPOCH) / 864e5) + 1; }   // seedOf() backwards
 export function dayNow(now = Date.now()) { return Math.floor((now - EPOCH) / 864e5) + 1; }
 
 export const EXACT_S = 2e-4;
@@ -52,14 +53,15 @@ export function replay(kind, seed, taps, m = 0) {
   const look = (f, rt, t) => { if (t === null) return; hits++; const e = t - ideal(f, rt); err.push(e); if (Math.abs(e) < EXACT_S) exact++; };
   for (let n = 0; n < taps.length; n++) {
     if (end) return 'after miss';
-    const R = spec(n, rng, kind, m), tp = taps[n];
+    const R = spec(n, rng, kind, m, daily ? dayOf(seed) : 0), tp = taps[n];
     let g;
     if (R.type === 'salvo') {
       if (!Array.isArray(tp) || tp.length !== R.n || !tp.every(ok)) return 'salvo';
       const sub = tp.map((t, i) => i === R.no ? (t === null ? 0 : 3) : t === null ? 3 : grade(R, sr(R, i, t)));
       tp.forEach((t, i) => { if (i !== R.no) look(u => sr(R, i, u), R.rt, t); });
       dur += Math.max(0, ...tp.filter(t => t !== null));
-      g = sub.filter(q => q === 3).length * 2 > R.n ? 3 : Math.round(sub.reduce((a, b) => a + b, 0) / R.n);
+      // a Feint (fe: a Decoy, then one real shape) counts as its real shape, a Miss if the Decoy was tapped
+      g = R.fe ? (sub[0] === 3 ? 3 : sub[1]) : sub.filter(q => q === 3).length * 2 > R.n ? 3 : Math.round(sub.reduce((a, b) => a + b, 0) / R.n);
     } else {
       if (!ok(tp)) return 'tap';
       dur += tp || 0;

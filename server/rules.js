@@ -3,7 +3,7 @@ const GR=[[.008,'Perfect',100,'#8af5a8','🟩'],[.02,'Great',60,'#ffe066','🟨'
 const MB=[50,30,20,20];
 function mbon(m){return 100+MB.reduce((a,b,i)=>a+(m>>i&1?b:0),0)}
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function spec(n,rnd,kind,m){
+function spec(n,rnd,kind,m,d){
   // Endless runs in levels of 10 shapes: the speed climbs through a level and drops back at the start
   // of the next (each level starts a bit faster than the last, up to level 3), Salvos come more often
   // towards the end of a level and its last shape is always one (from level 2)
@@ -37,14 +37,21 @@ function spec(n,rnd,kind,m){
   // (3-4, from level 4 also 5), the turn takes T s, a little less each level; a Lock is larger than
   // other targets (lr), so its corners move about as fast as a shrinking shape's outline.
   // Decoys mutator (m&4): Decoys from shape 5 on and twice as often (dc); Fast (m&2): Locks turn faster.
+  // The first Decoy of a run comes alone (f1: explained on screen; rnd.dc remembers it on the run's
+  // RNG). Every later one is a Feint: a Salvo of two whose first shape is the Decoy, with a real
+  // shape .3-.45 s behind it (fe), so the tap the rhythm asks for has to wait for the second one.
   if(kind==='endless'&&(L>=1||m&4&&n>=4)){const s=rnd(),dc=m&4?.18:.09;
-    if(s<dc)return{type:'no',rt,r0:.62,v};
+    if(s<dc){if(!rnd.dc){rnd.dc=1;return{type:'no',rt,r0:.62,v,f1:1}}return{type:'salvo',fe:1,rt,r0:.62,v,n:2,at:[0,.3+rnd()*.15],no:0,k:0,sub:[]}}
     if(L>=1&&s<dc+.09){const sd=3+Math.floor(rnd()*(L<3?2:3)),A=2*Math.PI/sd*(.8+rnd()*.15),T=Math.max(.7,1.2-.08*L)/(m&2?1.2:1),lr=.17+(rt-.1)*.6;return{type:'lock',sd,rt:lr,r0:lr*(1+A),v:lr*A/T}}
   }
+  // Wobble (Endless; Daily from #5 on, d): w ties its frequency to the flight, so every Wobble shows
+  // the same pattern (slow, surge, slow, speeding up on arrival: 1.25 periods), and it flies at least
+  // .9 s, else a fast one would look like a plain shape. Without w rad() keeps the old fixed 5.
+  if(type==='wob'&&(kind!=='daily'||d>=5)){const vw=Math.min(v,(.62-rt)/.9);return{type,rt,r0:.62,v:vw,w:2.5*Math.PI*vw/(.62-rt)}}
   return{type,rt,r0:.62,v:type==='out'?v*.55:v};
 }
 function sr(R,i,t){return R.r0-R.v*(t-R.at[i])}
-function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.type==='wob')return R.r0-R.v*(t-.7*Math.sin(5*t)/5);return R.r0-R.v*t}
+function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.type==='wob'){const w=R.w||5;return R.r0-R.v*(t-.7*Math.sin(w*t)/w)}return R.r0-R.v*t}
 function mult(c){return Math.min(4,1+Math.floor(c/5))}
 function step(P,g,m){
   P.s+=GR[g][2]*mult(P.c)*mbon(m)/100;P.c=g<2?P.c+1:0;

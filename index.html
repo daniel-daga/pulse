@@ -763,7 +763,7 @@ function musToggle(){const k=MW;store.set('pulse_mute',store.get('pulse_mute',0)
 function buzz(g){try{navigator.vibrate&&navigator.vibrate(g===3?[40,30,80]:g===0?18:8)}catch(e){}}
 
 /* ---------- rings ---------- */
-function spec(n,rnd,kind,m){
+function spec(n,rnd,kind,m,d){
   // Endless runs in levels of 10 shapes: the speed climbs through a level and drops back at the start
   // of the next (each level starts a bit faster than the last, up to level 3), Salvos come more often
   // towards the end of a level and its last shape is always one (from level 2)
@@ -797,10 +797,17 @@ function spec(n,rnd,kind,m){
   // (3-4, from level 4 also 5), the turn takes T s, a little less each level; a Lock is larger than
   // other targets (lr), so its corners move about as fast as a shrinking shape's outline.
   // Decoys mutator (m&4): Decoys from shape 5 on and twice as often (dc); Fast (m&2): Locks turn faster.
+  // The first Decoy of a run comes alone (f1: explained on screen; rnd.dc remembers it on the run's
+  // RNG). Every later one is a Feint: a Salvo of two whose first shape is the Decoy, with a real
+  // shape .3-.45 s behind it (fe), so the tap the rhythm asks for has to wait for the second one.
   if(kind==='endless'&&(L>=1||m&4&&n>=4)){const s=rnd(),dc=m&4?.18:.09;
-    if(s<dc)return{type:'no',rt,r0:.62,v};
+    if(s<dc){if(!rnd.dc){rnd.dc=1;return{type:'no',rt,r0:.62,v,f1:1}}return{type:'salvo',fe:1,rt,r0:.62,v,n:2,at:[0,.3+rnd()*.15],no:0,k:0,sub:[]}}
     if(L>=1&&s<dc+.09){const sd=3+Math.floor(rnd()*(L<3?2:3)),A=2*Math.PI/sd*(.8+rnd()*.15),T=Math.max(.7,1.2-.08*L)/(m&2?1.2:1),lr=.17+(rt-.1)*.6;return{type:'lock',sd,rt:lr,r0:lr*(1+A),v:lr*A/T}}
   }
+  // Wobble (Endless; Daily from #5 on, d): w ties its frequency to the flight, so every Wobble shows
+  // the same pattern (slow, surge, slow, speeding up on arrival: 1.25 periods), and it flies at least
+  // .9 s, else a fast one would look like a plain shape. Without w rad() keeps the old fixed 5.
+  if(type==='wob'&&(kind!=='daily'||d>=5)){const vw=Math.min(v,(.62-rt)/.9);return{type,rt,r0:.62,v:vw,w:2.5*Math.PI*vw/(.62-rt)}}
   return{type,rt,r0:.62,v:type==='out'?v*.55:v};
 }
 // Shape of a ring (look only, never the grading): circle or 3-6 sides, a light tint, optionally a
@@ -842,7 +849,7 @@ function spots(R){const m=(R.r0+.05)*S,ax=Math.max(0,W/2-m-12),ay=Math.max(0,H/2
       if(sc>bs){bs=sc;b=c}}
     out.push(b)}
   return out}
-function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.type==='wob')return R.r0-R.v*(t-.7*Math.sin(5*t)/5);return R.r0-R.v*t}
+function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.type==='wob'){const w=R.w||5;return R.r0-R.v*(t-.7*Math.sin(w*t)/w)}return R.r0-R.v*t}
 // Lock: drawn at the target's size, turned by the angle still left (see spec()); others: as rad() says
 function pose(R,r){return R.type==='lock'?[R.rt,R.sh.rot-(r-R.rt)/R.rt]:[r,ang(R,r)]}
 // Endless scoring, shared with the leaderboard server (rules.js). Points per grade as in the Daily (GR)
@@ -903,7 +910,7 @@ function start(kind){
   if(kind==='daily'){
     // continue a daily left halfway: replay spec() for the rings already played to restore the RNG
     const d=store.get('pulse_d'+DAY,null);
-    if(d&&d.r.length<10){G.res=d.r.slice();G.score=d.s;G.taps=d.t&&d.t.length===d.r.length?d.t.slice():null;for(let i=0;i<G.res.length;i++)spec(i,G.rng,'daily')}
+    if(d&&d.r.length<10){G.res=d.r.slice();G.score=d.s;G.taps=d.t&&d.t.length===d.r.length?d.t.slice():null;for(let i=0;i<G.res.length;i++)spec(i,G.rng,'daily',0,DAY)}
   }
   show(null);$('hud').classList.remove('hide');$('ban').classList.toggle('hide',kind!=='tut');
   hint(kind==='tut'?TUT[0].cap:G.res.length?'':'Tap anywhere when the shapes line up');
@@ -916,7 +923,7 @@ function tutorial(after){
   start('tut');
 }
 function next(first){
-  const R=G.kind==='tut'?{...TUT[G.step]}:spec(G.res.length,G.rng,G.kind,G.m);R.sh=G.kind==='tut'?R.sh||null:shape(G.res.length,G.kind);if(R.sp)R.pos=spots(R);
+  const R=G.kind==='tut'?{...TUT[G.step]}:spec(G.res.length,G.rng,G.kind,G.m,DAY);R.sh=G.kind==='tut'?R.sh||null:shape(G.res.length,G.kind);if(R.sp)R.pos=spots(R);
   if(R.type==='lock')R.sh={...R.sh,n:R.sd,rot:-Math.PI/2+(R.sd%2?0:Math.PI/R.sd),spin:0};   // its sides come from spec()
   const v=vt(performance.now()),old=G.ring;
   // the target morphs from the last ring's shape and size into the new one before the ring starts
@@ -928,7 +935,7 @@ function next(first){
   if(lv&&!CALM.matches){const now=performance.now();FL.flash=now;FL.wv.push({t:now,g:0,r:0,X:W/2,Y:H*.5},{t:now,g:0,r:S*.25,X:W/2,Y:H*.5})}
   if(G.kind==='tut')hint((G.retry?'Try again · ':'')+R.cap);
   // from level 5 in Endless the type is no longer named: it shows only in how the shape moves
-  G.label=G.kind==='endless'&&n>=40?'':R.sp?'Scatter':NAMES[R.type]||'';G.labelT=G.lv?G.t0:v;hud();
+  G.label=R.f1?NAMES.no:G.kind==='endless'&&n>=40?'':R.sp?'Scatter':R.fe?NAMES.no:NAMES[R.type]||'';G.labelT=G.lv?G.t0:v;hud();
 }
 function tap(){
   const n=performance.now();
@@ -942,6 +949,7 @@ function judge(r){
   let g=no?(dodge?0:3):GR.findIndex(q=>e<q[0]);
   G.hitR=r;G.hitT=v;G.grade=g;G.dodge=dodge;G.combo=dodge?G.combo:g===0?G.combo+1:0;
   G.hi=R.type==='salvo'?R.k:0;G.hp=R.pos?R.pos[G.hi]:[0,0];const hx=W/2+G.hp[0],hy=H*.5+G.hp[1];   // where it was hit (Scatter: its spot)
+  if(no&&!dodge)G.run.nt=1;
   if(dodge){if(G.kind!=='tut'&&++G.run.no>=5)ach('dodge5')}
   else if(R.pos)rip.push({t:now,px:R.rt*S,X:hx,Y:hy,sp:S*.25,sh:R.sh});else rip.push({t:now,r:R.rt,sh:R.sh});
   if(g<3&&!dodge&&!CALM.matches)FL.wv.push({t:now,g,r:R.rt*S,X:hx,Y:hy});
@@ -955,8 +963,9 @@ function judge(r){
     sfx(g,R.k);R.sub.push(g);(R.ts=R.ts||[]).push(tt);R.k++;G.labelT=-1e9;
     if(R.k<R.n)return;   // more rings to come in this Salvo
     // the Salvo counts as one ring: Miss if more than half its taps missed, else their rounded mean
-    g=G.grade=R.sub.filter(q=>q===3).length*2>R.n?3:Math.round(R.sub.reduce((a,b)=>a+b,0)/R.n);
-    if(!R.sub.includes(3))ach('salvo');if(R.sub.every(q=>q===0))ach('salvoP');
+    // a Feint counts as its real shape, and as a Miss if its Decoy was tapped
+    g=G.grade=R.fe?(R.sub[0]===3?3:R.sub[1]):R.sub.filter(q=>q===3).length*2>R.n?3:Math.round(R.sub.reduce((a,b)=>a+b,0)/R.n);
+    if(!R.fe){if(!R.sub.includes(3))ach('salvo');if(R.sub.every(q=>q===0))ach('salvoP')}
   }else sfx(g);
   G.phase='hit';G.res.push(g);if(G.taps)G.taps.push(R.type==='salvo'?R.ts:tt);
   if(G.kind!=='tut'){   // per-run counts (G.run, reset in start())
@@ -965,6 +974,7 @@ function judge(r){
   let st='';if(G.kind==='daily')G.score+=GR[g][2];else if(G.kind==='endless'){st=step(G.P,g,G.m);G.score=G.P.s;if(g<3){G.rings++;milestones();if(G.m===MALL&&G.rings>=25)ach('dare')}
     if(mult(G.P.c)>=4)ach('x4');
     if(st==='save'){ach('shield');G.note={txt:'Shield saved you',t:v,c:'#7cc8ff'}}else if(st==='shield')G.note={txt:'Shield ready',t:v,c:'#7cc8ff'}}
+  if(G.run.nt){G.note={txt:'Red = let it pass',t:v,c:GR[3][3]};G.run.nt=0}   // a tapped Decoy: say why
   if(G.kind==='tut'){
     G.retry=g===3;if(g<3)G.step++;hud();
     if(G.step>=TUT.length){store.set('pulse_tut',1);ach('warm');hint('');$('banT').textContent="You're ready";$('banS').textContent=G.after==='daily'?'Here comes Daily Challenge #'+DAY:G.after==='endless'?'Here comes Endless':'Pick a mode in the menu';G.pend={at:v+1200,fn:endTutorial}}
@@ -1061,10 +1071,10 @@ function shatter(X,Y,r,sh,an,now){
    Wildcard (both ways). Needs 5 scored taps. */
 const TYPES={sniper:['🎯','Sniper'],rush:['⚡','Rusher'],late:['🐢','Lingerer'],wild:['🎲','Wildcard']};
 function idealT(f,rt){let a=0,b=60;const up=f(1)>f(0);for(let i=0;i<50;i++){const m=(a+b)/2;if((f(m)<rt)===up)a=m;else b=m}return(a+b)/2}
-function timing(kind,seed,taps,mu){
+function timing(kind,seed,taps,mu,d){
   if(!Array.isArray(taps)||!taps.length)return null;
   const rng=mulberry(seed),e=[],add=(f,rt,t)=>{if(typeof t==='number'&&Math.abs(f(t)-rt)<GR[2][0])e.push(t-idealT(f,rt))};
-  taps.forEach((tp,n)=>{const R=spec(n,rng,kind,mu);if(R.type==='no')return;   // a Decoy has no right moment
+  taps.forEach((tp,n)=>{const R=spec(n,rng,kind,mu,d);if(R.type==='no')return;   // a Decoy has no right moment
     if(R.type==='salvo'){if(Array.isArray(tp))tp.forEach((t,i)=>{if(i!==R.no)add(u=>sr(R,i,u),R.rt,t)})}else add(u=>rad(R,u),R.rt,tp)});
   if(e.length<5)return null;
   const a=e.reduce((s,x)=>s+Math.abs(x),0)/e.length*1e3,m=e.reduce((s,x)=>s+x,0)/e.length*1e3;
@@ -1084,7 +1094,7 @@ function result(kind,score,res){
   G.mode='over';G.kind=kind;
   const em=res.map(g=>GR[g][4]),perf=res.filter(g=>g===0).length;
   const best=store.get('pulse_hi',0),n=res.filter(g=>g<3).length,shown=kind==='daily'?res:res.slice(-10);
-  const ty=kind==='daily'?timing('daily',SEED,(store.get('pulse_d'+DAY,null)||{}).t):timing('endless',G.seed,G.taps,G.m);
+  const ty=kind==='daily'?timing('daily',SEED,(store.get('pulse_d'+DAY,null)||{}).t,0,DAY):timing('endless',G.seed,G.taps,G.m);
   G.share=kind==='daily'?`PULSE #${DAY}  ${score}/1000 · can you beat it?\n${em.slice(0,5).join('')}\n${em.slice(5).join('')}`:`PULSE ∞  ${score} · ${rings(n)} · ${perf} perfect${G.m?' · '+mutTag(G.m):''} · can you beat it?\n${em.slice(-10).join('')}`;
   if(ty)G.share+='\n'+ty.txt;
   const C=kind==='endless'&&G.ch,vs=C&&(score>C.s?'You beat '+C.n:score===C.s?'Tie with '+C.n:C.n+' '+C.s);
@@ -1379,8 +1389,9 @@ function frame(now){
       if(R.type==='out'?r>R.rt+.04:r<R.rt-(R.type==='no'?0:.04)){G.tt=null;judge(r)}
       else{let a=Math.min(1,t/.15)*blind(R,r),lw=0;
         if(R.type==='wob'){   // Wobble shows its speed (rad(): 0.3x-1.7x): thin and dim when slow, thick, bright and trailing when it surges
-          const f=(.7-.7*Math.cos(5*t))/1.4,c=tint(R,r);lw=Math.max(3,S*.016)*(.7+.7*f);a*=.55+.45*f;
+          const f=(.7-.7*Math.cos((R.w||5)*t))/1.4,c=tint(R,r);lw=Math.max(3,S*.016)*(.7+.7*f);a*=.55+.45*f;
           for(let k=3;k>=1;k--){const tk=t-k*.04;if(tk>0){const q=rad(R,tk);ring(X,Y,q*S,a*.32*f*f/k,c,lw*.8,R.sh,ang(R,q))}}}
+        if(R.f1){const k=R.rt*S*.32;x.save();x.globalAlpha=.85*Math.min(1,t/.15);x.strokeStyle=GR[3][3];x.lineWidth=Math.max(3,S*.012);x.lineCap='round';x.beginPath();x.moveTo(X-k,Y-k);x.lineTo(X+k,Y+k);x.moveTo(X+k,Y-k);x.lineTo(X-k,Y+k);x.stroke();x.restore()}   // first Decoy: an X in the target
         if(R.type==='no')decoy(X,Y,r*S,a,R.sh,ang(R,r));else{const q=pose(R,r);ring(X,Y,q[0]*S,a,tint(R,r),lw,R.sh,q[1])}}
     }
     if(G.phase==='hit'||sub){
@@ -1389,7 +1400,7 @@ function frame(now){
       const pk=Math.min(1,(v-G.hitT)/180);
       text(word,hp[0],hp[1]-R.rt*S-S*.14,Math.min(S*.085,W/(word.length*.78)),1.4-k,1+.35*(1-pk)**3);
     }
-    const lk=(v-G.labelT)/1100;
+    const lk=(v-G.labelT)/(R.f1?1e9:1100);   // the first Decoy keeps its label all the way
     if(!G.paused&&now<G.resumeAt&&G.phase==='play')text('Ready',X,Y-R.rt*S-S*.14,S*.06,1,1);
     else if(G.lv&&v<G.t0){const k=(v-G.lv.t)/(G.t0-G.lv.t);text('Level '+G.lv.n,X,Y,S*.1,Math.min(1,k*5,(1-k)*4),1+.25*(1-Math.min(1,k*3))**3)}
     else if(G.label&&lk>=0&&lk<1&&G.phase==='play')text(G.label,X,Y-R.rt*S-S*.14,S*.06,lk<.75?1:(1-lk)*4,1);
