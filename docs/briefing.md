@@ -35,9 +35,19 @@ Bewertet wird immer der Radius; Form, Farbe, Drehung sind reine Optik.
 
 ## Modi
 
-- **Daily Challenge #N:** 10 Formen, für alle gleich (Seed = Datum), ein Versuch pro Tag, maximal
+- **Daily Challenge #N:** 10 Passagen, für alle gleich (Seed = Datum), ein Versuch pro Tag, maximal
   1000 Punkte. Teilen als Emoji-Raster. Neue Formtypen kommen nur mit Stichtag hinein (sonst
-  ändern sich vergangene Dailies).
+  ändern sich vergangene Dailies). Ab #8 (16.12.2026) ist jeder Daily komponiert wie ein Level,
+  *erst beibringen, dann prüfen*: zwei Achsen, *Bewegungen* (Reverse, Tick, Lock, Bounce, Breath,
+  Converge: wie sich eine Form bewegt) und *Operatoren* (Verdichten = Salvo, Verteilen = Scatter,
+  Verblassen = Blind, Täuschen = Decoy/Finte: wie eine Passage gebaut ist). Das Datum wählt einen
+  Operator und zwei Bewegungen. Akte: Einstieg (einfache Formen) → die zwei Bewegungen allein →
+  der Operator einmal an einer einfachen Form → Wendung (Operator auf jede Bewegung, evtl. eine
+  dritte, schwerere) → evtl. Atempause (eine langsame Form) → Finale (Operator auf beide gemischt).
+  Aktlängen und Größe des Finales wechseln per Datum. Eine Passage ist eine Form oder eine Reihe
+  und bleibt ein Quadrat im Raster. Verdichten nur mit Reverse und Tick; Bounce und Breath nie in
+  einer Reihe auf einem Ziel, nur allein und im Scatter; Lock nur allein und im Scatter; Converge nur
+  allein. Reihen auf einem Ziel (Salve, Finte, Blind-Reihe) gibt es also nur mit Reverse und Tick.
 - **Endless:** bis zum ersten Miss. Level à 10 Formen, Tempo als Sägezahn (steigt im Level, fällt
   zum nächsten). Punkte × Multiplikator (bis ×4 für Serien ab Great), Shield aus 10 Perfects fängt
   einen Miss ab. Mutators: freiwillige Risiken gegen Punktebonus. Neues kommt immer zuerst hier.
@@ -56,14 +66,14 @@ Bewertet wird immer der Radius; Form, Farbe, Drehung sind reine Optik.
 | Normal | schrumpft zum Ziel | überall |
 | Reverse | wächst aus der Mitte | überall |
 | Tick | springt in 4 Schritten im Takt, der 4. landet | Daily ab #5, Endless |
-| Blind | blendet auf dem Weg aus | Daily ab Form 7, Endless |
-| Salvo | mehrere Formen im Takt, je ein Tipp, zählt als eine Form | Endless ab Level 2 |
-| Scatter | Salvo aus kleinen Formen an eigenen Stellen | Endless ab Level 3 |
-| Decoy | rot, gestrichelt: nicht tippen | Endless ab Level 2 |
-| Lock | sitzt in Zielgröße, dreht sich ein | Endless ab Level 2 |
-| Bounce | schießt übers Ziel, erst der Rückweg zählt | Endless ab Level 2 |
-| Breath | das Ziel atmet | Endless ab Level 2 |
-| Converge | eine Form von außen, eine von innen | Endless ab Level 2 |
+| Blind | blendet auf dem Weg aus | Daily (bis #7 ab Form 7), Endless |
+| Salvo | mehrere Formen im Takt, je ein Tipp, zählt als eine Form | Endless ab Level 2, Daily ab #8 |
+| Scatter | Salvo aus kleinen Formen an eigenen Stellen | Endless ab Level 3, Daily ab #8 |
+| Decoy | rot, gestrichelt: nicht tippen | Endless ab Level 2, Daily ab #8 |
+| Lock | sitzt in Zielgröße, dreht sich ein | Endless ab Level 2, Daily ab #8 |
+| Bounce | schießt übers Ziel, erst der Rückweg zählt | Endless ab Level 2, Daily ab #8 |
+| Breath | das Ziel atmet | Endless ab Level 2, Daily ab #8 |
+| Converge | eine Form von außen, eine von innen | Endless ab Level 2, Daily ab #8 |
 
 Ab Endless-Level 5 steht kein Name mehr über der Form: die Art zeigt sich nur an der Bewegung.
 
