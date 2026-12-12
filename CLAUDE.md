@@ -5,10 +5,10 @@ One-tap timing game for phones: a shape (circle or 3–6 sides) shrinks (or grow
 "Pulse". Player-facing text says "shapes", never "rings". The code still calls them `ring`
 (`G.ring`, `G.rings`, `rings()`), in identifiers only; the prose below says "shape".
 
-The full project briefing (concept, virality levers, competitors, roadmap, open questions) is the
-claude.ai doc "Pulse – Handy-Game Projektbriefing":
-https://claude.ai/artifact/HSjqtfie3pprwzJbXtAAEu — `docs/briefing.md` is a summary of it as of
-2026-12-10. The game was prototyped in a claude.ai project ("RingGame"); the original artifact
+What the game is (rules, modes, shape kinds, virality, competitors): `docs/briefing.md`. Ideas,
+playtest feedback, open questions and what was built or rejected, triaged: `docs/ideas.md`. The
+original claude.ai briefing (https://claude.ai/artifact/HSjqtfie3pprwzJbXtAAEu) is no longer kept up
+to date. The game was prototyped in a claude.ai project ("RingGame"); the original artifact
 is https://claude.ai/artifact/Y8tkLmDDMPXYzj2RSWVfwc. This repo is now the source of truth for
 the code.
 
@@ -29,7 +29,10 @@ the code.
 - `index.html` — the whole game. Open it in a browser; no install.
 - Live for testing at https://daniel-daga.github.io/pulse/ (GitHub Pages from `main`, repo is
   public). Every push to `main` goes live within a minute or two.
-- `docs/briefing.md` — concept, parameters, roadmap.
+- `docs/briefing.md` — the game as it is (German). Ideas never go here.
+- `docs/ideas.md` — the one backlog (German): open ideas and feedback by priority (P1–P3, to decide),
+  built (archive) and rejected, with reasons. New feedback and ideas go there; move an entry to
+  built or rejected when that happens.
 - `fonts/` — Unbounded and DM Sans, self-hosted (latin subset, variable weight, OFL). No request may go
   to a third party (HN/Reddit audience checks); keep it that way. Only exception (owner's call,
   2026-12-11): Cloudflare Turnstile, loaded only for a post of a player who entered a name.
@@ -183,7 +186,7 @@ the code.
 - Tutorial (`TUT`): five slow shapes (normal, triangle, Reverse, Tick, Blind); a miss repeats the step. Runs
   before the first Daily/Endless, or from "How to play" in the menu; skippable in the pause menu.
   Shown to players as "Warm-up" with a banner (`#ban`) saying it is not scored and what follows.
-- Practice (kind `prac`, `G.pt`): one kind of shape (`PT`: Reverse, Wobble, Blind, Salvo, Scatter, Decoy,
+- Practice (kind `prac`, `G.pt`): one kind of shape (`PT`: Reverse, Tick, Blind, Salvo, Scatter, Decoy,
   Lock, Bounce, Breath, Converge) for 10 shapes, not scored. Sheet `prScreen()` (mode `pr`, `#prac`)
   behind the `?` in the menu: Warm-up first, then one row per kind. A kind opens when the player first
   finishes one in a Daily/Endless/challenge run (`see(ptKeys(R))` in `judge()`, toast "New in
@@ -330,4 +333,4 @@ the links hide until the next load (`LBON`).
 
 ## Next step
 
-Open. Mutators and challenges are live (challenges came instead of the planned ghost duel).
+See `docs/ideas.md` (P1 first).
