@@ -106,6 +106,19 @@ the code.
   other targets) and turns into place by less than one symmetry step, so outlines match once. `rad()`
   returns `rt` plus the arc its corners still travel, so grading, auto-miss and replay are unchanged;
   `pose()` turns that into size and angle for drawing. Sides `sd` come from `spec()`.
+- Bounce, Breath, Converge (Endless from level 2, 6 % each, only with the rules bit `RV` = 1024 in
+  `m`): `rad()` stays one falling curve per shape, so grading, auto-miss, `timing()` and the server
+  replay are unchanged; `pose(R,r,t,i)` turns it into what is drawn. Bounce (`bnc`): overshoots the
+  target by `d`, bounces and comes back out; only the way back counts (`r0` is 2d further out, so the
+  first crossing is a Miss). Breath (`br`): the target breathes (`tgt(R,t)`), `rad()` = `rt` plus the
+  gap between shape and target (amplitude capped so it keeps falling). Converge (`cv`): one shape
+  from outside, one growing from the middle (`inner()`, mirrored, look only); together one tap,
+  apart a Salvo of 2 with `cv` and `up` (index of the inner one), label "Converge", no Salvo
+  achievements. `RV` is no mutator: `runM()` = picked mutators | `RV` for every new Endless run, it
+  is signed into the token and stored with the run (`scores.mut`, `chal.mut`) like one, never shown
+  (`mutTag()` masks it, display checks use `G.m&MALL`). Without it `spec()` is as before, so older
+  seeds, tokens, pending posts and challenges keep their shapes. `mutOk()` in `server/replay.js`
+  accepts it; `RV` comes into `rules.js` via `gen_rules.mjs`.
 - Storage: `localStorage` keys `pulse_hi` (Endless best points), `pulse_best` (Endless best shapes), `pulse_d<N>` (`{s,r}`; written after every shape, so
   fewer than 10 entries in `r` = a Daily left halfway, which the menu offers to continue — the RNG
   is restored by replaying `spec()` for the shapes already played), `pulse_tut` (tutorial done),

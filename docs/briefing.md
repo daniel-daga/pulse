@@ -238,7 +238,7 @@ Alle unten gelten als machbar: ein Tap, Wertung bleibt nach `GR`, neue Typen zue
 (nie ohne `DAY >= N` in den Daily-Pool). Bewusst verworfen: Stall (Form hält kurz an), Rush/Drift
 (nicht lineares Tempo), Ghost des eigenen Bestlaufs.
 
-Gebaut 2026-12-12: **Decoy**, **Lock**, **Combo-Multiplikator**, **Shield**, **Mutators** (siehe `CLAUDE.md`).
+Gebaut 2026-12-12: **Decoy**, **Lock**, **Bounce**, **Breath**, **Converge**, **Combo-Multiplikator**, **Shield**, **Mutators** (siehe `CLAUDE.md`).
 
 ### Formtypen
 
@@ -246,9 +246,9 @@ Gebaut 2026-12-12: **Decoy**, **Lock**, **Combo-Multiplikator**, **Shield**, **M
 | --- | --- | --- |
 | **Decoy** | Gestrichelte rote Form: Tipp = Miss, durchlassen = Perfect („Dodged“). Auch einzeln in einer Salve | gebaut |
 | **Lock** | Form in Zielgröße dreht sich ein, Tipp wenn die Konturen deckungsgleich sind; Wertung nach dem Bogen, den die Ecken noch laufen müssen | gebaut |
-| **Bounce** | Form schießt übers Ziel, prallt ab, erst der zweite Durchgang zählt; Tipp beim ersten = Miss | machbar |
-| **Breath** | Das Ziel atmet (Größe schwankt), die Form läuft linear; der Treffpunkt wandert. Wertung gegen den Zielradius zum Tippzeitpunkt | machbar |
-| **Converge** | Eine Form von außen, eine von innen; gleichzeitig ein Tipp, versetzt zwei (wie Doppelform oben) | machbar |
+| **Bounce** | Form schießt übers Ziel, prallt ab, erst der zweite Durchgang zählt; Tipp beim ersten = Miss | gebaut |
+| **Breath** | Das Ziel atmet (Größe schwankt), die Form läuft linear; der Treffpunkt wandert. Wertung gegen den Zielradius zum Tippzeitpunkt | gebaut |
+| **Converge** | Eine Form von außen, eine von innen; gleichzeitig ein Tipp, versetzt zwei (wie Doppelform oben) | gebaut (versetzt = Salve aus 2) |
 | **Beat** | Form bewegt sich nur auf dem Beat (`bpm` des Songs) und landet auf einer Zählzeit; nach Gehör spielbar | machbar, Songtempo muss in `spec()`-Daten |
 | **Strobe** | Blind-Variante: Form nur auf dem Beat sichtbar | machbar |
 
