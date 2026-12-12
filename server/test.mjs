@@ -5,8 +5,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import W from './worker.js';
-import { replay, seedOf, dayNow } from './replay.js';
-import { mulberry, spec, rad, sr, mbon, RV, RTK, RSR } from './rules.js';
+import { replay, seedOf, dayOf, dayNow } from './replay.js';
+import { mulberry, spec, rad, sr, mbon, RV, RTK, RSR, DP } from './rules.js';
 
 const db = new DatabaseSync(':memory:');
 db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
@@ -56,7 +56,7 @@ const ideal = (f, rt) => { let a = 0, b = 60; const up = f(1) > f(0); for (let i
 function make(kind, seed, len, sd, m = 0) {
   const rng = mulberry(seed), taps = [];
   for (let n = 0; n < len; n++) {
-    const R = spec(n, rng, kind, m), t = (f) => Math.max(0, ideal(f, R.rt) + noise(sd));
+    const R = spec(n, rng, kind, m, kind === 'daily' ? dayOf(seed) : 0), t = (f) => Math.max(0, ideal(f, R.rt) + noise(sd));
     taps.push(R.type === 'salvo' ? R.at.map((_, i) => i === R.no ? null : t(u => sr(R, i, u))) : R.type === 'no' ? null : t(u => rad(R, u)));   // a Decoy is let through
   }
   const r = replay(kind, seed, taps, m);
@@ -448,6 +448,38 @@ await t('rules bit RSR: Salvos grow one shape at a time, and the replay agrees',
   assert.ok(sizes(1, RV | RTK).every(n => n >= 3), 'without the bit as before');
   const r = make('endless', 1, 40, 0, RV | RTK | RSR);
   assert.deepEqual(replay('endless', 1, r.taps, RV | RTK | RSR).res, Array(40).fill(0));
+});
+
+await t('daily passages: from #DP ten composed passages, teach then test, replayed like the game', async () => {
+  const kinds = new Set();
+  for (let d = DP; d < DP + 500; d++) {
+    const seed = seedOf(d), rng = mulberry(seed), Rs = Array.from({ length: 10 }, (_, n) => spec(n, rng, 'daily', 0, d)), p = rng.pl;
+    assert.equal(p.length, 10, 'day ' + d);
+    // acts in order: plain warm-up, the movements alone, the operator on a plain shape, rows of it
+    const at = k => p.findIndex(e => e[0] === k), op = p.find(e => e[0] === 'op')[1], rows = p.map((e, i) => e[0] === op && Array.isArray(e[1]) ? i : -1).filter(i => i >= 0);
+    assert.ok(at('in') === 0 && p.filter(e => e[0] === 'in').length <= 3, 'warm-up ' + d);
+    assert.ok(rows.length >= 3 && rows[0] > at('op'), 'twist after its operator ' + d);
+    for (const i of rows) for (const mv of p[i][1]) assert.ok(p.findIndex(e => e.length === 1 && e[0] === mv) < at('op'), mv + ' taught first, day ' + d);
+    kinds.add(op + ':' + p[rows.at(-1)][1].join('+'));
+    for (const R of Rs) {
+      if (!R.ms) continue;
+      // every member's graded radius crosses the target once, and they meet it in order, at least .28 s apart
+      const t = R.ms.map((_, i) => ideal(u => sr(R, i, u), R.rt));
+      for (let i = 0; i < R.n; i++) {
+        const f = u => sr(R, i, u), up = R.ms[i].type === 'out';
+        for (let u = 0; u < t[i] + 1; u += .01) assert.ok(up ? f(u + .01) > f(u) : f(u + .01) < f(u), 'monotonic, day ' + d);
+        if (i) assert.ok(t[i] - t[i - 1] > .28, 'order, day ' + d + ': ' + (t[i] - t[i - 1]));
+      }
+      assert.ok(Math.min(...R.at) >= 0);
+    }
+    // a perfect run scores 1000, every passage one square
+    const r = make('daily', seed, 10, 0), q = replay('daily', seed, r.taps);
+    assert.equal(q.score, 1000, 'day ' + d); assert.deepEqual(q.res, Array(10).fill(0));
+  }
+  assert.ok(kinds.size > 15, 'variety: ' + kinds.size);
+  // before DP the Daily stays as it was: no passages
+  const g = mulberry(seedOf(DP - 1));
+  for (let n = 0; n < 10; n++) assert.ok(!spec(n, g, 'daily', 0, DP - 1).ms);
 });
 
 await t('mutators: change the run, add their bonus, and are signed into the token', async () => {

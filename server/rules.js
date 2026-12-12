@@ -4,12 +4,14 @@ const MB=[50,30,20,20];
 const RV=1024;
 const RTK=2048;
 const RSR=4096;
+const DP=8;
 function mbon(m){return 100+MB.reduce((a,b,i)=>a+(m>>i&1?b:0),0)}
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function spec(n,rnd,kind,m,d){
   // Endless runs in levels of 10 shapes: the speed climbs through a level and drops back at the start
   // of the next (each level starts a bit faster than the last, up to level 3), Salvos come more often
   // towards the end of a level and its last shape is always one (from level 2)
+  if(kind==='daily'&&d>=DP)return pas(n,rnd);
   const L=Math.floor(n/10),p=n%10;
   const v=(kind==='daily'?.32+n*.045:Math.min(.6,.24+.18*L)+.035*p)*(m&2?1.2:1);   // Fast: x1.2
   let type='in';
@@ -77,7 +79,67 @@ function spec(n,rnd,kind,m,d){
   if(type==='wob'&&(kind!=='daily'||d>=5)){const vw=Math.min(v,(.62-rt)/.9);return{type,rt,r0:.62,v:vw,w:2.5*Math.PI*vw/(.62-rt)}}
   return{type,rt,r0:.62,v:type==='out'?v*.55:v};
 }
-function sr(R,i,t){return R.r0-R.v*(t-R.at[i])}
+function plan(rnd){
+  // Bounce and Breath never in a row on one target (owner, 12-12: nobody could follow), only alone and
+  // in a Scatter, where every shape has its own target; Converge only alone (owner); so every row on one
+  // target (Salvo, Feint, Blind row) is Reverse and Tick
+  const pk=a=>a[Math.floor(rnd()*a.length)],OK={salvo:['out','tick'],sp:['out','tick','lock','bnc','br'],ghost:['out','tick'],no:['out','tick']};
+  const op=pk(['salvo','sp','ghost','no']),m=OK[op].slice(),a=m.splice(Math.floor(rnd()*m.length),1)[0],b=pk(m);
+  let E,I,W,Pa,F;do{I=2+Math.floor(rnd()*3);W=rnd()<.4?3:2;Pa=rnd()<.35?1:0;F=rnd()<.5?2:1;E=9-I-W-Pa-F}while(E<1||E>3);
+  const p=[];for(let i=0;i<E;i++)p.push(['in']);
+  for(let i=0;i<I;i++)p.push([i%2?b:a]);
+  p.push(['op',op]);
+  for(let i=0;i<W;i++)p.push([op,[i%2?b:a],i>=2?1:0]);
+  if(Pa)p.push(['calm']);
+  for(let i=0;i<F;i++)p.push([op,[a,b],i===F-1&&W<3?1:0]);
+  return p;
+}
+function solo(t,rt,v,rnd){
+  if(t==='out')return{type:'out',rt,r0:.62,v:v*.55};
+  if(t==='tick'){const P=Math.min(.5,Math.max(.32,(.62-rt)/(4*v)));return{type:'tick',rt,r0:.62,v:(.62-rt)/(4*P),P,N:4}}
+  if(t==='lock'){const sd=3+Math.floor(rnd()*2),A=2*Math.PI/sd*(.8+rnd()*.15),T=Math.max(.75,1.3-.6*v),lr=.17+(rt-.1)*.6;return{type:'lock',sd,rt:lr,r0:lr*(1+A),v:lr*A/T}}
+  if(t==='bnc'){const d=.05+(rt-.1)*.3;return{type:'bnc',rt,d,r0:.62+2*d,v}}
+  if(t==='br'){const br=.13+(rt-.1)*.5,w=2*Math.PI/(1+rnd()*.3);return{type:'br',rt:br,A:Math.min(.3,.6*v/(br*w)),w,ph:rnd()*2*Math.PI,r0:.62,v}}
+  return{type:'cv',rt,r0:.62,v};
+}
+function pas(n,rnd){
+  if(!rnd.pl)rnd.pl=plan(rnd);
+  const e=rnd.pl[n],v=.32+n*.045,rt=.1+rnd()*.1,k=e[0];
+  if(k==='in')return{type:'in',rt,r0:.62,v};
+  if(k==='calm')return{type:'in',rt,r0:.62,v:.28};
+  if(k==='op'){const o=e[1];
+    if(o==='salvo')return{type:'salvo',rt,r0:.62,v:v*.8,n:2,at:[0,.42],no:-1,k:0,sub:[]};
+    if(o==='sp')return{type:'salvo',sp:1,rt:.06+rnd()*.04,r0:.24,v:v*.35,n:3,at:[0,.55,1.1],no:-1,k:0,sub:[]};
+    if(o==='ghost')return{type:'ghost',rt,r0:.62,v};
+    return{type:'no',rt,r0:.62,v,f1:1}}
+  if(e.length===1)return solo(k,rt,v,rnd);
+  const mv=e[1],hard=e[2],mix=mv.length>1;
+  if(k==='ghost'&&!mix){const R=solo(mv[0],rt,v*(hard?1.15:1),rnd);R.gh=1;return R}
+  const sp=k==='sp',c=k==='ghost'?2+hard:k==='no'?(mix?4+hard:2+hard):mix?3+2*hard:3+hard;
+  const r0=sp?.24:.62,vv=v*(sp?.35:.8),ms=[];
+  for(let i=0;i<c;i++){const t=mv[i%mv.length],q=sp?.06+rnd()*.04:rt;let M;
+    if(t==='out')M={type:'out',rt:q,r0,v:vv*.55};
+    else if(t==='tick'){const P=Math.min(.5,Math.max(.32,(r0-q)/(4*vv)));M={type:'tick',rt:q,r0,v:(r0-q)/(4*P),P,N:4}}
+    else if(t==='lock'){const sd=3+Math.floor(rnd()*2),A=2*Math.PI/sd*(.8+rnd()*.15),T=Math.max(.7,1.2-.5*v),lr=q*1.5;M={type:'lock',sd,rt:lr,r0:lr*(1+A),v:lr*A/T}}
+    else if(t==='bnc'){const d=sp?q*.5:.05+(q-.1)*.3;M={type:'bnc',rt:q,d,r0:r0+2*d,v:vv}}
+    else M={type:t==='cv'?'cv':'in',rt:q,r0,v:vv};
+    M.mv=t;if(sp)M.sp=1;if(k==='ghost')M.gh=1;ms.push(M)}
+  // Breath (Scatter only): each Breath shape's own target breathes; A keeps its graded curve falling
+  const w=2*Math.PI/(1+rnd()*.3),ph=rnd()*2*Math.PI,B=ms.filter(M=>M.mv==='br');
+  B.forEach(M=>{M.bt=1;M.A=Math.min(.3,.6*M.v/(M.rt*w));M.w=w});
+  const ticks=ms.every(M=>M.type==='tick'),g=k==='no'&&c===2?.3+rnd()*.15:sp?.55:ticks?Math.max(.42,1.5*ms[0].P):c<5?.42:.36;
+  // shape i arrives (meets its target) at T0+i*g: it starts its way in (to the target as it is then) before
+  const T=(M,a)=>M.rt*(1+(M.bt?M.A*Math.sin(w*a+ph):0)),way=(M,a)=>M.type==='out'?T(M,a)/M.v:(M.r0-T(M,a))/M.v;
+  const T0=Math.max(...ms.map((M,i)=>(M.type==='out'?M.rt*(1+(M.A||0)):M.r0-M.rt*(1-(M.A||0)))/M.v-i*g)),at=ms.map((M,i)=>Math.max(0,T0+i*g-way(M,T0+i*g)));
+  ms.forEach((M,i)=>{if(M.bt)M.ph=ph+w*at[i]});
+  const R={type:'salvo',rt:sp?Math.max(...ms.map(M=>M.rt)):rt,r0,v:vv,n:c,at,no:-1,ms,k:0,sub:[]};
+  if(sp)R.sp=1;
+  if(k==='no'){if(c===2){R.fe=1;R.no=0}else R.no=1+Math.floor(rnd()*(c-2))}
+  return R;
+}
+function mb(M,u){return M.type==='out'?M.v*u:M.r0-M.v*u}
+function mr(M,u){return mb(M,u)-(M.bt?M.rt*M.A*Math.sin(M.w*u+M.ph):0)}
+function sr(R,i,t){if(R.ms){const M=R.ms[i];return mr(M,t-R.at[i])-M.rt+R.rt}return R.r0-R.v*(t-R.at[i])}
 function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.type==='br')return R.r0-R.v*t-R.rt*R.A*Math.sin(R.w*t+R.ph);if(R.type==='wob'){const w=R.w||5;return R.r0-R.v*(t-.7*Math.sin(w*t)/w)}return R.r0-R.v*t}
 function mult(c){return Math.min(4,1+Math.floor(c/5))}
 function step(P,g,m){
@@ -86,4 +148,4 @@ function step(P,g,m){
   if(g===0&&!P.sh&&!(m&8)&&++P.q>=10){P.q=0;P.sh=1;return'shield'}
   return'';
 }
-export { GR, MB, RV, RTK, RSR, mbon, mulberry, spec, sr, rad, mult, step };
+export { GR, MB, RV, RTK, RSR, DP, mbon, mulberry, spec, sr, rad, mult, step };

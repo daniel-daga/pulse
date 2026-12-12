@@ -56,6 +56,19 @@ the code.
   Changing `spec()`, `rad()` or the RNG call order changes every past and future Daily; gate a change
   by the Daily number, the 5th argument `d` of `spec()` (the game passes `DAY`, `server/replay.js`
   `dayOf(seed)`), as the Wobble does (`d >= 5`).
+- Daily passages (from `DP` = Daily #8): `spec()` hands the Daily to `pas()`. `plan()` composes the
+  day on the Daily's RNG before shape 0 (`rnd.pl`, so a replay from 0 finds it): one operator (`salvo`
+  Verdichten, `sp` Scatter, `ghost` Blind, `no` Decoy/Feint) and two movements it works with (`OK`;
+  `out`, `tick`, `lock`, `bnc`, `br`, `cv`), acts warm-up / movements alone / operator on a plain shape
+  / twist / breather / finale, lengths from the RNG. Each passage is one square (max 1000 stays). Rows
+  are Salvos whose members carry their own movement (`R.ms`, field `mv`; `gh` Blind, `sp` Scatter, `bt`
+  breathing target): `sr()` reads `mr()` (`mb()` minus the Breath) shifted onto `R.rt`, so grading,
+  `timing()`, `rec()` and `server/replay.js` stay as for any Salvo; `at` is set from when members
+  arrive, not start. One Decoy per row (`no`). Drawing: `mpose()` (member pose, inner Converge),
+  `ttg()` (Scatter member targets), `G.hq` (pose at the hit); `mlab()` labels ("Salvo · Tick").
+  Owner's rules (`OK` in `plan()`): Bounce and Breath never in a row on one target, only alone and in a
+  Scatter (own targets, `bt` per member); Converge only alone; so rows on one target (Salvo, Feint,
+  Blind row) are Reverse and Tick only.
 - Tick (`type:'tick'`, replaced the Wobble 2026-12-12; playtest: Wobble too hard, a Brake tried in
   between was dull): drawn in `N` = 4 jumps, one every `P` s (.32-.5 s from the speed; `pose()`, each
   jump eases in over 90 ms and lands on the tick), the 4th lands on the target; a click on every jump
@@ -303,8 +316,8 @@ not stop a person who posts computed taps from their own browser, only unattende
 game then asks for another name, `nb`). Names: letters with marks (NFC), digits, space `_.-`,
 2–14, at most 2 marks in a row (`LBN` in the game, `NAME` in the worker). Server tests:
 `cd server && npm test` (Node 22.5+, in-memory SQLite). `server/rules.js` is generated from
-`index.html` (`node tools/gen_rules.mjs`, `--check`): re-run and redeploy after changing `GR`, `MB`, `mbon()`,
-`spec()`, `sr()`, `rad()` or `mulberry()`. Storage: `pulse_lb` (`{p,n,d,e,wk,rd,re,nb}`: player id,
+`index.html` (`node tools/gen_rules.mjs`, `--check`): re-run and redeploy after changing `GR`, `MB`, `DP`, `mbon()`,
+`spec()`, `plan()`, `solo()`, `pas()`, `mb()`, `mr()`, `sr()`, `rad()` or `mulberry()`. Storage: `pulse_lb` (`{p,n,d,e,wk,rd,re,nb}`: player id,
 name, Daily posted, best Endless posted, `[week, best that week]`, last ranks, name refused),
 `pulse_lbr` (best Endless run not posted yet, with its token `tok` and week `w`), `pulse_ch` (ids of
 challenges played here: a later try never posts), `pulse_lbc` (challenge first tries waiting to post,
