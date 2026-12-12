@@ -75,15 +75,26 @@ the code.
   The menu logo does the same: one shape per 3.4 s cycle (`msh()`, `G.msh`/`G.mnx`, never the same
   twice in a row), morphing after the pulse has faded so the next shape comes in with the new shape.
 - Grade windows (`GR`): radius error < 0.008 / 0.02 / 0.04 of the short screen side.
-- Endless score: points per grade as in the Daily (`GR`); `G.rings` (shapes hit) is shown beside
-  it. The run ends at the first Miss.
+- Endless score (`step()`, `mult()`, state `G.P` = `{s,c,q,sh}`, shared with the server via
+  `rules.js`): points per grade (`GR`) times a multiplier, ×1 plus 1 for every 5 shapes in a row graded
+  Great or better, up to ×4 (Okay or Miss start it over). Shield: 10 Perfect shapes fill one (one at a
+  time); a Miss with a shield breaks it instead of the run. Both shown under the score (`#hx`: `#hm`,
+  `#hs`), notes below the target (`G.note`). `G.rings` (shapes hit) is shown beside it. The run ends at
+  the first Miss without a shield. The Daily stays a plain sum (max 1000).
+- Decoy (`type:'no'`, Endless from level 2, also one inside a non-Scatter Salvo of 4+ from level 3,
+  `R.no` = its index): dashed, red (`decoy()`); a tap is a Miss, slipping past a Perfect ("Dodged",
+  tap `null`, no burst, not in `ST` or `timing()`).
+- Lock (`type:'lock'`, Endless from level 2): the shape sits at the target size (`lr`, larger than
+  other targets) and turns into place by less than one symmetry step, so outlines match once. `rad()`
+  returns `rt` plus the arc its corners still travel, so grading, auto-miss and replay are unchanged;
+  `pose()` turns that into size and angle for drawing. Sides `sd` come from `spec()`.
 - Storage: `localStorage` keys `pulse_hi` (Endless best points), `pulse_best` (Endless best shapes), `pulse_d<N>` (`{s,r}`; written after every shape, so
   fewer than 10 entries in `r` = a Daily left halfway, which the menu offers to continue — the RNG
   is restored by replaying `spec()` for the shapes already played), `pulse_tut` (tutorial done),
   `pulse_ach` (achievement id -> unlock time), `pulse_achv` (`{a,l,m}`: when each tab of the Achievements screen was
   last opened; newer unlocks get a dot there, on the tab and on the menu link; old saves: one number), `pulse_stat` (`{p,c}`: Perfects in total, longest Perfect run),
   `pulse_look` (`{t,b,m}`: chosen theme, Perfect burst, jukebox song; no `m` = shuffle).
-- Achievements + unlocks: `ACH` (37, earned only by playing, sharing or placing on the leaderboard; no real money, ever; ids in
+- Achievements + unlocks: `ACH` (41, earned only by playing, sharing or placing on the leaderboard; no real money, ever; ids in
   `SECRET` show as ??? until unlocked; per-run counts in `G.run`, Perfect per shape in `ST.sh`).
   Leaderboard ones (`LBA`, dropped from `ACH` when `LB_` is empty) come from `lbAch()`, fed by
   every rank the server reports (post answers, own row in `lbTab()`); minimum player counts keep

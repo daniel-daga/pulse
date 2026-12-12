@@ -56,12 +56,21 @@ canvas{position:fixed;inset:0;display:block}
 .hud{align-items:center}
 .hud #hr{text-align:right;white-space:pre-line;line-height:1.35}
 .hl{display:flex;align-items:center;gap:10px}
+/* Endless: multiplier and shield under the score (step()) */
+#hx{grid-column:2;display:flex;justify-content:center;align-items:center;gap:10px;margin-top:6px;height:22px;font:800 15px/1 Unbounded,system-ui,sans-serif}
+#hx.hide{display:none}
+#hm{text-shadow:var(--tglow)}
+#hs{width:18px;height:20px;color:#7cc8ff;opacity:.45;transition:opacity .3s}
+#hs.on{opacity:1;filter:drop-shadow(0 0 5px #7cc8ff)}
+#hx .up{animation:hxUp .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes hxUp{from{transform:scale(1.7)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){#hx .up{animation:none}}
 #bPause{pointer-events:auto;min-height:0;width:44px;height:44px;padding:0;flex:none;flex-direction:row;gap:5px;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft)}
 #bPause i{display:block;width:5px;height:16px;border-radius:2px;background:var(--ink)}
 .hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 40px);text-align:center;font-weight:600;font-size:16px;opacity:.9;pointer-events:none;padding:0 24px;animation:breathe 1.6s ease-in-out infinite}
 @keyframes breathe{50%{opacity:.45}}
 </style>
-<header class="hud hide" id="hud"><div class="hl"><button id="bPause" aria-label="Pause"><i></i><i></i></button><span id="hl">Daily</span></div><div id="score">0</div><div id="hr">1 / 10</div></header>
+<header class="hud hide" id="hud"><div class="hl"><button id="bPause" aria-label="Pause"><i></i><i></i></button><span id="hl">Daily</span></div><div id="score">0</div><div id="hr">1 / 10</div><div id="hx" class="hide"><b id="hm"></b><svg id="hs" viewBox="0 0 20 22" aria-hidden="true"><defs><clipPath id="hsc"><rect id="hsr" x="0" y="22" width="20" height="22"/></clipPath></defs><path d="M10 1.5 2.5 4.5v5.7c0 4.6 3.2 8.6 7.5 10.3 4.3-1.7 7.5-5.7 7.5-10.3V4.5z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 1.5 2.5 4.5v5.7c0 4.6 3.2 8.6 7.5 10.3 4.3-1.7 7.5-5.7 7.5-10.3V4.5z" fill="currentColor" clip-path="url(#hsc)" opacity=".55"/></svg></div></header>
 <p class="hint hide" id="hint">Tap anywhere when the shapes line up</p>
 <style>
 /* warm-up banner: makes clear the tutorial is practice, not the Daily the player just picked */
@@ -332,7 +341,7 @@ const $=id=>document.getElementById(id);
 const cv=$('c'),x=cv.getContext('2d'),root=document.documentElement;
 const PAL=[['#ff5b35','#5e1606'],['#2a52e0','#0c1a57'],['#0f9d8a','#04392f'],['#e8305f','#550a20'],['#ec7410','#572700'],['#5b3fd6','#1c0f5a'],['#12a150','#043a1b'],['#1e2536','#05070c']];
 const GR=[[.008,'Perfect',100,'#8af5a8','🟩'],[.02,'Great',60,'#ffe066','🟨'],[.04,'Okay',30,'#ffa94d','🟧'],[9,'Miss',0,'#ff6b6b','🟥']];
-const NAMES={out:'Reverse',wob:'Wobble',ghost:'Blind',salvo:'Salvo'};
+const NAMES={out:'Reverse',wob:'Wobble',ghost:'Blind',salvo:'Salvo',no:"Don't tap",lock:'Lock'};
 const INK='#fff8ee';
 // Tutorial: five slow practice rings: normal, a shape (so players see there are others), then one
 // per ring type. A miss repeats the step.
@@ -395,6 +404,10 @@ const ACH=[
   ['out5','Reverse gear','Survive 5 Reverses in one run'],
   ['blind3','Night vision','3 Perfects on Blind shapes in one run'],
   ['salvoP','Salvo master','A whole Salvo in Perfects'],
+  ['lockP','Locksmith','A Perfect on a Lock'],
+  ['dodge5','Steady hand','Let 5 Decoys pass in one Endless run'],
+  ['x4','Full power','Reach the ×4 multiplier in Endless'],
+  ['shield','Close call','Survive a Miss with a shield'],
   ['shapes','Shape collector','A Perfect on a circle and on 3, 4, 5 and 6 sides',5,()=>shapeN()],
   ['finish3','Strong finish','End a Daily Challenge with 3 Perfects'],
   ['rainbow','Rainbow','A Daily Challenge with all four grades'],
@@ -685,9 +698,22 @@ function spec(n,rnd,kind){
     const top=[3,3,4,5,5,6][Math.min(L,5)],cnt=p===9?top:Math.max(3,top-(rnd()<.5?1:0));
     const sp=L>=2&&(L===2&&p===9||rnd()<.4),gap=sp?.55:cnt<5?.42:cnt<6?.36:.32,odd=!sp&&n>=17&&rnd()<.4,at=[0];
     for(let i=1;i<cnt;i++)at.push(at[i-1]+gap*(odd?(i===1?1.5:.75):1));
-    return sp?{type:'salvo',sp:1,rt:.06+rnd()*.04,r0:.24,v:v*.35,n:cnt,at,k:0,sub:[]}:{type:'salvo',rt:.12+rnd()*.08,r0:.62,v:v*.8,n:cnt,at,k:0,sub:[]};
+    // from level 3 a Salvo of 4 or more may hide one Decoy (no = its index, never the first or last)
+    const no=!sp&&L>=2&&cnt>=4&&rnd()<.35?1+Math.floor(rnd()*(cnt-2)):-1;
+    return sp?{type:'salvo',sp:1,rt:.06+rnd()*.04,r0:.24,v:v*.35,n:cnt,at,k:0,sub:[]}:{type:'salvo',rt:.12+rnd()*.08,r0:.62,v:v*.8,n:cnt,at,no,k:0,sub:[]};
   }
   const rt=.1+rnd()*.1;
+  // Decoy and Lock (Endless only, from level 2). Decoy (no): shrinks like a normal shape but is drawn
+  // dashed and red; a tap on it is a Miss, letting it pass counts as a Perfect. Lock: the shape sits at
+  // the target's size and turns into place, less than one step of its symmetry (A), so the outlines
+  // match only once. rad() gives the arc its corners still have to travel (rt times the angle left),
+  // so grading, auto-miss, timing() and the server replay work as for a shrinking shape. sd = sides
+  // (3-4, from level 4 also 5), the turn takes T s, a little less each level; a Lock is larger than
+  // other targets (lr), so its corners move about as fast as a shrinking shape's outline.
+  if(kind==='endless'&&L>=1){const s=rnd();
+    if(s<.09)return{type:'no',rt,r0:.62,v};
+    if(s<.18){const sd=3+Math.floor(rnd()*(L<3?2:3)),A=2*Math.PI/sd*(.8+rnd()*.15),T=Math.max(.7,1.2-.08*L),lr=.17+(rt-.1)*.6;return{type:'lock',sd,rt:lr,r0:lr*(1+A),v:lr*A/T}}
+  }
   return{type,rt,r0:.62,v:type==='out'?v*.55:v};
 }
 // Shape of a ring (look only, never the grading): circle or 3-6 sides, a light tint, optionally a
@@ -722,6 +748,21 @@ function spots(R){const m=(R.r0+.05)*S,ax=Math.max(0,W/2-m-12),ay=Math.max(0,H/2
     out.push(b)}
   return out}
 function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.type==='wob')return R.r0-R.v*(t-.7*Math.sin(5*t)/5);return R.r0-R.v*t}
+// Lock: drawn at the target's size, turned by the angle still left (see spec()); others: as rad() says
+function pose(R,r){return R.type==='lock'?[R.rt,R.sh.rot-(r-R.rt)/R.rt]:[r,ang(R,r)]}
+// Endless scoring, shared with the leaderboard server (rules.js). Points per grade as in the Daily (GR)
+// times a multiplier: x1, +1 for every 5 shapes in a row graded Great or better, up to x4 (an Okay or a
+// Miss starts it over). Shield: every 10 Perfect shapes fill one (one at a time, the next fills only
+// once it is used); a Miss with a shield breaks the shield instead of ending the run.
+// P = {s: score, c: shapes in a row, q: shield charge, sh: shield held}. Returns 'end' (run over),
+// 'save' (the shield took the Miss), 'shield' (a new shield) or ''.
+function mult(c){return Math.min(4,1+Math.floor(c/5))}
+function step(P,g){
+  P.s+=GR[g][2]*mult(P.c);P.c=g<2?P.c+1:0;
+  if(g===3){if(!P.sh)return'end';P.sh=0;return'save'}
+  if(g===0&&!P.sh&&++P.q>=10){P.q=0;P.sh=1;return'shield'}
+  return'';
+}
 
 /* Game time is a virtual clock vt(): it stops while paused and stays frozen for HOLD ms after
    Resume. Every game timer (t0, hitT, labelT, pend) runs on it; ripples/particles/shake on real time. */
@@ -733,6 +774,11 @@ function hud(){
   $('score').textContent=k==='tut'?'':G.score;
   const L=String(G.score).length;   // long scores shrink so they keep clear of the HUD label
   $('score').style.fontSize=k==='tut'||L<3?'':L<4?'clamp(34px,10.5vw,56px)':L<5?'clamp(28px,7.5vw,48px)':'clamp(22px,6vw,40px)';
+  const P=G.P,e=k==='endless'&&P;$('hx').classList.toggle('hide',!e);
+  if(e){const m=mult(P.c),hm=$('hm'),hs=$('hs'),up=el=>{el.classList.remove('up');void el.getBoundingClientRect();el.classList.add('up')};
+    hm.textContent=m>1?'×'+m:'';if(m>(G.hm||1))up(hm);G.hm=m;
+    $('hsr').setAttribute('y',22-22*(P.sh?1:P.q/10));hs.classList.toggle('on',!!P.sh);if(P.sh&&!G.hsh)up(hs);G.hsh=P.sh;
+    hs.setAttribute('aria-label',P.sh?'Shield ready':'Shield '+P.q+' / 10')}
   $('hr').textContent=k==='daily'?Math.min(G.res.length+1,10)+' / 10':k==='tut'?Math.min(G.step+1,TUT.length)+' / '+TUT.length:rings(G.rings)+'\nBest '+store.get('pulse_hi',0);
 }
 // Endless: score = points per grade as in the Daily (GR), plus the count of rings hit (G.rings).
@@ -747,7 +793,7 @@ function show(id){for(const s of ['menu','end','pause','ach','lb'])$(s).classLis
 function hint(txt){$('hint').textContent=txt;$('hint').classList.toggle('hide',!txt)}
 
 function start(kind){
-  music(kind==='tut'?'menu':kind,kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.shat=false;G.run={wob:0,out:0,bp:0};G.combo=0;G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;
+  music(kind==='tut'?'menu':kind,kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.shat=false;G.run={wob:0,out:0,bp:0,no:0};G.combo=0;G.P={s:0,c:0,q:0,sh:0};G.note=null;G.hm=1;G.hsh=0;G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;
   // Endless: a fresh seed per run, so the leaderboard server can replay it (G.seed, G.taps); for a
   // player with a name the server's (lbTake(), before the first shape), else a local one
   G.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;G.taps=kind==='tut'?null:[];G.tt=null;G.tok=null;G.lbp=false;
@@ -769,6 +815,7 @@ function tutorial(after){
 }
 function next(first){
   const R=G.kind==='tut'?{...TUT[G.step]}:spec(G.res.length,G.rng,G.kind);R.sh=G.kind==='tut'?R.sh||null:shape(G.res.length,G.kind);if(R.sp)R.pos=spots(R);
+  if(R.type==='lock')R.sh={...R.sh,n:R.sd,rot:-Math.PI/2+(R.sd%2?0:Math.PI/R.sd),spin:0};   // its sides come from spec()
   const v=vt(performance.now()),old=G.ring;
   // the target morphs from the last ring's shape and size into the new one before the ring starts
   G.morph=first!==true&&old?{sh:old.sh,r:old.rt,t:v}:null;
@@ -788,16 +835,19 @@ function tap(){
 }
 function judge(r){
   const R=G.ring,e=Math.abs(r-R.rt),now=performance.now(),v=vt(now),tt=G.tt;G.tt=null;   // tt: tap time for the leaderboard replay, null = slipped past
-  let g=GR.findIndex(q=>e<q[0]);
-  G.hitR=r;G.hitT=v;G.grade=g;G.combo=g===0?G.combo+1:0;
+  // Decoy (a whole one or one inside a Salvo): a tap is a Miss, letting it slip past a Perfect ("Dodged")
+  const no=R.type==='no'||R.type==='salvo'&&R.k===R.no,dodge=no&&tt===null;
+  let g=no?(dodge?0:3):GR.findIndex(q=>e<q[0]);
+  G.hitR=r;G.hitT=v;G.grade=g;G.dodge=dodge;G.combo=dodge?G.combo:g===0?G.combo+1:0;
   G.hi=R.type==='salvo'?R.k:0;G.hp=R.pos?R.pos[G.hi]:[0,0];const hx=W/2+G.hp[0],hy=H*.5+G.hp[1];   // where it was hit (Scatter: its spot)
-  if(R.pos)rip.push({t:now,px:R.rt*S,X:hx,Y:hy,sp:S*.25,sh:R.sh});else rip.push({t:now,r:R.rt,sh:R.sh});
-  if(g<3&&!CALM.matches)FL.wv.push({t:now,g,r:R.rt*S,X:hx,Y:hy});
-  if(g===0){const k0=parts.length;burst(R.rt,now);if(R.pos)for(let j=k0;j<parts.length;j++){parts[j].ox=hx;parts[j].oy=hy}FL.flash=now}if(g===3){G.shakeT=now;FL.miss=now}
+  if(dodge){if(G.kind!=='tut'&&++G.run.no>=5)ach('dodge5')}
+  else if(R.pos)rip.push({t:now,px:R.rt*S,X:hx,Y:hy,sp:S*.25,sh:R.sh});else rip.push({t:now,r:R.rt,sh:R.sh});
+  if(g<3&&!dodge&&!CALM.matches)FL.wv.push({t:now,g,r:R.rt*S,X:hx,Y:hy});
+  if(g===0&&!dodge){const k0=parts.length;burst(R.rt,now);if(R.pos)for(let j=k0;j<parts.length;j++){parts[j].ox=hx;parts[j].oy=hy}FL.flash=now}if(g===3){G.shakeT=now;FL.miss=now}
   buzz(g);
-  if(g===0&&G.kind!=='tut'){   // every Perfect tap counts, Salvo taps included
+  if(g===0&&!dodge&&G.kind!=='tut'){   // every Perfect tap counts, Salvo taps included
     ST.p++;ST.c=Math.max(ST.c,G.combo);ST.sh=(ST.sh||0)|1<<Math.max(0,SHP.indexOf(R.sh?R.sh.n:0));store.set('pulse_stat',ST);
-    ach('perf1');if(R.type==='ghost')ach('blind');milestones();
+    ach('perf1');if(R.type==='ghost')ach('blind');if(R.type==='lock')ach('lockP');milestones();
   }
   if(R.type==='salvo'){
     sfx(g,R.k);R.sub.push(g);(R.ts=R.ts||[]).push(tt);R.k++;G.labelT=-1e9;
@@ -809,7 +859,10 @@ function judge(r){
   G.phase='hit';G.res.push(g);if(G.taps)G.taps.push(R.type==='salvo'?R.ts:tt);
   if(G.kind!=='tut'){   // per-run counts (G.run, reset in start())
     const c=G.run;if(R.type==='wob'&&g<3&&++c.wob>=3)ach('wob3');if(R.type==='out'&&g<3&&++c.out>=5)ach('out5');if(R.type==='ghost'&&g===0&&++c.bp>=3)ach('blind3')}
-  if(G.kind!=='tut')G.score+=GR[g][2];if(G.kind==='endless'&&g<3){G.rings++;milestones()}
+  // Endless: multiplier and shield (step()); the Daily stays a plain sum, at most 1000
+  let st='';if(G.kind==='daily')G.score+=GR[g][2];else if(G.kind==='endless'){st=step(G.P,g);G.score=G.P.s;if(g<3){G.rings++;milestones()}
+    if(mult(G.P.c)>=4)ach('x4');
+    if(st==='save'){ach('shield');G.note={txt:'Shield saved you',t:v,c:'#7cc8ff'}}else if(st==='shield')G.note={txt:'Shield ready',t:v,c:'#7cc8ff'}}
   if(G.kind==='tut'){
     G.retry=g===3;if(g<3)G.step++;hud();
     if(G.step>=TUT.length){store.set('pulse_tut',1);ach('warm');hint('');$('banT').textContent="You're ready";$('banS').textContent=G.after==='daily'?'Here comes Daily Challenge #'+DAY:G.after==='endless'?'Here comes Endless':'Pick a mode in the menu';G.pend={at:v+1200,fn:endTutorial}}
@@ -818,8 +871,8 @@ function judge(r){
   }
   hud();hint('');
   if(G.kind==='daily')store.set('pulse_d'+DAY,{s:G.score,r:G.res,t:G.taps});   // progress survives quit/reload
-  const over=G.kind==='daily'?G.res.length>=10:g===3;
-  if(over&&g===3&&!CALM.matches){G.shat=true;shatter(W/2+G.hp[0],H*.5+G.hp[1],G.hitR*S,R.sh,ang(R,G.hitR),now)}   // the Miss that ends the run breaks the shape
+  const over=G.kind==='daily'?G.res.length>=10:st==='end';
+  if(over&&g===3&&!CALM.matches){G.shat=true;const q=pose(R,G.hitR);shatter(W/2+G.hp[0],H*.5+G.hp[1],q[0]*S,R.sh,q[1],now)}   // the Miss that ends the run breaks the shape
   G.pend={at:v+(over?950:560),fn:over?finish:next};
 }
 function endTutorial(){store.set('pulse_tut',1);go(()=>G.after?start(G.after):menu())}
@@ -909,8 +962,8 @@ function idealT(f,rt){let a=0,b=60;const up=f(1)>f(0);for(let i=0;i<50;i++){cons
 function timing(kind,seed,taps){
   if(!Array.isArray(taps)||!taps.length)return null;
   const rng=mulberry(seed),e=[],add=(f,rt,t)=>{if(typeof t==='number'&&Math.abs(f(t)-rt)<GR[2][0])e.push(t-idealT(f,rt))};
-  taps.forEach((tp,n)=>{const R=spec(n,rng,kind);
-    if(R.type==='salvo'){if(Array.isArray(tp))tp.forEach((t,i)=>add(u=>sr(R,i,u),R.rt,t))}else add(u=>rad(R,u),R.rt,tp)});
+  taps.forEach((tp,n)=>{const R=spec(n,rng,kind);if(R.type==='no')return;   // a Decoy has no right moment
+    if(R.type==='salvo'){if(Array.isArray(tp))tp.forEach((t,i)=>{if(i!==R.no)add(u=>sr(R,i,u),R.rt,t)})}else add(u=>rad(R,u),R.rt,tp)});
   if(e.length<5)return null;
   const a=e.reduce((s,x)=>s+Math.abs(x),0)/e.length*1e3,m=e.reduce((s,x)=>s+x,0)/e.length*1e3;
   const k=a<12?'sniper':m<-a*.5?'rush':m>a*.5?'late':'wild';
@@ -1059,6 +1112,8 @@ function ring(X,Y,r,a,col,lw,sh,an){
   if(a<=0||r<=0)return;
   tube(()=>path(X,Y,r,sh,an||0),col===INK?F.neon:glowOf(col,.6),col,lw||Math.max(3,S*.016),Math.min(1,a));
 }
+// a Decoy: the same tube, dashed and in the Miss colour
+function decoy(X,Y,r,a,sh,an){const d=Math.max(6,S*.028);x.save();x.setLineDash([d,d*.75]);x.lineDashOffset=-performance.now()*S/9000;ring(X,Y,r,a,GR[3][3],0,sh,an);x.restore()}
 function text(s,X,Y,size,a,scale){
   x.save();x.globalAlpha=Math.max(0,Math.min(1,a));x.translate(X,Y);x.scale(scale||1,scale||1);
   x.font=`800 ${Math.round(size)}px Unbounded, system-ui, sans-serif`;x.textAlign='center';x.textBaseline='middle';
@@ -1174,7 +1229,7 @@ function frame(now){
     ring(LX,LY,hit?rt:r0-(r0-rt)*(calm?q:q**1.6),hit?1-(ph-tr)/.7:calm?q/.2:.08+.92*q*q,INK,Math.max(3,u*.06),sh,sh?sh.rot:0);
   }
   else if(G.mode==='over'&&G.ring){   // last disc and graded ring stay behind the blurred end screen
-    const R=G.ring,hp=G.hp||[0,0],hx=X+hp[0],hy=Y+hp[1];disc(hx,hy,R.rt*S,0,R.sh);if(!G.shat)ring(hx,hy,G.hitR*S,.9,GR[G.grade][3],0,R.sh,ang(R,G.hitR));
+    const R=G.ring,hp=G.hp||[0,0],hx=X+hp[0],hy=Y+hp[1],q=pose(R,G.hitR);disc(hx,hy,R.rt*S,0,R.sh);if(!G.shat)ring(hx,hy,q[0]*S,.9,GR[G.grade][3],0,R.sh,q[1]);
   }
   else if(G.mode==='play'&&G.ring){
     const v=vt(now),R=G.ring,t=(v-G.t0)/1000;
@@ -1190,7 +1245,7 @@ function frame(now){
       const r=sr(R,R.k,t);if(r<R.rt-.04){G.tt=null;judge(r)}
       if(G.phase==='play'){const a=Math.min(1,t/.15);for(let i=R.k;i<R.n;i++){const q=sr(R,i,t),c=P(i);
         if(R.pos){if(q>R.r0+.05)continue;ring(c[0],c[1],q*S,Math.min(1,(R.r0+.05-q)/.07),tint(R,q),0,R.sh,ang(R,q))}   // comes in at its own spot when its turn nears
-        else ring(X,Y,q*S,a,tint(R,q),0,R.sh,ang(R,q))}}
+        else if(i===R.no)decoy(X,Y,q*S,a,R.sh,ang(R,q));else ring(X,Y,q*S,a,tint(R,q),0,R.sh,ang(R,q))}}
     }
     else if(G.phase==='play'&&t>=0){
       const r=rad(R,t);
@@ -1199,11 +1254,11 @@ function frame(now){
         if(R.type==='wob'){   // Wobble shows its speed (rad(): 0.3x-1.7x): thin and dim when slow, thick, bright and trailing when it surges
           const f=(.7-.7*Math.cos(5*t))/1.4,c=tint(R,r);lw=Math.max(3,S*.016)*(.7+.7*f);a*=.55+.45*f;
           for(let k=3;k>=1;k--){const tk=t-k*.04;if(tk>0){const q=rad(R,tk);ring(X,Y,q*S,a*.32*f*f/k,c,lw*.8,R.sh,ang(R,q))}}}
-        ring(X,Y,r*S,a,tint(R,r),lw,R.sh,ang(R,r))}
+        if(R.type==='no')decoy(X,Y,r*S,a,R.sh,ang(R,r));else{const q=pose(R,r);ring(X,Y,q[0]*S,a,tint(R,r),lw,R.sh,q[1])}}
     }
     if(G.phase==='hit'||sub){
-      const k=(v-G.hitT)/560;if(!G.shat)ring(hp[0],hp[1],G.hitR*S,1-k*.6,GR[G.grade][3],0,R.sh,ang(R,G.hitR));
-      const word=G.grade===0&&G.combo>1?`Perfect ×${G.combo}`:GR[G.grade][1];
+      const k=(v-G.hitT)/560,q=pose(R,G.hitR);if(!G.shat&&!G.dodge)ring(hp[0],hp[1],q[0]*S,1-k*.6,GR[G.grade][3],0,R.sh,q[1]);
+      const word=G.dodge?'Dodged':G.grade===0&&G.combo>1?`Perfect ×${G.combo}`:GR[G.grade][1];
       const pk=Math.min(1,(v-G.hitT)/180);
       text(word,hp[0],hp[1]-R.rt*S-S*.14,Math.min(S*.085,W/(word.length*.78)),1.4-k,1+.35*(1-pk)**3);
     }
@@ -1211,6 +1266,7 @@ function frame(now){
     if(!G.paused&&now<G.resumeAt&&G.phase==='play')text('Ready',X,Y-R.rt*S-S*.14,S*.06,1,1);
     else if(G.lv&&v<G.t0){const k=(v-G.lv.t)/(G.t0-G.lv.t);text('Level '+G.lv.n,X,Y,S*.1,Math.min(1,k*5,(1-k)*4),1+.25*(1-Math.min(1,k*3))**3)}
     else if(G.label&&lk>=0&&lk<1&&G.phase==='play')text(G.label,X,Y-R.rt*S-S*.14,S*.06,lk<.75?1:(1-lk)*4,1);
+    if(G.note){const k=(v-G.note.t)/1400;if(k>=1)G.note=null;else{x.save();x.globalAlpha=Math.min(1,k*6,(1-k)*3);x.fillStyle=G.note.c;x.font=`700 ${Math.round(S*.042)}px Unbounded,system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(G.note.txt,X,Y+R.rt*S+S*.12);x.restore()}}
   }
 
   for(let i=shards.length-1;i>=0;i--){const d=shards[i],k=(now-d.t)/SHD;if(k>=1){shards.splice(i,1);continue}

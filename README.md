@@ -7,7 +7,7 @@
 [![Pulse](og.png)](https://daniel-daga.github.io/pulse/)
 
 - **Daily Challenge**: 10 shapes, the same for everyone each day. Share your result as an emoji grid.
-- **Endless**: it gets faster and stranger until your first miss.
+- **Endless**: it gets faster and stranger until your first miss. Shapes in a row build a multiplier, Perfects charge a shield that saves you once, and Decoys must not be tapped.
 - Graded Perfect / Great / Okay / Miss on how close the shapes are when you tap.
 - **Leaderboard** (optional): enter a name to post your Dailies and Endless bests. Daily, Endless this week and all time, worldwide or in your country.
 

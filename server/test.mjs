@@ -57,7 +57,7 @@ function make(kind, seed, len, sd) {
   const rng = mulberry(seed), taps = [];
   for (let n = 0; n < len; n++) {
     const R = spec(n, rng, kind), t = (f) => Math.max(0, ideal(f, R.rt) + noise(sd));
-    taps.push(R.type === 'salvo' ? R.at.map((_, i) => t(u => sr(R, i, u))) : t(u => rad(R, u)));
+    taps.push(R.type === 'salvo' ? R.at.map((_, i) => i === R.no ? null : t(u => sr(R, i, u))) : R.type === 'no' ? null : t(u => rad(R, u)));   // a Decoy is let through
   }
   const r = replay(kind, seed, taps);
   assert.equal(typeof r, 'object', 'test run broken: ' + r);
@@ -363,6 +363,33 @@ await t('write budget: sweep deletes only what fits, the rest on the next day; f
   assert.equal(db.prepare('SELECT n FROM budget WHERE day=?').get(dd).n, u1 + 9);
   delete env.LB_WRITES;
   histOk();
+});
+
+await t('endless rules: Decoy, Lock, multiplier and shield replay like the game', async () => {
+  // a seed whose run has a Decoy, a Lock and a Salvo with a Decoy in its first 40 shapes
+  let seed = 0, sp = null;
+  for (let s = 1; s < 500 && !sp; s++) {
+    const rng = mulberry(s), l = Array.from({ length: 40 }, (_, n) => spec(n, rng, 'endless'));
+    if (l.some(R => R.type === 'no') && l.some(R => R.type === 'lock') && l.some(R => R.no > 0)) { seed = s; sp = l; }
+  }
+  assert.ok(sp, 'no seed with all three');
+  const r = make('endless', seed, 40, 0);   // exactly on time, Decoys let through: 40 Perfects
+  const q = replay('endless', seed, r.taps);
+  assert.deepEqual(q.res, Array(40).fill(0));
+  // x1 for the first 5, x2 for the next 5, x3, then x4 from shape 16 on
+  assert.equal(q.score, 100 * (5 + 10 + 15 + 4 * 25));
+  // tapping a Decoy is a Miss (Decoys come from shape 11 on, so a clean run has a shield by then)
+  const iNo = sp.findIndex(R => R.type === 'no'), tapped = r.taps.slice(0, iNo + 1); tapped[iNo] = 0.5;
+  const m = replay('endless', seed, tapped);
+  assert.equal(m.res[iNo], 3);
+  // a Miss after 10 Perfects breaks the shield and the run goes on, with the multiplier back at x1
+  const sh = r.taps.slice(0, 12); sh[10] = sp[10].type === 'salvo' ? sh[10].map(() => null) : sp[10].type === 'no' ? 0.3 : null;
+  const k = replay('endless', seed, sh);
+  assert.equal(typeof k, 'object', String(k)); assert.equal(k.res[10], 3);
+  assert.equal(k.score, 100 * (5 + 10) + 100 * 1);
+  // a Lock is graded like any shape: on time Perfect, 0.3 s late a Miss
+  const iL = sp.findIndex(R => R.type === 'lock'), lt = r.taps.slice(0, iL + 1); lt[iL] += .3;
+  assert.equal(replay('endless', seed, lt).res[iL], 3);
 });
 
 await t('switched off', async () => {

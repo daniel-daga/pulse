@@ -231,3 +231,38 @@ Reihenfolge: Salve in Endless bauen, am Handy testen, erst dann über den Daily-
 - Englische Oberfläche beibehalten oder zusätzlich Deutsch?
 - GitHub Pages braucht bei einem privaten Repo einen bezahlten Plan, sonst Netlify oder ein
   eigenes öffentliches Pages-Repo.
+
+## Ideen: neue Interaktionstypen und Bindung ohne Social (Stand 2026-12-12)
+
+Alle unten gelten als machbar: ein Tap, Wertung bleibt nach `GR`, neue Typen zuerst nur in Endless
+(nie ohne `DAY >= N` in den Daily-Pool). Bewusst verworfen: Stall (Form hält kurz an), Rush/Drift
+(nicht lineares Tempo), Ghost des eigenen Bestlaufs.
+
+Gebaut 2026-12-12: **Decoy**, **Lock**, **Combo-Multiplikator**, **Shield** (siehe `CLAUDE.md`).
+
+### Formtypen
+
+| Idee | Was passiert | Stand |
+| --- | --- | --- |
+| **Decoy** | Gestrichelte rote Form: Tipp = Miss, durchlassen = Perfect („Dodged“). Auch einzeln in einer Salve | gebaut |
+| **Lock** | Form in Zielgröße dreht sich ein, Tipp wenn die Konturen deckungsgleich sind; Wertung nach dem Bogen, den die Ecken noch laufen müssen | gebaut |
+| **Bounce** | Form schießt übers Ziel, prallt ab, erst der zweite Durchgang zählt; Tipp beim ersten = Miss | machbar |
+| **Breath** | Das Ziel atmet (Größe schwankt), die Form läuft linear; der Treffpunkt wandert. Wertung gegen den Zielradius zum Tippzeitpunkt | machbar |
+| **Converge** | Eine Form von außen, eine von innen; gleichzeitig ein Tipp, versetzt zwei (wie Doppelform oben) | machbar |
+| **Beat** | Form bewegt sich nur auf dem Beat (`bpm` des Songs) und landet auf einer Zählzeit; nach Gehör spielbar | machbar, Songtempo muss in `spec()`-Daten |
+| **Strobe** | Blind-Variante: Form nur auf dem Beat sichtbar | machbar |
+
+### Bindung (ohne Social)
+
+| Idee | Was passiert | Stand |
+| --- | --- | --- |
+| **Combo-Multiplikator** | ×1 bis ×4, +1 je 5 Formen in Folge mit Great oder besser | gebaut |
+| **Shield** | 10 Perfect-Formen laden einen Schild, der einen Miss abfängt | gebaut |
+| **Mutators** | Vor dem Endless-Lauf Risiken wählen (alles Blind, +20 % Tempo, Decoys überall) gegen Punktemultiplikator; Freischalten über Achievements. Rangliste: eigene Boards oder Mutator im Post, Server muss mitrechnen | machbar, größter Hebel |
+| **Profil pro Typ** | Mittlere Abweichung pro Formtyp („auf Reverse 14 ms zu früh“) aus den Tippzeiten, dazu ein Trainingsmodus für den schwächsten Typ | machbar, baut auf `timing()` auf |
+| **Biome** | Alle 5 Level wechseln Palette, Song und Staub (nur Optik) | machbar |
+| **Daily Twist** | Jeder Daily stellt einen Typ oder Mutator in den Mittelpunkt | machbar, nur mit Stichtag |
+
+Folge des Multiplikators: Endless-Punkte steigen deutlich; alte Bestwerte (lokal und auf den
+Endless-Boards) sind damit nicht mehr vergleichbar. Der Endless-`hist`-Bucket im Worker endet bei
+20 000 Punkten (`MIN(score/50,400)`), darüber nur grobe Prozente.

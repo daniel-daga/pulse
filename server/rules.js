@@ -19,11 +19,31 @@ function spec(n,rnd,kind){
     const top=[3,3,4,5,5,6][Math.min(L,5)],cnt=p===9?top:Math.max(3,top-(rnd()<.5?1:0));
     const sp=L>=2&&(L===2&&p===9||rnd()<.4),gap=sp?.55:cnt<5?.42:cnt<6?.36:.32,odd=!sp&&n>=17&&rnd()<.4,at=[0];
     for(let i=1;i<cnt;i++)at.push(at[i-1]+gap*(odd?(i===1?1.5:.75):1));
-    return sp?{type:'salvo',sp:1,rt:.06+rnd()*.04,r0:.24,v:v*.35,n:cnt,at,k:0,sub:[]}:{type:'salvo',rt:.12+rnd()*.08,r0:.62,v:v*.8,n:cnt,at,k:0,sub:[]};
+    // from level 3 a Salvo of 4 or more may hide one Decoy (no = its index, never the first or last)
+    const no=!sp&&L>=2&&cnt>=4&&rnd()<.35?1+Math.floor(rnd()*(cnt-2)):-1;
+    return sp?{type:'salvo',sp:1,rt:.06+rnd()*.04,r0:.24,v:v*.35,n:cnt,at,k:0,sub:[]}:{type:'salvo',rt:.12+rnd()*.08,r0:.62,v:v*.8,n:cnt,at,no,k:0,sub:[]};
   }
   const rt=.1+rnd()*.1;
+  // Decoy and Lock (Endless only, from level 2). Decoy (no): shrinks like a normal shape but is drawn
+  // dashed and red; a tap on it is a Miss, letting it pass counts as a Perfect. Lock: the shape sits at
+  // the target's size and turns into place, less than one step of its symmetry (A), so the outlines
+  // match only once. rad() gives the arc its corners still have to travel (rt times the angle left),
+  // so grading, auto-miss, timing() and the server replay work as for a shrinking shape. sd = sides
+  // (3-4, from level 4 also 5), the turn takes T s, a little less each level; a Lock is larger than
+  // other targets (lr), so its corners move about as fast as a shrinking shape's outline.
+  if(kind==='endless'&&L>=1){const s=rnd();
+    if(s<.09)return{type:'no',rt,r0:.62,v};
+    if(s<.18){const sd=3+Math.floor(rnd()*(L<3?2:3)),A=2*Math.PI/sd*(.8+rnd()*.15),T=Math.max(.7,1.2-.08*L),lr=.17+(rt-.1)*.6;return{type:'lock',sd,rt:lr,r0:lr*(1+A),v:lr*A/T}}
+  }
   return{type,rt,r0:.62,v:type==='out'?v*.55:v};
 }
 function sr(R,i,t){return R.r0-R.v*(t-R.at[i])}
 function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.type==='wob')return R.r0-R.v*(t-.7*Math.sin(5*t)/5);return R.r0-R.v*t}
-export { GR, mulberry, spec, sr, rad };
+function mult(c){return Math.min(4,1+Math.floor(c/5))}
+function step(P,g){
+  P.s+=GR[g][2]*mult(P.c);P.c=g<2?P.c+1:0;
+  if(g===3){if(!P.sh)return'end';P.sh=0;return'save'}
+  if(g===0&&!P.sh&&++P.q>=10){P.q=0;P.sh=1;return'shield'}
+  return'';
+}
+export { GR, mulberry, spec, sr, rad, mult, step };
