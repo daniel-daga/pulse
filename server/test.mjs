@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import W from './worker.js';
 import { replay, seedOf, dayNow } from './replay.js';
-import { mulberry, spec, rad, sr } from './rules.js';
+import { mulberry, spec, rad, sr, mbon } from './rules.js';
 
 const db = new DatabaseSync(':memory:');
 db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
@@ -32,10 +32,10 @@ globalThis.fetch = async (url, init) => {
 };
 let tsN = 0;
 // /start picks the seed itself (crypto.getRandomValues); tests pin it so their runs stay the same
-const startRun = async seed => {
+const startRun = async (seed, m) => {
   const g = crypto.getRandomValues;
   crypto.getRandomValues = a => { a[0] = seed; return a; };
-  try { const r = await call('POST', '/start'); assert.equal(r.j.seed, seed); return r; } finally { crypto.getRandomValues = g; }
+  try { const r = await call('POST', '/start', m === undefined ? undefined : { m }); assert.equal(r.j.seed, seed); return r; } finally { crypto.getRandomValues = g; }
 };
 
 let now = Date.now();
@@ -53,13 +53,13 @@ const call = async (method, path, body) => {
 let rs = 7;
 const noise = sd => { rs = (rs * 16807) % 2147483647; const u = rs / 2147483647; rs = (rs * 16807) % 2147483647; const v = rs / 2147483647; return sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 const ideal = (f, rt) => { let a = 0, b = 60; const up = f(1) > f(0); for (let i = 0; i < 60; i++) { const m = (a + b) / 2; (f(m) < rt) === up ? a = m : b = m; } return a; };
-function make(kind, seed, len, sd) {
+function make(kind, seed, len, sd, m = 0) {
   const rng = mulberry(seed), taps = [];
   for (let n = 0; n < len; n++) {
-    const R = spec(n, rng, kind), t = (f) => Math.max(0, ideal(f, R.rt) + noise(sd));
+    const R = spec(n, rng, kind, m), t = (f) => Math.max(0, ideal(f, R.rt) + noise(sd));
     taps.push(R.type === 'salvo' ? R.at.map((_, i) => i === R.no ? null : t(u => sr(R, i, u))) : R.type === 'no' ? null : t(u => rad(R, u)));   // a Decoy is let through
   }
-  const r = replay(kind, seed, taps);
+  const r = replay(kind, seed, taps, m);
   assert.equal(typeof r, 'object', 'test run broken: ' + r);
   return { taps, s: r.score, dur: r.dur };
 }
@@ -325,7 +325,7 @@ await t('retention: nothing old enough yet (first days) is no error', async () =
   histOk();
 });
 
-await t('start: the server picks the seed, the body is ignored', async () => {
+await t('start: the server picks the seed, a seed in the body is ignored', async () => {
   const a = await call('POST', '/start', { seed: 5 }), b = await call('POST', '/start', 'null');
   for (const r of [a, b]) { assert.equal(r.st, 200); assert.ok(Number.isInteger(r.j.seed) && r.j.seed >= 1 && r.j.seed <= 0xffffffff); }
   assert.notEqual(a.j.seed, b.j.seed);
@@ -390,6 +390,45 @@ await t('endless rules: Decoy, Lock, multiplier and shield replay like the game'
   // a Lock is graded like any shape: on time Perfect, 0.3 s late a Miss
   const iL = sp.findIndex(R => R.type === 'lock'), lt = r.taps.slice(0, iL + 1); lt[iL] += .3;
   assert.equal(replay('endless', seed, lt).res[iL], 3);
+});
+
+await t('mutators: change the run, add their bonus, and are signed into the token', async () => {
+  // without mutators nothing changes: m = 0 and no m give the same shapes as before
+  const a = mulberry(77), b = mulberry(77);
+  for (let n = 0; n < 60; n++) assert.deepEqual(spec(n, a, 'endless', 0), spec(n, b, 'endless'));
+  assert.equal(mbon(0), 100); assert.equal(mbon(15), 220);
+  // Fast: 20 % faster; Decoys: they come from shape 5 on
+  const f = spec(0, mulberry(3), 'endless', 2), n0 = spec(0, mulberry(3), 'endless', 0);
+  assert.ok(Math.abs(f.v - n0.v * 1.2) < 1e-12);
+  let early = 0;
+  for (let s = 1; s < 200; s++) { const r = mulberry(s); for (let n = 0; n < 10; n++) if (spec(n, r, 'endless', 4).type === 'no') early++; }
+  assert.ok(early > 50, 'Decoys in level 1: ' + early);
+  // the bonus: a clean 12-shape run with Blind (+50 %) scores 1.5 times as much, every score whole
+  const seed = 31, r0 = make('endless', seed, 12, 0), r1 = make('endless', seed, 12, 0, 1);
+  assert.equal(r1.s, r0.s * 1.5);
+  // No shield: 10 Perfects fill no shield, so the Miss on shape 11 ends the run
+  const ns = r0.taps.slice(0, 12);
+  const R10 = (() => { const g = mulberry(seed); let R; for (let n = 0; n <= 10; n++) R = spec(n, g, 'endless'); return R; })();
+  ns[10] = R10.type === 'salvo' ? ns[10].map(() => null) : R10.type === 'no' ? .3 : null;
+  assert.equal(typeof replay('endless', seed, ns), 'object');
+  assert.equal(replay('endless', seed, ns, 8), 'after miss');
+  // Daily: never with mutators; bad bits are refused
+  assert.equal(replay('daily', SEED, make('daily', SEED, 10, .01).taps, 1), 'mutators');
+  assert.equal(replay('endless', seed, r0.taps, 16), 'mutators');
+  // the server: the token is for these mutators only
+  const m = 3, run = make('endless', 909, 20, .012, m), { j: { tok } } = await startRun(909, m);
+  now += run.dur * 1000;
+  const base = { p: pid(700), n: 'Mo', k: 'endless', seed: 909, taps: run.taps, s: run.s };
+  // posted without its mutators or with others: the replay (other shapes, other points) or the token refuses it
+  for (const x of [{}, { tok }, { tok, m: 1 }, { tok, m: 7 }]) assert.equal((await call('POST', '/post', { ...base, ...x })).st, 400);
+  const ok = await call('POST', '/post', { ...base, tok, m });
+  assert.equal(ok.st, 200, JSON.stringify(ok.j)); assert.equal(ok.j.s, run.s);
+  // a token asked for without mutators can't post a run with them
+  const plain = make('endless', 910, 20, .012, 1), { j: { tok: t0 } } = await startRun(910);
+  now += plain.dur * 1000;
+  assert.equal((await call('POST', '/post', { p: pid(701), n: 'Lu', k: 'endless', seed: 910, tok: t0, taps: plain.taps, s: plain.s, m: 1 })).j.error, 'token');
+  assert.equal((await call('POST', '/post', { p: pid(701), n: 'Lu', k: 'daily', d: day, taps: make('daily', SEED, 10, .012).taps, s: 0, m: 2 })).j.error, 'mutators');
+  histOk();
 });
 
 await t('switched off', async () => {
