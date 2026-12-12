@@ -15,3 +15,4 @@ Gesammeltes Feedback aus Playtests, neueste oben. Nur notiert, noch nichts gebau
   Flugs ein- und ausblenden.
 - **Mutierende Form.** Eine Form, die ihre Gestalt während des Flugs ändert (z. B. Kreis wird
   Dreieck, Eckenzahl wechselt). Bewertung bliebe auf dem Radius, nur die Optik wechselt.
+- **Wobble balancen.** Manchmal ist Wobble so schnell, dass man das Wobbeln gar nicht sieht.
