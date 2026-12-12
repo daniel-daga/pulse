@@ -60,7 +60,7 @@ consent (§ 165(3) TKG 2021). Clear your browser's site data to delete it. There
 you; nothing goes to us.</p>
 
 <h2>Leaderboard (only if you join)</h2>
-<p>Nothing is sent before you open the leaderboard. Opening it loads the top lists from our server
+<p>Nothing is sent before you open the leaderboard or a challenge link. Opening it loads the top lists from our server
 (Cloudflare Workers, below). Once you enter a name, the game posts your finished Dailies and new
 Endless bests on its own. A post contains:</p>
 <ul>
@@ -69,23 +69,30 @@ Endless bests on its own. A post contains:</p>
 <li>your score, the grades of a Daily and the number of shapes of an Endless run,</li>
 <li>the time of each tap in that run, and for Endless the run's random seed, a signed start time and the mutators you played with.</li>
 </ul>
-<p>The tap times and the seed are only used to check the score and are not stored; only how far your
-taps scatter is kept, as a single number. The mutators of an Endless run are shown next to your name.
-Our server stores the rest together with the time of the
+<p>The tap times are only used to check the score and are not stored; only how far your
+taps scatter is kept, as a single number. For your best Endless runs the seed and the mutators are kept, so
+others can challenge them (below); the mutators are also shown next to your name. Our server stores the rest together with the time of the
 post and your country, which Cloudflare derives from your IP address. The country is shown as a flag next to your name and lets players
 filter by country. <b>Your IP address is not stored.</b> It is only counted for a few seconds to
 limit how many requests one address can make.</p>
+<p><b>Challenges.</b> Anyone can challenge an Endless run on the leaderboard (the swords on its row) and
+share a link to it. The server then keeps a copy of that run (name, country, score, number of shapes,
+seed, mutators) so others play the same shapes. Opening a challenge link loads that challenge from our server.
+If you take on a challenge with a name, your first try is posted like any score (same data as above)
+and shown on that challenge's board; without a name nothing is posted. Challenges are deleted with
+their boards after 90 days.</p>
 <p><b>Fair play.</b> The server replays your tap times to check every score. Runs that look
 computer-made (taps too exact or too steady, posted sooner than the run can have taken) are hidden
 from other players but kept, as are posts of players we block by hand. This only affects your place
 on the leaderboard and nothing else.</p>
 <p><b>Legal basis:</b> providing the leaderboard you asked for (Art. 6(1)(b) GDPR) and our legitimate
 interest in a fair leaderboard without bots (Art. 6(1)(f) GDPR).</p>
-<p><b>How long:</b> Daily boards are deleted after 90 days, weekly Endless boards after 13 weeks. Your
+<p><b>How long:</b> Daily boards are deleted after 90 days, weekly Endless boards after 13 weeks,
+challenges and their boards after 90 days. Your
 all-time Endless best stays until you delete it or the leaderboard shuts down. A block on a player
 id is kept; it holds no name.</p>
-<p><b>Delete it yourself:</b> in the leaderboard, tap "Delete my scores". This deletes all your scores
-and your name from the server at once, and the name and id from your browser. "Change" uses a new name from your next post on; entries
+<p><b>Delete it yourself:</b> in the leaderboard, tap "Delete my scores". This deletes all your scores,
+the challenges of your runs and your name from the server at once, and the name and id from your browser. "Change" uses a new name from your next post on; entries
 already posted keep the old one (delete your scores to remove it). If you no longer have the browser you played in,
 write to us with your name and roughly when you played; we can only delete what we can match to you.</p>
 

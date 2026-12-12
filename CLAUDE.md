@@ -196,7 +196,9 @@ the code.
 End screen (`result()`): label, score, one sub line (Endless: shapes and "New best" or the best), then one
 panel (`.res`) holding the grid and the grade tally (`.tally`: four columns, count in the grade's colour
 over a small label, zero counts dimmed; Endless counts the whole run, the grid shows its last 10),
-the timing type as a chip (`.chip`, `#eType`), then the buttons. Keep it to these blocks; new info goes
+the timing type as a chip (`.chip`, `#eType`), then the buttons (Endless: "Challenge friends", `#bChF`,
+once the run is posted as a best, `G.lbp`: `/chal {p, seed}` makes it a challenge, then its link is
+shared like "Share challenge", `chShare()`). Keep it to these blocks; new info goes
 into one of them, not into another line of text.
 "Share result" (`#bCopy`): on touch devices the native share sheet with a 1080x1350 PNG card (`card()`, drawn like the end screen at 3x: neon field, glowing Unbounded score, glowing panel with grid and tally, timing chip) plus the text; elsewhere it copies the text. The text (`G.share`) is the emoji grid with "can you beat it?" plus the site link (`URL_`), always; the card has no link.
 Timing type (`timing()`, `TYPES`): from the run's tap times (`G.taps`, Daily: `t` in `pulse_d<N>`) by
@@ -252,16 +254,34 @@ game then asks for another name, `nb`). Names: letters with marks (NFC), digits,
 `index.html` (`node tools/gen_rules.mjs`, `--check`): re-run and redeploy after changing `GR`, `MB`, `mbon()`,
 `spec()`, `sr()`, `rad()` or `mulberry()`. Storage: `pulse_lb` (`{p,n,d,e,wk,rd,re,nb}`: player id,
 name, Daily posted, best Endless posted, `[week, best that week]`, last ranks, name refused),
-`pulse_lbr` (best Endless run not posted yet, with its token `tok` and week `w`).
+`pulse_lbr` (best Endless run not posted yet, with its token `tok` and week `w`), `pulse_ch` (ids of
+challenges played here: a later try never posts), `pulse_lbc` (challenge first tries waiting to post,
+`{c,tok,taps,s}`, at most 5).
 Deleting: "Delete my scores" in the leaderboard (`lbForget()`) posts the pid to `/forget`, which
 deletes all its rows; then `pulse_lb` and `pulse_lbr` are cleared. Retention: a daily cron in the
 worker (`sweep()`) deletes Daily boards after 90 days and weekly boards after 13 weeks.
+Challenges (instead of a ghost duel): every Endless row that has a seed (`scores.seed`, rows posted
+since 2026-12-12) ends in a swords button (`.cx`, `SW2`) with the number of challengers once there are
+some (`x: [tried, beat]` from `/top`). It calls `/chal {b, r: k}` (`chOpen()`), which makes on first use
+a challenge: a copy of that run in the `chal` table under a random id, with its own board `c<id>`
+starting with the run challenged (`o` marks it). The leaderboard then shows the challenge view
+(`LBT 'c'`, `CH`, head `#lbC` via `chHead()`: who, score, tried/beat, Play, Share challenge; the list is
+the challenge's board; Back returns to the tab it came from, `LBP`). Play (`chPlay()`, `G.ch`) is an
+Endless run on the challenge's seed and mutators (`scores.mut`/`chal.mut`, `G.ch.m`; played even if not
+unlocked) (`start()`), no Restart, HUD sub line "Name 1580" / "Name beaten";
+its token comes from `/start {c}` (`chTok()`, `CHT`, signed `c|` so it can't post to `w`/`e`), taken
+in `lbTake()`. Only the first try here with a name posts (`G.chp`, `chKeep()`, `pulse_lbc`, `k:'chal'`
+in `lbFlush()`); the server counts the first post per player too, and the player challenged can't play
+their own (`mine`). A challenge run never touches the Endless best or `pulse_lbr`, and its ranks never
+feed `lbAch()`. End screen: "Challenge · vs Name", sub line "You beat Name" / "Name 1580", share text
+`PULSE ⚔ …` with the link `?c=<id>` (`chLink()`), which opens the challenge view at load (the address
+is reset). Challenges go after 90 days (`KEEP_C`) and with `/forget` of their player.
 Feature toggle: `LB_` in `index.html` is the Worker URL, empty = leaderboard hidden. No request before the
-player opens the leaderboard (keep it that way: "no tracking"); after they enter a name, posts (each
+player opens the leaderboard or a challenge link (keep it that way: "no tracking"); after they enter a name, posts (each
 with its Turnstile check) and `/start` go out on their own. Server down (6 s) or switched off
 (`LB_OFF = "1"` in `server/wrangler.toml`, redeploy; answers 503 `off`): the screen says so and
 the links hide until the next load (`LBON`).
 
 ## Next step
 
-Duel link: seed and own run in the URL, friend plays the same shapes against your ghost.
+Open. Mutators and challenges are live (challenges came instead of the planned ghost duel).

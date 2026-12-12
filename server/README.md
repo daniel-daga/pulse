@@ -7,15 +7,29 @@ with `LB_ = ''` in `index.html` all leaderboard UI is hidden.
 
 Per player and board (`d<N>` = Daily #N, `w<N>` = Endless week N, `e` = Endless all time): a random
 player id (made by the game on the first post, not tied to anything), the chosen name, the country
-Cloudflare reads from the request (`request.cf.country`), score, Endless shape count and mutators (`mut`), Daily grade
-grid, time, and for review a hidden-flag and how far the run's taps scatter (`spread`, ms). No IP, no
-cookies, no account. Nothing is sent until a player enters a name. Rate
+Cloudflare reads from the request (`request.cf.country`), score, Endless shape count, Daily grade
+grid, time, for review a hidden-flag and how far the run's taps scatter (`spread`, ms), and for
+Endless rows the seed of the run, so it can be challenged. No IP, no cookies, no account.
+
+Challenges (`chal`): anyone can challenge an Endless row (`POST /chal {b, r}`, r = the row's `k` from
+`/top`), a player their own posted run also by its seed (`POST /chal {p, seed}`, the end screen's
+"Challenge friends"). That makes a copy of the run as it is then (player id, name, country, score, shapes, flag,
+seed) under a random public id, the link `?c=<id>`, and a board `c<id>` that starts with the run
+challenged. Challengers play the same seed with a token from `/start {c: id}` (signed `c|`, so it can't
+post to the Endless boards) and post `k: 'chal'`; the first post per player counts, the player
+challenged can't try their own, and `tried`/`beat` count the shown challengers (rebuilt by
+`schema.sql`). A challenge run never counts for `w<N>` or `e`: its seed is public, so it can be
+practised (in a modified game, even before the first try), which no seed-based challenge can avoid;
+first try only keeps it fair among people who play straight. A hidden row can only be challenged by
+its own player. Nothing is sent until a player enters a name. Rate
 limits count requests per IP (Cloudflare's counter, nothing stored here).
 
 Deleting: `POST /forget {p}` deletes every row of a player (the game's "Delete my scores"; the
 player id is the proof, it is never in an answer). Retention: a daily cron (`[triggers]` in
-`wrangler.toml`, `scheduled()` in `worker.js`) deletes Daily boards older than 90 days and weekly
-boards older than 13 weeks, with their `hist` rows; the all-time board stays. To delete a player by
+`wrangler.toml`, `scheduled()` in `worker.js`) deletes Daily boards older than 90 days, weekly
+boards older than 13 weeks and challenges older than 90 days, with their boards and `hist` rows;
+the all-time board stays. `/forget` also deletes the player's challenges with their boards and takes
+their first tries out of other challenges' counters. To delete a player by
 hand (email request), find their pid by name, then call `/forget` with it, which keeps `hist` in step:
 `npx wrangler d1 execute pulse-lb --remote --command "SELECT pid, board, score, at FROM scores WHERE name='…'"`,
 then `curl -X POST https://pulse-lb.<you>.workers.dev/forget -d '{"p":"<pid>"}'`. Keep
@@ -62,7 +76,7 @@ a script can still compute ideal tap times. What makes that harder:
 - Rate limits: 60 requests a minute per IP, of them 20 posts, and 10 posts a minute per player.
 - A write budget: at most `LB_WRITES` rows written a UTC day (90000, `wrangler.toml`; D1 Free
   allows 100,000 and counts every index entry), counted in the `budget` table. A Daily post takes
-  about 10, an Endless post about 27 (`W_DAILY`, `W_ENDLESS` in `worker.js`). Player ids cost
+  about 10, an Endless post about 27 (`W_DAILY`, `W_ENDLESS` in `worker.js`); making a challenge about 14, a challenge post about 11. Player ids cost
   nothing, so a flood of fake players could otherwise use up D1's daily writes and stop the
   leaderboard for everyone. Past the budget posts answer 503 `busy`; the game keeps the run and posts
   it later. `/forget` always runs and is charged; the retention sweep deletes at most 4000 rows a run
@@ -86,7 +100,7 @@ cd server
 npm install
 npx wrangler login
 npx wrangler d1 create pulse-lb          # copy the database_id into wrangler.toml
-npx wrangler d1 execute pulse-lb --remote --file schema.sql   # a database from before 2026-12-12: migrate-1.sql first; from before 2026-12-13: migrate-2.sql first
+npx wrangler d1 execute pulse-lb --remote --file schema.sql   # an older database: migrate-1.sql (before hidden runs) and migrate-2.sql (before challenges) first
 openssl rand -hex 32 | npx wrangler secret put LB_KEY   # signs Endless run tokens
 npx wrangler secret put TS_SECRET        # Turnstile secret key (below)
 npx wrangler deploy                      # prints https://pulse-lb.<you>.workers.dev
@@ -96,7 +110,10 @@ Turnstile: Cloudflare dashboard → Turnstile → Add widget, hostname of the ga
 `daniel-daga.github.io`), widget mode Managed. It gives a site key (public) and a secret key.
 
 **Updating the worker:** run `schema.sql` on the remote database before every `npx wrangler deploy`
-(it is idempotent). New code can need a new index: `/forget` looks rows up by `scores_pid`, and
+(it is idempotent). For challenges (2026-12-12): `migrate-2.sql` once, then `schema.sql`, then
+deploy; Endless rows posted before keep no seed and get no swords until their player posts a better
+run. A game with challenges talking to an older worker shows no swords (rows carry no `k`) and can't open a
+challenge link, so the order of deploy and push doesn't matter here. New code can need a new index: `/forget` looks rows up by `scores_pid`, and
 without it every call reads the whole `scores` table. Deploy the worker and push the game together
 when the API changes (as when `/start` started picking the seed: an older game keeps its own seed,
 so its Endless runs are refused as `token` and dropped).
