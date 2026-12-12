@@ -5,10 +5,10 @@ One-tap timing game for phones: a shape (circle or 3–6 sides) shrinks (or grow
 "Pulse". Player-facing text says "shapes", never "rings". The code still calls them `ring`
 (`G.ring`, `G.rings`, `rings()`), in identifiers only; the prose below says "shape".
 
-The full project briefing (concept, virality levers, competitors, roadmap, open questions) is the
-claude.ai doc "Pulse – Handy-Game Projektbriefing":
-https://claude.ai/artifact/HSjqtfie3pprwzJbXtAAEu — `docs/briefing.md` is a summary of it as of
-2026-12-10. The game was prototyped in a claude.ai project ("RingGame"); the original artifact
+What the game is (rules, modes, shape kinds, virality, competitors): `docs/briefing.md`. Ideas,
+playtest feedback, open questions and what was built or rejected, triaged: `docs/ideas.md`. The
+original claude.ai briefing (https://claude.ai/artifact/HSjqtfie3pprwzJbXtAAEu) is no longer kept up
+to date. The game was prototyped in a claude.ai project ("RingGame"); the original artifact
 is https://claude.ai/artifact/Y8tkLmDDMPXYzj2RSWVfwc. This repo is now the source of truth for
 the code.
 
@@ -29,7 +29,10 @@ the code.
 - `index.html` — the whole game. Open it in a browser; no install.
 - Live for testing at https://daniel-daga.github.io/pulse/ (GitHub Pages from `main`, repo is
   public). Every push to `main` goes live within a minute or two.
-- `docs/briefing.md` — concept, parameters, roadmap.
+- `docs/briefing.md` — the game as it is (German). Ideas never go here.
+- `docs/ideas.md` — the one backlog (German): open ideas and feedback by priority (P1–P3, to decide),
+  built (archive) and rejected, with reasons. New feedback and ideas go there; move an entry to
+  built or rejected when that happens.
 - `fonts/` — Unbounded and DM Sans, self-hosted (latin subset, variable weight, OFL). No request may go
   to a third party (HN/Reddit audience checks); keep it that way. Only exception (owner's call,
   2026-12-11): Cloudflare Turnstile, loaded only for a post of a player who entered a name.
@@ -131,7 +134,7 @@ the code.
   fewer than 10 entries in `r` = a Daily left halfway, which the menu offers to continue — the RNG
   is restored by replaying `spec()` for the shapes already played), `pulse_tut` (tutorial done),
   `pulse_ach` (achievement id -> unlock time), `pulse_achv` (`{a,l,m}`: when each tab of the Achievements screen was
-  last opened; newer unlocks get a dot there, on the tab and on the menu link; old saves: one number), `pulse_stat` (`{p,c}`: Perfects in total, longest Perfect run),
+  last opened; newer unlocks get a dot there, on the tab and on the menu link; old saves: one number), `pulse_stat` (`{p,c,sh,v,k,r,eh}`: Perfects in total, longest Perfect run, shapes with a Perfect, `k` per kind of shape (`kOf()`: PT keys plus `in` plain and `wob`) `[taps, Perfect, Great, Okay, Miss, timed taps, sum ms off signed, sum ms off]` written by `rec()` in `judge()` for real runs, `r` Endless runs, `eh` last 30 Endless runs `[points, shapes]`; `v` = `k` was rebuilt once from the Dailies' tap times in `retro()`),
   `pulse_look` (`{t,b,m}`: chosen theme, Perfect burst, jukebox song; no `m` = shuffle), `pulse_mut`
   (mutator bits picked for Endless; only unlocked ones count, `mutOn()`), `pulse_seen` (`{b,v}`: bits of
   `PT` met in a Daily/Endless run, bits already shown in the Practice sheet).
@@ -165,9 +168,12 @@ the code.
   Looks are cosmetic only and must never touch `spec()`, `rad()` or any RNG. `ach(id)` unlocks and
   queues a toast (`#toast`); `milestones()` checks the counted ones (streak, Endless shapes, Perfect
   runs/totals); `retro()` at load silently credits play from before achievements existed. Screen:
-  "Achievements" tile in the menu (`achScreen()`, mode `ach`), three tabs (`tab()`): Achievements
+  "Achievements" tile in the menu (`achScreen()`, mode `ach`), four tabs (`tab()`): Achievements
   (the list, opens first), Looks (theme and burst pickers), Music (jukebox: shuffle or one song on
-  repeat in runs, `jbox()`; a tap previews it). New things are marked with the dot, never a badge.
+  repeat in runs, `jbox()`; a tap previews it), Stats (`stats()`, local only: Daily and Endless tiles
+  with a small bar chart each, Perfects and grade split, then accuracy (mean points) and timing per
+  kind of shape from `ST.k`; the weakest open kind with 8+ taps under 95 % gets a "Practice X" button,
+  hidden when opened from pause). New things are marked with the dot, never a badge.
 - Now playing (`#np`, `npUp()`, polled by the music scheduler): song name at the bottom edge. In a
   run only a faint label (`pointer-events:none`, the whole screen is the tap target; hidden while the
   hint shows and in the warm-up); on menu and pause a button in the top bar, between the corner
@@ -183,7 +189,7 @@ the code.
 - Tutorial (`TUT`): five slow shapes (normal, triangle, Reverse, Tick, Blind); a miss repeats the step. Runs
   before the first Daily/Endless, or from "How to play" in the menu; skippable in the pause menu.
   Shown to players as "Warm-up" with a banner (`#ban`) saying it is not scored and what follows.
-- Practice (kind `prac`, `G.pt`): one kind of shape (`PT`: Reverse, Wobble, Blind, Salvo, Scatter, Decoy,
+- Practice (kind `prac`, `G.pt`): one kind of shape (`PT`: Reverse, Tick, Blind, Salvo, Scatter, Decoy,
   Lock, Bounce, Breath, Converge) for 10 shapes, not scored. Sheet `prScreen()` (mode `pr`, `#prac`)
   behind the `?` in the menu: Warm-up first, then one row per kind. A kind opens when the player first
   finishes one in a Daily/Endless/challenge run (`see(ptKeys(R))` in `judge()`, toast "New in
@@ -330,4 +336,4 @@ the links hide until the next load (`LBON`).
 
 ## Next step
 
-Open. Mutators and challenges are live (challenges came instead of the planned ghost duel).
+See `docs/ideas.md` (P1 first).

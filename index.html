@@ -320,6 +320,27 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 .jk .dot{margin-left:auto}
 #tabL h3:first-child{margin-top:4px}
 #ach .btns{margin:22px auto 0}
+/* stats tab: tiles, two small bar charts, then one row per kind of shape */
+#tabS h3:first-child{margin-top:4px}
+#tabS .alist{margin-top:8px}
+.sg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.sg span{padding:10px 6px 9px;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft);text-align:center}
+.sg b{display:block;font:700 19px/1.1 Unbounded,system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 0 10px var(--neon)}
+.sg small{display:block;font-size:12px;opacity:.75;margin-top:4px}
+.sc{display:flex;align-items:flex-end;justify-content:center;gap:4px;height:64px;margin-top:10px;padding:0 2px;border-bottom:1px solid var(--soft)}
+.sc i{flex:1;max-width:22px;min-height:2px;border-radius:3px 3px 0 0;background:color-mix(in srgb,var(--neon) 40%,transparent);box-shadow:inset 0 2px 0 var(--ink),0 0 10px var(--soft)}
+.sc i:last-child{background:color-mix(in srgb,var(--neon) 75%,transparent)}
+.sc i.o{background:none;box-shadow:none}
+.scl{display:flex;justify-content:space-between;font-size:12px;opacity:.6;margin-top:4px}
+.gs{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:12px;gap:2px}
+.gs i{display:block;box-shadow:0 0 8px currentColor}
+#tabS .tally{border-top:0;padding-top:6px;text-align:center}
+.alist .ac{flex:none;font:700 15px/1 Unbounded,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.alist .ac small{display:block;font:400 11px/1 "DM Sans",system-ui,sans-serif;opacity:.65;margin-top:4px;text-align:right}
+.alist li.wk{flex-wrap:wrap;box-shadow:inset 0 0 0 1.5px var(--line)}
+.alist .pg{flex-basis:100%;min-height:38px;margin-top:2px;border-radius:12px;background:color-mix(in srgb,var(--neon) 22%,transparent);box-shadow:inset 0 0 0 1.5px var(--neon);flex-direction:row;gap:8px;font:600 13px/1 Unbounded,system-ui,sans-serif}
+.alist .pg:active{transform:scale(.98)}
+.snone{text-align:center;opacity:.8;margin-top:24px}
 /* unlock toast: drops in under the HUD, one at a time */
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 76px);transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 40px);padding:10px 18px 11px 10px;border-radius:18px;background:color-mix(in srgb,var(--bg) 88%,transparent);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line),0 0 24px var(--soft);pointer-events:none;animation:drop .45s cubic-bezier(.3,1.4,.5,1);transition:opacity .25s,transform .25s}
 .toast.out{opacity:0;transform:translate(-50%,-14px)}
@@ -335,11 +356,12 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
   <button id="bBack" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
   <div class="in">
     <div class="head"><h2 class="pt" id="achT">Achievements</h2></div>
-    <div class="tabs" role="tablist"><button role="tab" data-tab="a">Achievements</button><button role="tab" data-tab="l">Looks</button><button role="tab" data-tab="m">Music</button></div>
+    <div class="tabs" role="tablist"><button role="tab" data-tab="a">Achievements</button><button role="tab" data-tab="l">Looks</button><button role="tab" data-tab="m">Music</button><button role="tab" data-tab="s">Stats</button></div>
     <p class="sub" id="aSub"></p>
     <div class="tab" id="tabA"><ul class="alist" id="aList"></ul></div>
     <div class="tab" id="tabL"><h3>Theme</h3><div class="picks" id="pkT"></div><h3>Perfect burst</h3><div class="picks" id="pkB"></div></div>
     <div class="tab" id="tabM"><div class="jb" id="pkM"></div></div>
+    <div class="tab" id="tabS"></div>
     <p id="pkH"></p>
     <div class="btns"><button class="b2" id="bAchBack"><span>Back</span></button></div>
   </div>
@@ -570,6 +592,16 @@ function see(keys,quiet){
     SEEN.b|=1<<i;store.set('pulse_seen',SEEN);if(!quiet)toast({t:'New in Practice',s:PT[i][1],ic:PT[i][4]})}
   if(ptN()>=PT.length)ach('guide',quiet);
 }
+// Stats (local only, pulse_stat): per kind of shape (key from kOf(), the PT keys plus 'in' plain and
+// 'wob' the old Wobble) ST.k[key] = [taps, Perfect, Great, Okay, Miss, timed taps, sum of signed ms
+// off, sum of ms off]; a Decoy counts as a tap (Dodged = Perfect, tapped = Miss) but never timed.
+// ST.r: Endless runs, ST.eh: last 30 Endless runs [points, shapes]. Look only: never touches spec().
+const kOf=(R,no)=>no||R.fe?'no':R.type==='salvo'?R.sp?'sp':R.cv?'cv':'salvo':R.type;
+function rec(R,no,g,tt,k){
+  const a=(ST.k=ST.k||{})[kOf(R,no)]=ST.k[kOf(R,no)]||[0,0,0,0,0,0,0,0];a[0]++;a[1+g]++;
+  if(!no&&g<3&&typeof tt==='number'){const f=R.type==='salvo'?u=>sr(R,k,u):u=>rad(R,u),e=(tt-idealT(f,R.rt))*1e3;a[5]++;a[6]=Math.round((a[6]+e)*10)/10;a[7]=Math.round((a[7]+Math.abs(e))*10)/10}
+}
+const daySeed=d=>{const t=new Date(2026,11,8+d);return t.getFullYear()*10000+(t.getMonth()+1)*100+t.getDate()};
 const songOk=k=>{const b=BONUS.find(q=>q.id===k);return!b||got(b.need)};
 function jbox(){const m=store.get('pulse_look',{}).m;return m&&SONG[m]&&songOk(m)?m:null}   // jukebox pick for runs, null = shuffle
 function best(){return Math.max(store.get('pulse_best',0),G.kind==='endless'&&G.mode==='play'?G.rings:0)}   // Endless: most shapes hit in one run
@@ -597,6 +629,9 @@ function retro(){
     if(v.r.includes(0))ach('perf1',1);
     if(fresh){let run=0;for(const g of v.r){if(g===0){ST.p++;run++;ST.c=Math.max(ST.c,run)}else run=0}}
     if(v.r.length>=10)dailyAch(v.s,v.r,1)}
+  // stats per kind of shape: rebuilt once from the Dailies' tap times (Endless runs kept none)
+  if(!ST.v){ST.v=1;ST.k={};for(let d=1;d<=DAY;d++){const v=store.get('pulse_d'+d,null);if(!v||!Array.isArray(v.t))continue;
+    const rng=mulberry(daySeed(d));v.r.forEach((g,n)=>{const R=spec(n,rng,'daily',0,d);if(R.type!=='salvo')rec(R,R.type==='no',g,v.t[n])})}}
   store.set('pulse_stat',ST);milestones(1);
   // Practice: kinds of shape that achievements prove were met before it existed
   see([A.salvo||A.salvoP?'salvo':'',A.lockP?'lock':'',A.dodge5?'no':''],1);
@@ -1075,7 +1110,7 @@ function judge(r){
   else if(R.pos)rip.push({t:now,px:R.rt*S,X:hx,Y:hy,sp:S*.25,sh:R.sh});else rip.push({t:now,r:rT,sh:R.sh});
   if(g<3&&!dodge&&!CALM.matches)FL.wv.push({t:now,g,r:rT*S,X:hx,Y:hy});
   if(g===0&&!dodge){const k0=parts.length;burst(rT,now);if(R.pos)for(let j=k0;j<parts.length;j++){parts[j].ox=hx;parts[j].oy=hy}FL.flash=now}if(g===3){G.shakeT=now;FL.miss=now}
-  buzz(g);
+  buzz(g);if(real()){rec(R,no,g,tt,R.k);store.set('pulse_stat',ST)}
   if(g===0&&!dodge&&real()){   // every Perfect tap counts, Salvo taps included
     ST.p++;ST.c=Math.max(ST.c,G.combo);ST.sh=(ST.sh||0)|1<<Math.max(0,SHP.indexOf(R.sh?R.sh.n:0));store.set('pulse_stat',ST);
     ach('perf1');if(R.type==='ghost')ach('blind');if(R.type==='lock')ach('lockP');milestones();
@@ -1209,7 +1244,7 @@ function timing(kind,seed,taps,mu,d){
 function finish(){
   G.mode='over';G.pend=null;music('over');
   if(G.kind==='daily'){store.set('pulse_d'+DAY,{s:G.score,r:G.res,t:G.taps});lbFlush();dailyAch(G.score,G.res);const h=new Date().getHours();if(h<7)ach('early');if(h>=23)ach('owl')}
-  else if(G.kind==='endless')saveBest();
+  else if(G.kind==='endless'){saveBest();ST.r=(ST.r||0)+1;(ST.eh=ST.eh||[]).push([G.score,G.rings]);if(ST.eh.length>30)ST.eh.shift();store.set('pulse_stat',ST)}
   if(G.kind==='prac'&&G.res.every(g=>g<2))ach('drill');
   milestones();
   go(()=>{$('hud').classList.add('hide');hint('');result(G.kind,G.score,G.res)});   // grows out of the disc
@@ -1312,14 +1347,42 @@ function achBack(){if(JBP){JBP=false;music(null);show('pause')}else menu()}
 // One tab at a time: Achievements (the list), Looks (theme + Perfect burst), Music (jukebox).
 function tab(t){
   TAB=t;$('ach').scrollTop=0;$('pkH').textContent='';
-  for(const k of 'alm')$('tab'+k.toUpperCase()).classList.toggle('hide',k!==t);
+  for(const k of 'alms')$('tab'+k.toUpperCase()).classList.toggle('hide',k!==t);
   const sn=seen();sn[t]=Date.now();store.set('pulse_achv',sn);
   const nw=news(sn);
   for(const b of document.querySelectorAll('.tabs button')){const k=b.dataset.tab;b.setAttribute('aria-selected',k===t);b.innerHTML=b.textContent+(nw[k]?' '+DOT:'')}
   const looks=THEMES.concat(BURSTS),songs=POOL.filter(songOk).length;
-  $('achT').textContent={a:'Achievements',l:'Looks',m:'Music'}[t];
-  $('aSub').textContent=t==='a'?`${ACH.filter(a=>A[a[0]]).length} of ${ACH.length} unlocked`:t==='l'?`${looks.filter(q=>got(q.need)).length} of ${looks.length} unlocked · tap to use`:`What plays in your runs · ${songs} of ${POOL.length} songs`;
-  if(t==='a')achList();else picks();
+  $('achT').textContent={a:'Achievements',l:'Looks',m:'Music',s:'Stats'}[t];
+  $('aSub').textContent=t==='a'?`${ACH.filter(a=>A[a[0]]).length} of ${ACH.length} unlocked`:t==='l'?`${looks.filter(q=>got(q.need)).length} of ${looks.length} unlocked · tap to use`:t==='m'?`What plays in your runs · ${songs} of ${POOL.length} songs`:'Kept on this device only';
+  if(t==='a')achList();else if(t==='s')stats();else picks();
+}
+// Stats tab: Daily, Endless, precision, then accuracy and timing per kind of shape; the weakest kind
+// (8+ taps, open in Practice) gets a button into Practice. All from local storage.
+const KN={in:['Classic','○'],wob:['Wobble','∿']};
+function stats(){
+  const tile=(v,l)=>`<span><b>${v}</b><small>${l}</small></span>`,days=[];
+  for(let d=1;d<=DAY;d++){const v=store.get('pulse_d'+d,null);if(v&&v.r.length>=10)days.push([d,v.s])}
+  let lg=0,run=0,pd=0;for(let d=1;d<=DAY;d++){if(dayDone(d)){run++;lg=Math.max(lg,run)}else run=0}
+  const ds=days.map(q=>q[1]),avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):'–';
+  const chart=(vals,max,l0,l1)=>`<div class="sc" aria-hidden="true">${vals.map(v=>v==null?'<i class="o"></i>':`<i style="height:${Math.max(3,v/max*100)}%"></i>`).join('')}</div><div class="scl"><span>${l0}</span><span>${l1}</span></div>`;
+  const K=ST.k||{},keys=['in'].concat(PT.map(q=>q[0]),['wob']).filter(k=>K[k]&&K[k][0]),tot=[0,1,2,3].map(i=>keys.reduce((s,k)=>s+K[k][1+i],0)),n=tot.reduce((a,b)=>a+b,0);
+  if(!days.length&&!ST.r&&!n){$('tabS').innerHTML='<p class="snone">Play a Daily or an Endless run to fill this in.</p>';return}
+  let h='<h3>Daily Challenge</h3><div class="sg">'+tile(days.length,'played')+tile(streak(),'streak')+tile(lg,'best streak')+tile(ds.length?Math.max(...ds):'–','best')+tile(avg(ds),'average')+tile(ds.filter(s=>s===1000).length,'1000s')+'</div>';
+  if(days.length){const f=Math.max(1,DAY-13),v=[];for(let d=f;d<=DAY;d++){const q=days.find(x=>x[0]===d);v.push(q?q[1]:null)}h+=chart(v,1000,'#'+f,'#'+DAY)}
+  const eh=ST.eh||[];
+  h+='<h3>Endless</h3><div class="sg">'+tile(ST.r||0,'runs')+tile(store.get('pulse_hi',0),'best')+tile(store.get('pulse_best',0),'most shapes')+'</div>';
+  if(eh.length>1)h+=chart(eh.map(q=>q[0]),Math.max(1,...eh.map(q=>q[0])),eh.length+' runs ago','last');
+  h+='<h3>Precision</h3><div class="sg">'+tile(ST.p,'Perfects')+tile(ST.c,'best Perfect run')+tile(n,'shapes')+'</div>';
+  if(n)h+=`<div class="gs" aria-hidden="true">${tot.map((c,i)=>c?`<i style="flex:${c};background:${GR[i][3]};color:${GR[i][3]}"></i>`:'').join('')}</div><div class="tally">${tot.map((c,i)=>`<span${c?'':' class="z"'}><b style="color:${GR[i][3]}">${Math.round(c/n*100)} %</b><small>${GR[i][1].toLowerCase()}</small></span>`).join('')}</div>`;
+  if(keys.length){
+    const acc=a=>Math.round((a[1]*100+a[2]*60+a[3]*30)/a[0]),b=seenB(),open=k=>{const i=PT.findIndex(q=>q[0]===k);return i>=0&&b>>i&1};
+    const wk=JBP?null:keys.filter(k=>open(k)&&K[k][0]>=8&&acc(K[k])<95).sort((x,y)=>acc(K[x])-acc(K[y]))[0];
+    h+='<h3>By shape</h3><ul class="alist">'+keys.map(k=>{const a=K[k],p=PT.find(q=>q[0]===k),nm=p?[p[1],p[4]]:KN[k];
+      let tm='';if(a[5]>=5){const m=a[6]/a[5],o=a[7]/a[5];tm=` · ${Math.max(1,Math.round(o))} ms off`+(m<-o*.5?', early':m>o*.5?', late':'')}
+      return`<li class="${k===wk?'wk':'got'}"><span class="ic" aria-hidden="true">${nm[1]}</span><span class="tx"><b>${nm[0]}</b><small>${a[0]} ${a[0]===1?'shape':'shapes'}${tm}</small></span><span class="ac">${acc(a)} %<small>accuracy</small></span>`+
+        (k===wk?`<button type="button" class="pg" data-pr="${k}">Practice ${nm[0]} ▶</button>`:'')+'</li>'}).join('')+'</ul>';
+  }
+  $('tabS').innerHTML=h;
 }
 function achList(){
   $('aList').innerHTML=ACH.map(([id,name,how,goal,prog])=>{
@@ -1328,6 +1391,7 @@ function achList(){
     return`<li class="${g?'got':''}"><span class="ic" aria-hidden="true">${g?'★':'☆'}</span><span class="tx"><b>${name}${fresh(id,SEEN0.a)?DOT:''}</b><small>${how}</small>${r?`<small class="rw">${g?'Unlocked':'Unlocks'} ${r[0]} ${r[1]}</small>`:''}${goal&&!g?`<span class="pr"><span class="bar"><i style="width:${v/goal*100}%"></i></span><small>${v} / ${goal}</small></span>`:''}</span></li>`}).join('');
 }
 $('ach').addEventListener('click',e=>{
+  const pg=e.target.closest('[data-pr]');if(pg){G.pt=pg.dataset.pr;go(()=>start('prac'),centre(pg));return}
   const tb=e.target.closest('[data-tab]');if(tb){if(tb.dataset.tab!==TAB)tab(tb.dataset.tab);return}
   const b=e.target.closest('.pk,.jk');if(!b)return;
   const k=b.dataset.k,id=b.dataset.id,c=centre(b);
