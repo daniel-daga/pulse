@@ -78,14 +78,18 @@ the code.
 - Endless score (`step()`, `mult()`, state `G.P` = `{s,c,q,sh}`, shared with the server via
   `rules.js`): points per grade (`GR`) times a multiplier, ×1 plus 1 for every 5 shapes in a row graded
   Great or better, up to ×4 (Okay or Miss start it over). Shield: 10 Perfect shapes fill one (one at a
-  time); a Miss with a shield breaks it instead of the run. Both shown under the score (`#hx`: `#hm`,
-  `#hs`), notes below the target (`G.note`). `G.rings` (shapes hit) is shown beside it. The run ends at
+  time); a Miss with a shield breaks it instead of the run. HUD (`hud()`): the score alone at the top
+  centre (neon, bumps on every gain, shrinks only with its digit count), the multiplier as a badge right
+  of it (`#hm`, from ×2), five pips under it for the shapes in a row toward the next step (`#hx`), then
+  one sub line (`#hr`: Endless shapes · Best / New best, Daily #N · k / 10, Warm-up · k / 5). The
+  shield sits alone at the bottom centre (`#hsw`: `#hs` fills from below, `#hq` = k/10), above the
+  now-playing label and hidden while the hint shows. Notes below the target (`G.note`). The run ends at
   the first Miss without a shield. The Daily stays a plain sum (max 1000).
 - Decoy (`type:'no'`, Endless from level 2, also one inside a non-Scatter Salvo of 4+ from level 3,
   `R.no` = its index): dashed, red (`decoy()`); a tap is a Miss, slipping past a Perfect ("Dodged",
   tap `null`, no burst, not in `ST` or `timing()`). It is passed the moment it crosses the target
-  (playtest: a tap meant for the next shape must never hit it). In every Salvo the shape to tap next is bright, the later ones dim. A toast during an
-  Endless run sits lower (`.toast.lo`), below the multiplier row.
+  (playtest: a tap meant for the next shape must never hit it). In every Salvo the shape to tap next is bright, the later ones dim. A toast during a
+  run sits lower (`.toast.lo`), below the score, pips and sub line.
 - Lock (`type:'lock'`, Endless from level 2): the shape sits at the target size (`lr`, larger than
   other targets) and turns into place by less than one symmetry step, so outlines match once. `rad()`
   returns `rt` plus the arc its corners still travel, so grading, auto-miss and replay are unchanged;

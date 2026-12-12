@@ -52,25 +52,34 @@ canvas{position:fixed;inset:0;display:block}
 
 <style>
 .hud{position:fixed;top:0;left:0;right:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;padding:calc(env(safe-area-inset-top) + 16px) 20px 0;pointer-events:none;font-weight:600;font-size:14px}
-.hud #score{font:800 clamp(40px,12vw,56px)/1 Unbounded,system-ui,sans-serif;text-align:center}
-.hud{align-items:center}
-.hud #hr{text-align:right;white-space:pre-line;line-height:1.35}
-.hl{display:flex;align-items:center;gap:10px}
-/* Endless: multiplier and shield under the score (step()) */
-#hx{grid-column:2;display:flex;justify-content:center;align-items:center;gap:10px;margin-top:6px;height:22px;font:800 15px/1 Unbounded,system-ui,sans-serif}
-#hx.hide{display:none}
-#hm{text-shadow:var(--tglow)}
-#hs{width:18px;height:20px;color:#7cc8ff;opacity:.45;transition:opacity .3s}
-#hs.on{opacity:1;filter:drop-shadow(0 0 5px #7cc8ff)}
-#hx .up{animation:hxUp .45s cubic-bezier(.2,1.6,.4,1)}
+.hud{align-items:start}
+/* centre column: score (with the multiplier badge beside it), combo pips, one sub line */
+.hc{grid-column:2;display:flex;flex-direction:column;align-items:center}
+.hsc{position:relative;display:flex}
+.hud #score{font:800 clamp(46px,14vw,64px)/1 Unbounded,system-ui,sans-serif;text-align:center;text-shadow:var(--tglow)}
+.hud #hr{margin-top:7px;font-size:13px;letter-spacing:.02em;opacity:.72;white-space:nowrap}
+.hc:has(#score:empty) #hr{margin-top:20px}   /* warm-up: no score, line sits level with the pause button */
+/* Endless (step()): multiplier badge right of the score, pips = shapes in a row toward the next step */
+#hm{position:absolute;left:100%;top:calc(50% - 13px);margin-left:8px;padding:5px 7px 4px;border-radius:10px;font:800 15px/1 Unbounded,system-ui,sans-serif;text-shadow:var(--tglow);box-shadow:inset 0 0 0 1.5px var(--line),0 0 14px var(--soft)}
+#hx{display:flex;gap:7px;margin-top:9px}
+#hx i{width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line);transition:background-color .2s,box-shadow .2s}
+#hx i.on{background:var(--ink);box-shadow:0 0 4px var(--neon),0 0 10px var(--neon)}
+/* Endless: the shield sits alone at the bottom, above the now-playing label (#np) */
+#hsw{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 54px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;color:#7cc8ff;transition:opacity .3s}
+body:has(#hint:not(.hide)) #hsw{opacity:0}
+#hs{width:40px;height:44px;opacity:.7;transition:opacity .3s,filter .3s}
+#hs.on{opacity:1;filter:drop-shadow(0 0 4px #7cc8ff) drop-shadow(0 0 12px #7cc8ff)}
+#hq{font:700 11px/1 Unbounded,system-ui,sans-serif;opacity:.9;min-height:11px}
+.hud .up{animation:hxUp .45s cubic-bezier(.2,1.6,.4,1)}
+.hud .bump{animation:bump .22s ease-out}
 @keyframes hxUp{from{transform:scale(1.7)}to{transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){#hx .up{animation:none}}
-#bPause{pointer-events:auto;min-height:0;width:44px;height:44px;padding:0;flex:none;flex-direction:row;gap:5px;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft)}
+@keyframes bump{40%{transform:scale(1.09)}}
+#bPause{pointer-events:auto;margin-top:6px;min-height:0;width:44px;height:44px;padding:0;flex:none;flex-direction:row;gap:5px;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft)}
 #bPause i{display:block;width:5px;height:16px;border-radius:2px;background:var(--ink)}
 .hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 40px);text-align:center;font-weight:600;font-size:16px;opacity:.9;pointer-events:none;padding:0 24px;animation:breathe 1.6s ease-in-out infinite}
 @keyframes breathe{50%{opacity:.45}}
 </style>
-<header class="hud hide" id="hud"><div class="hl"><button id="bPause" aria-label="Pause"><i></i><i></i></button><span id="hl">Daily</span></div><div id="score">0</div><div id="hr">1 / 10</div><div id="hx" class="hide"><b id="hm"></b><svg id="hs" viewBox="0 0 20 22" aria-hidden="true"><defs><clipPath id="hsc"><rect id="hsr" x="0" y="22" width="20" height="22"/></clipPath></defs><path d="M10 1.5 2.5 4.5v5.7c0 4.6 3.2 8.6 7.5 10.3 4.3-1.7 7.5-5.7 7.5-10.3V4.5z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 1.5 2.5 4.5v5.7c0 4.6 3.2 8.6 7.5 10.3 4.3-1.7 7.5-5.7 7.5-10.3V4.5z" fill="currentColor" clip-path="url(#hsc)" opacity=".55"/></svg></div></header>
+<header class="hud hide" id="hud"><button id="bPause" aria-label="Pause"><i></i><i></i></button><div class="hc"><div class="hsc"><span id="score">0</span><b id="hm" class="hide"></b></div><div id="hx" class="hide" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div id="hr">1 / 10</div></div><div id="hsw" class="hide"><svg id="hs" viewBox="0 0 20 22" role="img"><defs><clipPath id="hsc"><rect id="hsr" x="0" y="22" width="20" height="22"/></clipPath></defs><path d="M10 1.5 2.5 4.5v5.7c0 4.6 3.2 8.6 7.5 10.3 4.3-1.7 7.5-5.7 7.5-10.3V4.5z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 1.5 2.5 4.5v5.7c0 4.6 3.2 8.6 7.5 10.3 4.3-1.7 7.5-5.7 7.5-10.3V4.5z" fill="currentColor" clip-path="url(#hsc)" opacity=".55"/></svg><span id="hq"></span></div></header>
 <p class="hint hide" id="hint">Tap anywhere when the shapes line up</p>
 <style>
 /* warm-up banner: makes clear the tutorial is practice, not the Daily the player just picked */
@@ -297,7 +306,7 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 /* unlock toast: drops in under the HUD, one at a time */
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 76px);transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 40px);padding:10px 18px 11px 10px;border-radius:18px;background:color-mix(in srgb,var(--bg) 88%,transparent);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line),0 0 24px var(--soft);pointer-events:none;animation:drop .45s cubic-bezier(.3,1.4,.5,1);transition:opacity .25s,transform .25s}
 .toast.out{opacity:0;transform:translate(-50%,-14px)}
-.toast.lo{top:calc(env(safe-area-inset-top) + 110px)}   /* Endless run: below the multiplier and shield row (#hx) */
+.toast.lo{top:calc(env(safe-area-inset-top) + 122px)}   /* during a run: below the score, pips and sub line */
 /* Turnstile, only when Cloudflare wants a click before a post (tsToken()) */
 #ts{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);z-index:7;width:min(340px,calc(100% - 40px));padding:12px 12px 10px;border-radius:18px;background:color-mix(in srgb,var(--bg) 92%,transparent);box-shadow:inset 0 0 0 1.5px var(--line),0 0 24px var(--soft);text-align:center}
 #ts small{display:block;margin-top:6px;font-size:12px;font-weight:600;opacity:.8}
@@ -482,7 +491,7 @@ function nextToast(){
   if(!$('ban').classList.contains('hide')){setTimeout(nextToast,400);return}
   const id=TQ.shift(),a=ACH.find(q=>q[0]===id),r=reward(id),el=$('toast');
   $('toT').textContent=a[1];$('toS').textContent=r?'New '+r[0]+': '+r[1]:a[2];
-  el.classList.remove('hide','out');el.classList.toggle('lo',!$('hud').classList.contains('hide')&&!$('hx').classList.contains('hide'));
+  el.classList.remove('hide','out');el.classList.toggle('lo',!$('hud').classList.contains('hide'));
   tone(784,.14,'triangle',.1);tone(1175,.26,'triangle',.08,0,.1);
   setTimeout(()=>{el.classList.add('out');setTimeout(()=>{el.classList.add('hide');nextToast()},260)},2600);
 }
@@ -783,16 +792,18 @@ function vt(n){return G.paused?G.vfrz:Math.max(n-G.off,G.vfrz)}
 
 function hud(){
   const k=G.kind;
-  $('hl').textContent=k==='daily'?'Daily #'+DAY:k==='tut'?'Warm-up':'Endless';
-  $('score').textContent=k==='tut'?'':G.score;
-  const L=String(G.score).length;   // long scores shrink so they keep clear of the HUD label
-  $('score').style.fontSize=k==='tut'||L<3?'':L<4?'clamp(34px,10.5vw,56px)':L<5?'clamp(28px,7.5vw,48px)':'clamp(22px,6vw,40px)';
-  const P=G.P,e=k==='endless'&&P;$('hx').classList.toggle('hide',!e);
-  if(e){const m=mult(P.c),hm=$('hm'),hs=$('hs'),up=el=>{el.classList.remove('up');void el.getBoundingClientRect();el.classList.add('up')};
-    hm.textContent=m>1?'×'+m:'';if(m>(G.hm||1))up(hm);G.hm=m;
+  const sc=$('score'),up=(el,c='up')=>{el.classList.remove(c);void el.getBoundingClientRect();el.classList.add(c)};
+  sc.textContent=k==='tut'?'':G.score;if(k!=='tut'&&G.score>(G.hsc||0))up(sc,'bump');G.hsc=G.score;
+  const L=String(G.score).length;   // long scores shrink to keep clear of the pause button and leave room for the badge (#hm)
+  sc.style.fontSize=k==='tut'?'':`min(64px,14vw,calc((100vw - 170px) / ${(.84*L).toFixed(2)}))`;
+  const P=G.P,e=k==='endless'&&P;$('hx').classList.toggle('hide',!e);$('hsw').classList.toggle('hide',!e);
+  if(e){const m=mult(P.c),hm=$('hm'),hs=$('hs'),f=m>=4?5:P.c%5;
+    hm.textContent='×'+m;hm.classList.toggle('hide',m<2);if(m>(G.hm||1))up(hm);G.hm=m;
+    [...$('hx').children].forEach((d,i)=>d.classList.toggle('on',i<f));
     $('hsr').setAttribute('y',22-22*(P.sh?1:P.q/10));hs.classList.toggle('on',!!P.sh);if(P.sh&&!G.hsh)up(hs);G.hsh=P.sh;
+    $('hq').textContent=P.sh?'':P.q+'/10';
     hs.setAttribute('aria-label',P.sh?'Shield ready':'Shield '+P.q+' / 10')}
-  $('hr').textContent=k==='daily'?Math.min(G.res.length+1,10)+' / 10':k==='tut'?Math.min(G.step+1,TUT.length)+' / '+TUT.length:rings(G.rings)+'\nBest '+store.get('pulse_hi',0);
+  $('hr').textContent=k==='daily'?'Daily #'+DAY+' · '+Math.min(G.res.length+1,10)+' / 10':k==='tut'?'Warm-up · '+Math.min(G.step+1,TUT.length)+' / '+TUT.length:rings(G.rings)+' · '+(G.hi0>0&&G.score>G.hi0?'New best':'Best '+store.get('pulse_hi',0));
 }
 // Endless: score = points per grade as in the Daily (GR), plus the count of rings hit (G.rings).
 // Bests: pulse_hi (points), pulse_best (rings; was the only Endless best before points existed).
@@ -806,7 +817,7 @@ function show(id){for(const s of ['menu','end','pause','ach','lb'])$(s).classLis
 function hint(txt){$('hint').textContent=txt;$('hint').classList.toggle('hide',!txt)}
 
 function start(kind){
-  music(kind==='tut'?'menu':kind,kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.shat=false;G.run={wob:0,out:0,bp:0,no:0};G.combo=0;G.P={s:0,c:0,q:0,sh:0};G.note=null;G.hm=1;G.hsh=0;G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;
+  music(kind==='tut'?'menu':kind,kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.shat=false;G.run={wob:0,out:0,bp:0,no:0};G.combo=0;G.P={s:0,c:0,q:0,sh:0};G.note=null;G.hm=1;G.hsh=0;G.hsc=0;G.hi0=store.get('pulse_hi',0);G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;
   // Endless: a fresh seed per run, so the leaderboard server can replay it (G.seed, G.taps); for a
   // player with a name the server's (lbTake(), before the first shape), else a local one
   G.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;G.taps=kind==='tut'?null:[];G.tt=null;G.tok=null;G.lbp=false;
