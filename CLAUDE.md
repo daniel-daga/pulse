@@ -83,7 +83,9 @@ the code.
   the first Miss without a shield. The Daily stays a plain sum (max 1000).
 - Decoy (`type:'no'`, Endless from level 2, also one inside a non-Scatter Salvo of 4+ from level 3,
   `R.no` = its index): dashed, red (`decoy()`); a tap is a Miss, slipping past a Perfect ("Dodged",
-  tap `null`, no burst, not in `ST` or `timing()`).
+  tap `null`, no burst, not in `ST` or `timing()`). It is passed the moment it crosses the target
+  (playtest: a tap meant for the next shape must never hit it). In every Salvo the shape to tap next is bright, the later ones dim. A toast during an
+  Endless run sits lower (`.toast.lo`), below the multiplier row.
 - Lock (`type:'lock'`, Endless from level 2): the shape sits at the target size (`lr`, larger than
   other targets) and turns into place by less than one symmetry step, so outlines match once. `rad()`
   returns `rt` plus the arc its corners still travel, so grading, auto-miss and replay are unchanged;

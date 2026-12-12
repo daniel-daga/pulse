@@ -19,13 +19,15 @@ function spec(n,rnd,kind){
     const top=[3,3,4,5,5,6][Math.min(L,5)],cnt=p===9?top:Math.max(3,top-(rnd()<.5?1:0));
     const sp=L>=2&&(L===2&&p===9||rnd()<.4),gap=sp?.55:cnt<5?.42:cnt<6?.36:.32,odd=!sp&&n>=17&&rnd()<.4,at=[0];
     for(let i=1;i<cnt;i++)at.push(at[i-1]+gap*(odd?(i===1?1.5:.75):1));
-    // from level 3 a Salvo of 4 or more may hide one Decoy (no = its index, never the first or last)
+    // from level 3 a Salvo of 4 or more may hide one Decoy (no = its index, never the first or last);
+    // it counts only until it crosses the target, every tap after that is for the next shape
     const no=!sp&&L>=2&&cnt>=4&&rnd()<.35?1+Math.floor(rnd()*(cnt-2)):-1;
     return sp?{type:'salvo',sp:1,rt:.06+rnd()*.04,r0:.24,v:v*.35,n:cnt,at,k:0,sub:[]}:{type:'salvo',rt:.12+rnd()*.08,r0:.62,v:v*.8,n:cnt,at,no,k:0,sub:[]};
   }
   const rt=.1+rnd()*.1;
   // Decoy and Lock (Endless only, from level 2). Decoy (no): shrinks like a normal shape but is drawn
-  // dashed and red; a tap on it is a Miss, letting it pass counts as a Perfect. Lock: the shape sits at
+  // dashed and red; a tap on it is a Miss, letting it pass counts as a Perfect (it is gone the moment
+  // it crosses the target, so every tap after that is for the next shape). Lock: the shape sits at
   // the target's size and turns into place, less than one step of its symmetry (A), so the outlines
   // match only once. rad() gives the arc its corners still have to travel (rt times the angle left),
   // so grading, auto-miss, timing() and the server replay work as for a shrinking shape. sd = sides
