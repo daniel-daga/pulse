@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import W from './worker.js';
 import { replay, seedOf, dayNow } from './replay.js';
-import { mulberry, spec, rad, sr, mbon, RV, RTK } from './rules.js';
+import { mulberry, spec, rad, sr, mbon, RV, RTK, RSR } from './rules.js';
 
 const db = new DatabaseSync(':memory:');
 db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
@@ -437,6 +437,17 @@ await t('rules bit RTK: a Wobble is a Tick, landing on its 4th jump; without it 
   const r5 = mulberry(20261213), r6 = mulberry(20261213), d5 = Array.from({ length: 10 }, (_, n) => spec(n, r5, 'daily', 0, 4)), d6 = Array.from({ length: 10 }, (_, n) => spec(n, r6, 'daily', 0, 5));
   assert.ok(d5.every(R => R.type !== 'tick') && d6.every(R => R.type !== 'wob'));
   d5.forEach((R, n) => { if (R.type !== 'wob') assert.deepEqual(R, d6[n]); });
+});
+
+await t('rules bit RSR: Salvos grow one shape at a time, and the replay agrees', async () => {
+  const sizes = (seed, m) => { const rng = mulberry(seed); return Array.from({ length: 80 }, (_, n) => spec(n, rng, 'endless', m)).filter(R => R.type === 'salvo' && !R.fe && !R.cv).map(R => R.n); };
+  for (let s = 1; s <= 300; s++) {
+    let big = 1;
+    for (const n of sizes(s, RV | RTK | RSR)) { assert.ok(n >= 2 && n <= Math.min(6, big + 1), 'seed ' + s + ': ' + n + ' after ' + big); big = Math.max(big, n); }
+  }
+  assert.ok(sizes(1, RV | RTK).every(n => n >= 3), 'without the bit as before');
+  const r = make('endless', 1, 40, 0, RV | RTK | RSR);
+  assert.deepEqual(replay('endless', 1, r.taps, RV | RTK | RSR).res, Array(40).fill(0));
 });
 
 await t('mutators: change the run, add their bonus, and are signed into the token', async () => {

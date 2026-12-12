@@ -69,7 +69,10 @@ the code.
   label (`next()`): the type shows only in how they move.
 - Salvo (`type:'salvo'`, Endless only, from level 2): chance rises through a level (5 % on its first
   4 shapes, then 10 % up to 42 %), its 10th shape is always one. Size by level 3/4/5/5/6 (level 6
-  on: 6) for the 10th, others one less half the time (at least 3); gaps shrink with the size.
+  on: 6) for the 10th, others one less half the time (at least 3); gaps shrink with the size. With the
+  rules bit `RSR` = 4096 in `m` (every Endless run since 2026-12-13, like `RV`) those sizes are only
+  the cap: the first Salvo of a run has 2 shapes, each later one at most 1 more than the biggest so
+  far (`rnd.sl`, on the run's RNG); a Salvo of 2 earns no Salvo achievements.
   Scatter (`R.sp`, from level 3, 40 % of Salvos, always the 10th of level 3; label "Scatter"):
   small shapes (`r0` .24) each at its own spot (`R.pos` from `spots()`, look only, targets never
   overlap), coming in one by one; the next target bright, later ones dim; hit feedback, ripples and
@@ -121,9 +124,9 @@ the code.
   apart a Salvo of 2 with `cv` and `up` (index of the inner one), label "Converge", no Salvo
   achievements. `RV` is no mutator: `runM()` = picked mutators | `RV` for every new Endless run, it
   is signed into the token and stored with the run (`scores.mut`, `chal.mut`) like one, never shown
-  (`mutTag()` masks it, display checks use `G.m&MALL`). `RTK` (Tick) works the same way. Without it `spec()` is as before, so older
+  (`mutTag()` masks it, display checks use `G.m&MALL`). `RTK` (Tick) and `RSR` (Salvo ramp) work the same way. Without it `spec()` is as before, so older
   seeds, tokens, pending posts and challenges keep their shapes. `mutOk()` in `server/replay.js`
-  accepts it (and `RTK`); both come into `rules.js` via `gen_rules.mjs`.
+  accepts it (and `RTK`, `RSR`); they come into `rules.js` via `gen_rules.mjs`.
 - Storage: `localStorage` keys `pulse_hi` (Endless best points), `pulse_best` (Endless best shapes), `pulse_d<N>` (`{s,r}`; written after every shape, so
   fewer than 10 entries in `r` = a Daily left halfway, which the menu offers to continue — the RNG
   is restored by replaying `spec()` for the shapes already played), `pulse_tut` (tutorial done),
