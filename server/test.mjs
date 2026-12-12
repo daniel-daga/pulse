@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import W from './worker.js';
 import { replay, seedOf, dayNow } from './replay.js';
-import { mulberry, spec, rad, sr, mbon } from './rules.js';
+import { mulberry, spec, rad, sr, mbon, RV } from './rules.js';
 
 const db = new DatabaseSync(':memory:');
 db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
@@ -390,6 +390,33 @@ await t('endless rules: Decoy, Lock, multiplier and shield replay like the game'
   // a Lock is graded like any shape: on time Perfect, 0.3 s late a Miss
   const iL = sp.findIndex(R => R.type === 'lock'), lt = r.taps.slice(0, iL + 1); lt[iL] += .3;
   assert.equal(replay('endless', seed, lt).res[iL], 3);
+});
+
+await t('rules bit: Bounce, Breath and Converge replay like the game; without it nothing changes', async () => {
+  // without RV the shapes are those of before (old seeds, tokens and challenges); with it the new types come
+  const a = mulberry(5), b = mulberry(5);
+  for (let n = 0; n < 9; n++) assert.deepEqual(spec(n, a, 'endless', RV), spec(n, b, 'endless'));   // level 1: none yet
+  let seed = 0, sp = null;
+  for (let s = 1; s < 2000 && !sp; s++) {
+    const rng = mulberry(s), l = Array.from({ length: 30 }, (_, n) => spec(n, rng, 'endless', RV));
+    if (['bnc', 'br', 'cv'].every(k => l.some(R => R.type === k)) && l.some(R => R.cv)) { seed = s; sp = l; }
+  }
+  assert.ok(sp, 'no seed with all of them');
+  assert.ok(!Array.from({ length: 200 }, (_, n) => spec(n, mulberry(seed), 'endless')).some(R => ['bnc', 'br', 'cv'].includes(R.type) || R.cv));
+  // the new curves keep falling (the replay's ideal() bisects), Breath too
+  for (const R of sp) if (['bnc', 'br', 'cv'].includes(R.type)) for (let t = 0; t < 4; t += .005) assert.ok(rad(R, t + .005) < rad(R, t), R.type + ' not falling');
+  const r = make('endless', seed, 30, 0, RV), q = replay('endless', seed, r.taps, RV);
+  assert.deepEqual(q.res, Array(30).fill(0));
+  assert.equal(replay('endless', seed, r.taps), 'after miss', 'played without the bit it is another run');
+  // Bounce: a tap the moment it first crosses the target is a Miss, only the way back counts
+  const iB = sp.findIndex(R => R.type === 'bnc'), B = sp[iB], bt = r.taps.slice(0, iB + 1);
+  bt[iB] = (B.r0 - 2 * B.d - B.rt) / B.v;   // its outline is on the target here, on the way in
+  assert.equal(replay('endless', seed, bt, RV).res[iB], 3);
+  // Breath: graded against the target as it is at the tap: tapping when the shape is at rt is off
+  const iR = sp.findIndex(R => R.type === 'br'), Br = sp[iR], rr = r.taps.slice(0, iR + 1);
+  const at = (Br.r0 - Br.rt) / Br.v, off = Math.abs(rad(Br, at) - Br.rt);
+  rr[iR] = at;
+  assert.equal(replay('endless', seed, rr, RV).res[iR], [.008, .02, .04, 9].findIndex(w => off < w));
 });
 
 await t('mutators: change the run, add their bonus, and are signed into the token', async () => {
