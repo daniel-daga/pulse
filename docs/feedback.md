@@ -9,5 +9,5 @@ Gesammeltes Feedback aus Playtests, neueste oben. Nur notiert, noch nichts gebau
 - **Training Mode.** Einzelne Effekte (Formtypen wie Reverse, Wobble, Blind, Salve, Scatter,
   Decoy, Lock …) gezielt üben können.
 - **Daily-Aufgaben.** Tägliche Aufgaben, bei denen man mit Präzision High Scores machen kann.
-- **Firefox-Hänger.** In Firefox gab es einen Hänger, muss untersucht werden (Details offen:
-  Version, Gerät, wo im Spiel, kurzes Ruckeln oder Einfrieren).
+- **Firefox-Hänger.** In Firefox gab es einen Hänger, muss untersucht werden. Aufgetreten in
+  Endless, Level 10. Noch offen: Version, Gerät, kurzes Ruckeln oder Einfrieren.
