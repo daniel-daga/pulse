@@ -60,7 +60,7 @@ Werbung.
 | Hook | Idee | Aufwand |
 | --- | --- | --- |
 | Duell-Link (nächstes Feature) | Seed und eigener Lauf in der URL, der Freund spielt gegen deinen Geist | gering |
-| Timing-Typ | Sniper / Rusher / Zögerer / Chaot plus „Ø 6 ms daneben“ in der Share-Zeile | gering |
+| Timing-Typ | Gebaut 2026-12-12 als 🎯 Sniper / ⚡ Rusher / 🐢 Lingerer / 🎲 Wildcard plus „6 ms off“ (eigene Zeile unter dem Raster, im Endscreen und auf der Karte). Idee: Sniper / Rusher / Zögerer / Chaot plus „Ø 6 ms daneben“ in der Share-Zeile | gering |
 | Ring-Kette | Mini-Rangliste im `#`-Teil der URL, bis etwa 20 Glieder, nur für die Daily des Tages | mittel |
 | Auto-Clip | 6-Sekunden-Clip im Hochformat per Nachrendern und MediaRecorder; braucht eigene Domain, iOS Safari testen | mittel |
 

@@ -176,6 +176,7 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
   <div><p class="lab" id="eLab">Daily Challenge</p><div class="big" id="eScore">0</div><p class="sub" id="eSub">out of 1000</p></div>
   <div class="grid" id="eGrid"></div>
   <p class="sub" id="eStats"></p>
+  <p class="sub hide" id="eType"></p>
   <div class="btns">
     <button class="b1" id="bCopy"><span id="cT">Share result</span></button>
     <textarea id="eTxt" class="hide" readonly></textarea>
@@ -896,6 +897,26 @@ function shatter(X,Y,r,sh,an,now){
     shards.push({t:now,cx,cy,dx:(cx-X)/dl*v,dy:(cy-Y)/dl*v,w:(Math.random()-.5)*3,p:pts.map(p=>[p[0]-cx,p[1]-cy])})}
 }
 
+/* ---------- timing type ----------
+   How the taps of a run sat around the ideal moment (tap time minus the time the shape lines up
+   exactly), from the tap times (G.taps; Daily: t in pulse_d<N>) by replaying spec() with the run's
+   seed, like the leaderboard server (server/replay.js). Only taps that scored: the wild tap that ends
+   an Endless run would swamp the rest. Shown on the end screen, the share text and the card; never
+   stored. Sniper: under 12 ms off on average; else Rusher (mostly early), Lingerer (mostly late) or
+   Wildcard (both ways). Needs 5 scored taps. */
+const TYPES={sniper:['🎯','Sniper'],rush:['⚡','Rusher'],late:['🐢','Lingerer'],wild:['🎲','Wildcard']};
+function idealT(f,rt){let a=0,b=60;const up=f(1)>f(0);for(let i=0;i<50;i++){const m=(a+b)/2;if((f(m)<rt)===up)a=m;else b=m}return(a+b)/2}
+function timing(kind,seed,taps){
+  if(!Array.isArray(taps)||!taps.length)return null;
+  const rng=mulberry(seed),e=[],add=(f,rt,t)=>{if(typeof t==='number'&&Math.abs(f(t)-rt)<GR[2][0])e.push(t-idealT(f,rt))};
+  taps.forEach((tp,n)=>{const R=spec(n,rng,kind);
+    if(R.type==='salvo'){if(Array.isArray(tp))tp.forEach((t,i)=>add(u=>sr(R,i,u),R.rt,t))}else add(u=>rad(R,u),R.rt,tp)});
+  if(e.length<5)return null;
+  const a=e.reduce((s,x)=>s+Math.abs(x),0)/e.length*1e3,m=e.reduce((s,x)=>s+x,0)/e.length*1e3;
+  const k=a<12?'sniper':m<-a*.5?'rush':m>a*.5?'late':'wild';
+  return{k,ms:Math.max(1,Math.round(a)),txt:`${TYPES[k][0]} ${TYPES[k][1]} · ${Math.max(1,Math.round(a))} ms off`};
+}
+
 /* ---------- results ---------- */
 function finish(){
   G.mode='over';G.pend=null;music('over');
@@ -908,8 +929,11 @@ function result(kind,score,res){
   G.mode='over';G.kind=kind;
   const em=res.map(g=>GR[g][4]),perf=res.filter(g=>g===0).length;
   const best=store.get('pulse_hi',0),n=res.filter(g=>g<3).length,shown=kind==='daily'?res:res.slice(-10);
+  const ty=kind==='daily'?timing('daily',SEED,(store.get('pulse_d'+DAY,null)||{}).t):timing('endless',G.seed,G.taps);
   G.share=kind==='daily'?`PULSE #${DAY}  ${score}/1000 · can you beat it?\n${em.slice(0,5).join('')}\n${em.slice(5).join('')}`:`PULSE ∞  ${score} · ${rings(n)} · ${perf} perfect · can you beat it?\n${em.slice(-10).join('')}`;
-  G.share+='\n'+URL_;G.card={kind,score,res:shown,perf,sub:kind==='daily'?'out of 1000':rings(n)};
+  if(ty)G.share+='\n'+ty.txt;
+  G.share+='\n'+URL_;G.card={kind,score,res:shown,perf,sub:kind==='daily'?'out of 1000':rings(n),ty};
+  $('eType').textContent=ty?ty.txt+' on average':'';$('eType').classList.toggle('hide',!ty);
   $('eLab').textContent=kind==='daily'?'Daily Challenge #'+DAY:'Endless';
   $('eScore').textContent=score;
   $('eSub').textContent=kind==='daily'?'out of 1000':rings(n)+(G.newBest&&score>0?' · new best':' · best '+best);
@@ -1242,7 +1266,7 @@ async function card(){
   const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d'),d=G.card,ink='#fff8ee';
   const f=fieldOf(pal[0]),nc=css(f.neon),glow=b=>{x.shadowColor=nc;x.shadowBlur=b};
   const n=d.res.length,rows=Math.ceil(n/5),T=102,g=24,p=42,pw=5*T+4*g+2*p,ph=rows*T+(rows-1)*g+2*p;
-  const H=48+30+230+30+51+54+ph+54+51,y=(1350-H)/2;
+  const H=48+30+230+30+51+54+ph+54+51+(d.ty?66:0),y=(1350-H)/2;
   x.fillStyle=css(f.bg);x.fillRect(0,0,1080,1350);   // the field: dark tint, glow behind the score, vignette
   let gr=x.createRadialGradient(540,y+200,0,540,y+200,900);gr.addColorStop(0,css(f.glow,.7));gr.addColorStop(1,css(f.glow,0));x.fillStyle=gr;x.fillRect(0,0,1080,1350);
   gr=x.createRadialGradient(540,675,400,540,675,980);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=gr;x.fillRect(0,0,1080,1350);
@@ -1259,6 +1283,7 @@ async function card(){
   const cs=[0,1,2,3].map(i=>d.res.filter(q=>q===i).length);
   x.fillStyle=ink;x.globalAlpha=.92;x.font='400 44px "DM Sans",system-ui,sans-serif';
   x.fillText(`${cs[0]} perfect · ${cs[1]} great · ${cs[2]} okay · ${cs[3]} miss`,540,gy+ph+54+40);
+  if(d.ty){x.font='600 46px "DM Sans",system-ui,sans-serif';x.globalAlpha=1;x.fillText(d.ty.txt,540,gy+ph+54+40+66)}
   return new Promise(r=>c.toBlob(r,'image/png'));
 }
 $('bCopy').onclick=async()=>{
