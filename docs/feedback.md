@@ -13,3 +13,5 @@ Gesammeltes Feedback aus Playtests, neueste oben. Nur notiert, noch nichts gebau
   Endless, Level 10, Firefox am PC, neueste Version. Noch offen: kurzes Ruckeln oder Einfrieren.
 - **Blind mehrfach.** Blind-Formen nicht nur am Ende unsichtbar, sondern mehrmals während des
   Flugs ein- und ausblenden.
+- **Mutierende Form.** Eine Form, die ihre Gestalt während des Flugs ändert (z. B. Kreis wird
+  Dreieck, Eckenzahl wechselt). Bewertung bliebe auf dem Radius, nur die Optik wechselt.
