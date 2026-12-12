@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import W from './worker.js';
 import { replay, seedOf, dayNow } from './replay.js';
-import { mulberry, spec, rad, sr, mbon, RV } from './rules.js';
+import { mulberry, spec, rad, sr, mbon, RV, RTK } from './rules.js';
 
 const db = new DatabaseSync(':memory:');
 db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
@@ -417,6 +417,26 @@ await t('rules bit: Bounce, Breath and Converge replay like the game; without it
   const at = (Br.r0 - Br.rt) / Br.v, off = Math.abs(rad(Br, at) - Br.rt);
   rr[iR] = at;
   assert.equal(replay('endless', seed, rr, RV).res[iR], [.008, .02, .04, 9].findIndex(w => off < w));
+});
+
+await t('rules bit RTK: a Wobble is a Tick, landing on its 4th jump; without it nothing changes', async () => {
+  const seed = 4242, ra = mulberry(seed), l = Array.from({ length: 40 }, (_, n) => spec(n, ra, 'endless', RV)), w = l.findIndex(R => R.type === 'wob');
+  assert.ok(w >= 0, 'no Wobble in the seed');
+  const rb = mulberry(seed), lb = Array.from({ length: 40 }, (_, n) => spec(n, rb, 'endless', RV | RTK));
+  // same shapes in the same order (RTK takes no draw of the RNG), only the Wobbles turn into Ticks
+  lb.forEach((R, n) => { if (l[n].type === 'wob') { assert.equal(R.type, 'tick'); assert.equal(R.rt, l[n].rt); } else assert.deepEqual(R, l[n]); });
+  assert.ok(l[w].w, 'without RTK the old Wobble');
+  // graded like a plain shape that arrives on the 4th tick
+  const K = lb[w];
+  assert.ok(K.P >= .32 && K.P <= .5 && K.N === 4);
+  assert.ok(Math.abs(rad(K, K.N * K.P) - K.rt) < 1e-12);
+  for (let t = 0; t < 4; t += .005) assert.ok(rad(K, t + .005) < rad(K, t), 'Tick not falling');
+  const r = make('endless', seed, w + 1, 0, RV | RTK);
+  assert.deepEqual(replay('endless', seed, r.taps, RV | RTK).res, Array(w + 1).fill(0));
+  // Daily: Tick from #6 on; #5 keeps the Wobble it was published with
+  const r5 = mulberry(20261213), r6 = mulberry(20261213), d5 = Array.from({ length: 10 }, (_, n) => spec(n, r5, 'daily', 0, 5)), d6 = Array.from({ length: 10 }, (_, n) => spec(n, r6, 'daily', 0, 6));
+  assert.ok(d5.every(R => R.type !== 'tick') && d6.every(R => R.type !== 'wob'));
+  d5.forEach((R, n) => { if (R.type !== 'wob') assert.deepEqual(R, d6[n]); });
 });
 
 await t('mutators: change the run, add their bonus, and are signed into the token', async () => {

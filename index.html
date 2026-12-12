@@ -147,7 +147,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px var(--soft),0 0 10px var(--neon)}
 </style>
 <section class="ov" id="menu">
-  <button id="bHow" aria-label="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.8.4-1.3 1.1-1.3 2v.9"/><circle cx="12" cy="18.3" r="1.4"/></svg></button>
+  <button id="bHow" aria-label="Practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.8.4-1.3 1.1-1.3 2v.9"/><circle cx="12" cy="18.3" r="1.4"/></svg></button>
   <div><div class="logo" id="logo"></div><h1>Pulse</h1><p class="sub">A one-tap timing game.</p></div>
   <div class="btns">
     <button class="b1" id="bDaily"><span id="dT">Daily Challenge</span><small id="dS">10 shapes · same for everyone</small><div class="mini" id="dM"></div></button>
@@ -182,12 +182,12 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 #pause{justify-content:center;gap:32px}
 /* every screen above the field (pause, end, achievements, leaderboard) sits on the same frosted
    glass: the field (or the frozen run) shows through blurred; only the menu shows it sharp */
-#pause,#end,#ach,#lb,#mut{background:color-mix(in srgb,var(--bg) 80%,transparent)}
+#pause,#end,#ach,#lb,#mut,#prac{background:color-mix(in srgb,var(--bg) 80%,transparent)}
 @supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){
-  #pause,#end,#ach,#lb,#mut{background:color-mix(in srgb,var(--bg) 52%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}}
+  #pause,#end,#ach,#lb,#mut,#prac{background:color-mix(in srgb,var(--bg) 52%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}}
 /* scrolling sheets: a strip under the corner buttons, so the list fades out instead of running
    under them (sticky inside the scroller, in place of the top padding) */
-#ach::before,#lb::before,#mut::before{content:'';position:sticky;top:0;z-index:3;flex:none;align-self:stretch;height:calc(env(safe-area-inset-top) + 72px);margin:0 -20px;background:linear-gradient(color-mix(in srgb,var(--bg) 92%,transparent) 62%,transparent);pointer-events:none}
+#ach::before,#lb::before,#mut::before,#prac::before{content:'';position:sticky;top:0;z-index:3;flex:none;align-self:stretch;height:calc(env(safe-area-inset-top) + 72px);margin:0 -20px;background:linear-gradient(color-mix(in srgb,var(--bg) 92%,transparent) 62%,transparent);pointer-events:none}
 /* every screen change is a circle growing out of where it was triggered: go() in JS runs it as a
    View Transition and animates the new view's clip-path; the old view stays put underneath */
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
@@ -212,7 +212,7 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
     <textarea id="eTxt" class="hide" readonly></textarea>
     <button class="b2 hide" id="bChF"><span id="cfT">Challenge friends</span><small>Same shapes, against your score</small></button>
     <button class="b2" id="bAgain"><span id="aT">Play endless</span></button>
-    <div class="row"><button class="b3 lbo" id="bLb">Leaderboard</button><button class="b3" id="bHome">Menu</button></div>
+    <div class="row"><button class="b3 lbo" id="bLb">Leaderboard</button><button class="b3 hide" id="bPrO">Pick another</button><button class="b3" id="bHome">Menu</button></div>
   </div>
   <p class="tiny" id="eNext"></p>
 </section>
@@ -280,9 +280,9 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 #ach .pt{font-size:clamp(30px,9vw,44px)}
 #pkB{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 #ach h3{font:600 15px/1.2 Unbounded,system-ui,sans-serif;margin-top:16px;opacity:.92}
-#bBack,#bLbX,#bHow,#bMutX{position:fixed;top:calc(env(safe-area-inset-top) + 16px);left:20px;z-index:5;min-height:0;width:44px;height:44px;padding:0;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft)}
+#bBack,#bLbX,#bHow,#bMutX,#bPrX{position:fixed;top:calc(env(safe-area-inset-top) + 16px);left:20px;z-index:5;min-height:0;width:44px;height:44px;padding:0;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft)}
 #bHow circle{fill:var(--ink);stroke:none}
-#bBack svg,#bLbX svg,#bHow svg,#bMutX svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#bBack svg,#bLbX svg,#bHow svg,#bMutX svg,#bPrX svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .pk{min-height:0;padding:10px 4px 8px;border-radius:16px;background:var(--panel);gap:6px;font-size:12px;font-weight:600;line-height:1.2}
 .pk .sw{position:relative;display:block;width:44px;height:44px;border-radius:50%;box-shadow:0 0 14px var(--soft)}
@@ -375,8 +375,29 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
     <div class="btns"><button class="b1" id="bMutGo"><span>Play endless</span><small id="mBon"></small></button><button class="b3" id="bMutB">Back</button></div>
   </div>
 </section>
+<style>
+/* practice: the warm-up, then one row per kind of shape (PT); kinds not met yet are locked */
+#prac{justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;padding-top:0}
+#prac .in{width:min(440px,100%);display:flex;flex-direction:column;gap:10px;text-align:left}
+#prac .pt{font-size:clamp(30px,9vw,44px);text-align:center}
+#prSub{text-align:center;margin:0 0 6px;font-size:15px}
+.mlist .go{flex:none;font:700 13px/1 Unbounded,system-ui,sans-serif;opacity:.7}
+.mlist .seen .ic{box-shadow:0 0 0 2px var(--neon),0 0 12px var(--soft);font-family:"DM Sans",system-ui,sans-serif;font-weight:700}
+#bHow{overflow:visible}
+#bHow .dot{position:absolute;top:-3px;right:-3px;width:10px;height:10px}
+#prac .btns{margin:18px auto 0}
+</style>
+<section class="ov hide" id="prac">
+  <button id="bPrX" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div class="in">
+    <h2 class="pt">Practice</h2>
+    <p class="sub" id="prSub"></p>
+    <ul class="mlist" id="prList"></ul>
+    <div class="btns"><button class="b3" id="bPrB">Back</button></div>
+  </div>
+</section>
 <div id="ts" class="hide"><div id="tsW"></div><small>Quick check before your score is posted</small></div>
-<div class="toast hide" id="toast" role="status"><span class="ic" aria-hidden="true">★</span><span><b id="toT"></b><small id="toS"></small></span></div>
+<div class="toast hide" id="toast" role="status"><span class="ic" aria-hidden="true" id="toI">★</span><span><b id="toT"></b><small id="toS"></small></span></div>
 <button id="bMus" class="hide" aria-label="Music" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V5.5l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/><line class="x" x1="3" y1="3" x2="21" y2="21"/></svg></button>
 <button id="np" class="hide" aria-label="Now playing"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><b id="npT"></b></button>
 <style>
@@ -419,7 +440,10 @@ const MB=[50,30,20,20];
 // Converge only with it, so seeds, tokens and challenges from before keep their shapes. Not a mutator:
 // no bonus, never shown (mutTag() masks it), signed into the token and stored with the run like one.
 const RV=1024;
-const NAMES={out:'Reverse',wob:'Wobble',ghost:'Blind',salvo:'Salvo',no:"Don't tap",lock:'Lock',bnc:'Bounce',br:'Breath',cv:'Converge'};
+// Rules bit RTK (every Endless run since 2026-12-13, runM()): a Wobble is a Tick (type 'tick', see spec()).
+// Without it spec() deals the old Wobble, so older seeds and challenges keep it.
+const RTK=2048;
+const NAMES={out:'Reverse',wob:'Wobble',tick:'Tick',ghost:'Blind',salvo:'Salvo',no:"Don't tap",lock:'Lock',bnc:'Bounce',br:'Breath',cv:'Converge'};
 const INK='#fff8ee';
 // Tutorial: five slow practice rings: normal, a shape (so players see there are others), then one
 // per ring type. A miss repeats the step.
@@ -427,8 +451,16 @@ const TUT=[
   {type:'in',rt:.16,r0:.62,v:.2,cap:'Tap anywhere when the shapes line up'},
   {type:'in',rt:.17,r0:.62,v:.2,sh:{n:3,rot:-Math.PI/2,spin:0,a:'#a6ecff',b:'#a6ecff'},cap:'Shapes too: tap when the outlines match'},
   {type:'out',rt:.16,r0:.62,v:.13,cap:'Reverse: the shape grows from the middle'},
-  {type:'wob',rt:.14,r0:.62,v:.28,cap:'Wobble: it speeds up and slows down'},
+  {type:'tick',rt:.14,r0:.62,v:.48/2.2,P:.55,N:4,cap:'Tick: it jumps to the beat. Tap on the 4th jump'},
   {type:'ghost',rt:.16,r0:.62,v:.22,cap:'Blind: the shape fades out. Keep the rhythm'}];
+// Practice: one kind of shape at a time, 10 shapes, not scored (pspec(), kind 'prac'). A kind opens
+// once the player has met it in a Daily or Endless run (pulse_seen bits = index here); the first three
+// are in the warm-up, so they open with it. [key, name, what it does, where to meet it, icon]
+const PT=[['out','Reverse','Grows from the middle','Warm-up','↗'],['tick','Tick','Jumps to the beat: tap on the 4th','Warm-up','♩'],
+  ['ghost','Blind','Fades out on the way in','Warm-up','◌'],['salvo','Salvo','Several in a row, one tap each','Endless, level 2+','⋯'],
+  ['sp','Scatter','Small shapes, each at its own spot','Endless, level 3+','∴'],['no','Decoy','Red and dashed: let it pass','Endless, level 2+','✕'],
+  ['lock','Lock','Turns into place','Endless, level 2+','↻'],['bnc','Bounce','Overshoots; only the way back counts','Endless, level 2+','↩'],
+  ['br','Breath','The target breathes','Endless, level 2+','◎'],['cv','Converge','From outside and inside at once','Endless, level 2+','⇄']];
 const HOLD=900;   // ms the ring stays frozen after Resume, so the player can find it again
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
@@ -464,7 +496,7 @@ const MUT=[['🙈','Blind','Every shape fades out on the way in','blind3'],['⏩
 const MALL=(1<<MUT.length)-1;
 function mutOn(){const m=store.get('pulse_mut',0)|0;return MUT.reduce((a,q,i)=>a|(m>>i&1&&got(q[3])?1<<i:0),0)}
 const mutN=()=>MUT.filter(q=>got(q[3])).length;
-const runM=()=>mutOn()|RV;   // m of a new Endless run: the picked mutators and the rules bit
+const runM=()=>mutOn()|RV|RTK;   // m of a new Endless run: the picked mutators and the rules bits
 const mutTag=m=>(m&=MALL)?MUT.filter((q,i)=>m>>i&1).map(q=>q[0]).join('')+' +'+(mbon(m)-100)+' %':'';   // '🙈⏩ +80 %'
 const SHP=[0,3,4,5,6];   // shape sides for the Shape collector: circle, then 3-6 sides
 const REP=[220,330,440,550,660,770,880];   // repdigit Daily scores that can happen (scores are sums of 100/60/30/0)
@@ -487,7 +519,7 @@ const ACH=[
   ['salvo','Salvo','Clear a Salvo without a Miss'],
   ['p100','Centurion','100 Perfects in total',100,()=>ST.p],
   ['share','Spread the pulse','Share a result'],
-  ['wob3','Wobble tamer','Survive 3 Wobbles in one run'],
+  ['wob3','On the beat','Survive 3 Ticks in one run'],
   ['out5','Reverse gear','Survive 5 Reverses in one run'],
   ['blind3','Night vision','3 Perfects on Blind shapes in one run'],
   ['salvoP','Salvo master','A whole Salvo in Perfects'],
@@ -496,6 +528,8 @@ const ACH=[
   ['x4','Full power','Reach the ×4 multiplier in Endless'],
   ['shield','Close call','Survive a Miss with a shield'],
   ['dare','Daredevil','Hit 25 shapes in one Endless run with every mutator on'],
+  ['guide','Field guide','Unlock everything in Practice',PT.length,()=>ptN()],
+  ['drill','Drilled','A practice round with only Greats and Perfects'],
   ['shapes','Shape collector','A Perfect on a circle and on 3, 4, 5 and 6 sides',5,()=>shapeN()],
   ['finish3','Strong finish','End a Daily Challenge with 3 Perfects'],
   ['rainbow','Rainbow','A Daily Challenge with all four grades'],
@@ -522,6 +556,18 @@ const dayDone=d=>{const v=store.get('pulse_d'+d,null);return v&&v.r.length>=10};
 function streak(){let d=dayDone(DAY)?DAY:DAY-1,n=0;while(d>=1&&dayDone(d)){n++;d--}return n}   // today still open keeps yesterday's streak
 const shapeN=()=>SHP.filter((n,i)=>(ST.sh||0)>>i&1).length;
 function daysN(){let n=0;for(let d=1;d<=DAY;d++)if(dayDone(d))n++;return n}
+// Kinds of shape met (Practice): pulse_seen {b: bits of PT met, v: bits already shown in the Practice
+// sheet (the rest get the new-dot)}. The warm-up's three count once it is done.
+const SEEN=store.get('pulse_seen',null)||{b:0,v:0};
+const seenB=()=>SEEN.b|(store.get('pulse_tut',0)?7:0);
+const ptN=()=>PT.filter((q,i)=>seenB()>>i&1).length;
+// the PT keys a finished shape of a Daily or Endless run shows (a Salvo may hide a Decoy)
+function ptKeys(R){if(R.type!=='salvo')return[R.type];return[R.sp?'sp':R.fe?'no':R.cv?'cv':'salvo'].concat(R.no>=0&&!R.fe?['no']:[])}
+function see(keys,quiet){
+  for(const k of keys){const i=PT.findIndex(q=>q[0]===k);if(i<0||seenB()>>i&1)continue;
+    SEEN.b|=1<<i;store.set('pulse_seen',SEEN);if(!quiet)toast({t:'New in Practice',s:PT[i][1],ic:PT[i][4]})}
+  if(ptN()>=PT.length)ach('guide',quiet);
+}
 const songOk=k=>{const b=BONUS.find(q=>q.id===k);return!b||got(b.need)};
 function jbox(){const m=store.get('pulse_look',{}).m;return m&&SONG[m]&&songOk(m)?m:null}   // jukebox pick for runs, null = shuffle
 function best(){return Math.max(store.get('pulse_best',0),G.kind==='endless'&&G.mode==='play'?G.rings:0)}   // Endless: most shapes hit in one run
@@ -550,6 +596,8 @@ function retro(){
     if(fresh){let run=0;for(const g of v.r){if(g===0){ST.p++;run++;ST.c=Math.max(ST.c,run)}else run=0}}
     if(v.r.length>=10)dailyAch(v.s,v.r,1)}
   store.set('pulse_stat',ST);milestones(1);
+  // Practice: kinds of shape that achievements prove were met before it existed
+  see([A.salvo||A.salvoP?'salvo':'',A.lockP?'lock':'',A.dodge5?'no':''],1);
 }
 // toasts: one at a time, queued; they wait while the warm-up banner holds the same spot
 const TQ=[];let tOn=false;
@@ -557,8 +605,9 @@ function toast(id){TQ.push(id);if(!tOn)nextToast()}
 function nextToast(){
   if(!TQ.length){tOn=false;return}tOn=true;
   if(!$('ban').classList.contains('hide')){setTimeout(nextToast,400);return}
-  const id=TQ.shift(),a=ACH.find(q=>q[0]===id),r=reward(id),el=$('toast');
-  $('toT').textContent=a[1];$('toS').textContent=r?'New '+r[0]+': '+r[1]:a[2];
+  const id=TQ.shift(),el=$('toast');
+  if(typeof id==='object'){$('toT').textContent=id.t;$('toS').textContent=id.s;$('toI').textContent=id.ic}   // not an achievement: {t, s, ic}
+  else{const a=ACH.find(q=>q[0]===id),r=reward(id);$('toT').textContent=a[1];$('toS').textContent=r?'New '+r[0]+': '+r[1]:a[2];$('toI').textContent='★'}
   el.classList.remove('hide','out');el.classList.toggle('lo',!$('hud').classList.contains('hide'));
   tone(784,.14,'triangle',.1);tone(1175,.26,'triangle',.08,0,.1);
   setTimeout(()=>{el.classList.add('out');setTimeout(()=>{el.classList.add('hide');nextToast()},260)},2600);
@@ -727,6 +776,7 @@ function nextSong(){   // shuffled run playlist, no song twice in a row; a jukeb
 }
 // k: 'menu' | 'over' | a run kind ('daily', 'endless': its theme first, then the shuffled pool) | null = silence.
 // fresh: a new run, so a run kind moves on to the next song instead of repeating the one cut off.
+const musK=k=>k==='tut'?'menu':k==='prac'?'endless':k;   // what a run of kind k plays (Practice: the Endless playlist)
 function music(k,fresh){
   MW=k;
   if(k==='daily'||k==='endless'){if(!PL||PL.k!==k)PL={k,cur:jbox()||k,q:[]};else if(fresh)PL.cur=nextSong()}
@@ -756,7 +806,7 @@ function npUp(){
   const p=G.mode==='play'&&G.paused,mu=store.get('pulse_mute',0);
   let id=null,at=G.mode==='menu'?'menu':p?'pause':G.mode==='play'?'play':null;
   if(!$('ach').classList.contains('hide')||at==='play'&&(G.kind==='tut'||!$('hint').classList.contains('hide')))at=null;
-  if(at&&!mu)id=p?(PL&&PL.k===G.kind?PL.cur:null):M?(PL&&PL.k===M.k?PL.cur:M.k):null;
+  if(at&&!mu)id=p?(PL&&PL.k===musK(G.kind)?PL.cur:null):M?(PL&&PL.k===M.k?PL.cur:M.k):null;
   if(id&&!SONG[id])id=null;
   const k=id?id+at:'';if(k===NP)return;NP=k;
   $('np').classList.toggle('hide',!id);if(!id)return;
@@ -826,12 +876,39 @@ function spec(n,rnd,kind,m,d){
       const up=rnd()<.5?0:1;return{type:'salvo',cv:1,up,rt,r0:.62,v:v*.8,n:2,at:[0,.3+rnd()*.15],no:-1,k:0,sub:[]};
     }
   }
-  // Wobble (Endless; Daily from #5 on, d): w ties its frequency to the flight, so every Wobble shows
-  // the same pattern (slow, surge, slow, speeding up on arrival: 1.25 periods), and it flies at least
-  // .9 s, else a fast one would look like a plain shape. Without w rad() keeps the old fixed 5.
+  // Tick (Endless with the rules bit RTK, Daily from #6 on; playtest: the Wobble was too hard): drawn in
+  // N = 4 jumps, one every P s (pose()), the 4th landing on the target, so the player counts the beat.
+  // rad() is that of a plain shape that arrives at N*P, so grading and the replay are unchanged.
+  // P from the speed, .32-.5 s. Old Wobble (Endless without RTK, Daily #5): w ties its frequency to
+  // the flight (slow, surge, slow, speeding up on arrival: 1.25 periods); without w rad() keeps 5.
+  if(type==='wob'&&(kind==='daily'?d>=6:m&RTK)){const P=Math.min(.5,Math.max(.32,(.62-rt)/(4*v)));return{type:'tick',rt,r0:.62,v:(.62-rt)/(4*P),P,N:4}}
   if(type==='wob'&&(kind!=='daily'||d>=5)){const vw=Math.min(v,(.62-rt)/.9);return{type,rt,r0:.62,v:vw,w:2.5*Math.PI*vw/(.62-rt)}}
   return{type,rt,r0:.62,v:type==='out'?v*.55:v};
 }
+// Practice (kind 'prac'): shape n (0-9) of the kind k (a PT key), built like spec() builds it, but on
+// Math.random and apart from spec(), so no Daily, Endless seed or server replay ever changes with it.
+// d: how hard, from warm-up speed up to about Endless level 3-4; it climbs with every shape and drops
+// back 2 per Miss. Salvos grow 2 to 6, Scatters 2 to 5; Decoys come mixed with real shapes and Feints.
+function pspec(k,n,d){
+  const r=Math.random,v=.22+.045*d,rt=.1+r()*.1,P=Math.PI,row=(c,g)=>Array.from({length:c},(_,i)=>i*g);
+  if(k==='out')return{type:'out',rt,r0:.62,v:v*.55};
+  if(k==='tick'){const p=Math.max(.32,.55-.025*d);return{type:'tick',rt,r0:.62,v:(.62-rt)/(4*p),P:p,N:4}}
+  if(k==='ghost')return{type:'ghost',rt,r0:.62,v};
+  if(k==='salvo'){const c=Math.min(6,2+Math.floor(d/2));return{type:'salvo',rt:.12+r()*.08,r0:.62,v:v*.8,n:c,at:row(c,c<5?.42:c<6?.36:.32),no:-1,k:0,sub:[]}}
+  if(k==='sp'){const c=Math.min(5,2+Math.floor(d/3));return{type:'salvo',sp:1,rt:.06+r()*.04,r0:.24,v:v*.35,n:c,at:row(c,.55),k:0,sub:[]}}
+  if(k==='no'){const q=r();
+    if(n===0)return{type:'no',rt,r0:.62,v,f1:1};   // the first one explained, as in Endless
+    if(q<.35)return{type:'no',rt,r0:.62,v};
+    if(q<.6)return{type:'salvo',fe:1,rt,r0:.62,v,n:2,at:[0,.3+r()*.15],no:0,k:0,sub:[]};
+    if(q<.75&&d>=4)return{type:'salvo',rt:.12+r()*.08,r0:.62,v:v*.8,n:4,at:row(4,.42),no:1+Math.floor(r()*2),k:0,sub:[]};
+    return{type:'in',rt,r0:.62,v}}
+  if(k==='lock'){const sd=3+Math.floor(r()*3),A=2*P/sd*(.8+r()*.15),T=Math.max(.75,1.2-.05*d),lr=.17+(rt-.1)*.6;return{type:'lock',sd,rt:lr,r0:lr*(1+A),v:lr*A/T}}
+  if(k==='bnc'){const b=.05+(rt-.1)*.3;return{type:'bnc',rt,d:b,r0:.62+2*b,v}}
+  if(k==='br'){const br=.13+(rt-.1)*.5,w=2*P/(1+r()*.3);return{type:'br',rt:br,A:Math.min(.3,.6*v/(br*w)),w,ph:r()*2*P,r0:.62,v}}
+  if(k==='cv')return r()<.5?{type:'cv',rt,r0:.62,v}:{type:'salvo',cv:1,up:r()<.5?0:1,rt,r0:.62,v:v*.8,n:2,at:[0,.3+r()*.15],no:-1,k:0,sub:[]};
+  return{type:'in',rt,r0:.62,v};
+}
+const ptName=k=>(PT.find(q=>q[0]===k)||[,''])[1];
 // Shape of a ring (look only, never the grading): circle or 3-6 sides, a light tint, optionally a
 // spin that lines up exactly at the target and a tint that shifts on the way in. Daily shapes come
 // from their own RNG per ring index (same for everyone, never touches the ring RNG, so spec() and
@@ -874,8 +951,10 @@ function spots(R){const m=(R.r0+.05)*S,ax=Math.max(0,W/2-m-12),ay=Math.max(0,H/2
 function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.type==='br')return R.r0-R.v*t-R.rt*R.A*Math.sin(R.w*t+R.ph);if(R.type==='wob'){const w=R.w||5;return R.r0-R.v*(t-.7*Math.sin(w*t)/w)}return R.r0-R.v*t}
 // [radius, angle] a shape is drawn at, from rad() (or sr() for shape i of a Salvo) at time t (see spec()):
 // Lock: the target's size, turned by the angle still left. Bounce: past the target and back. Breath:
-// the target's radius now plus the gap. Converge apart: the inner shape mirrored. Others: as rad() says.
+// the target's radius now plus the gap. Converge apart: the inner shape mirrored. Tick: stands still and
+// jumps a step every P s (each jump eases in over 90 ms and lands on the tick). Others: as rad() says.
 function pose(R,r,t,i){
+  if(R.type==='tick'){const q=Math.max(0,t)/R.P,k=Math.floor(q),j=Math.min(.3,.09/R.P),f=q-k-(1-j),e=f>0?f/j:0,u=Math.min(R.N,k+e*e*(3-2*e)),p=R.r0-(R.r0-R.rt)*u/R.N;return[p,ang(R,p)]}
   if(R.type==='lock')return[R.rt,R.sh.rot-(r-R.rt)/R.rt];
   if(R.type==='bnc'){const q=r-2*R.d,b=R.rt-R.d;return[q>=b?q:2*b-q,ang(R,r)]}
   if(R.type==='br')return[r-R.rt+tgt(R,t),ang(R,r)];
@@ -909,9 +988,9 @@ function vt(n){return G.paused?G.vfrz:Math.max(n-G.off,G.vfrz)}
 function hud(){
   const k=G.kind;
   const sc=$('score'),up=(el,c='up')=>{el.classList.remove(c);void el.getBoundingClientRect();el.classList.add(c)};
-  sc.textContent=k==='tut'?'':G.score;if(k!=='tut'&&G.score>(G.hsc||0))up(sc,'bump');G.hsc=G.score;
+  sc.textContent=k==='tut'||k==='prac'?'':G.score;if(k!=='tut'&&k!=='prac'&&G.score>(G.hsc||0))up(sc,'bump');G.hsc=G.score;
   const L=String(G.score).length;   // long scores shrink to keep clear of the pause button and leave room for the badge (#hm)
-  sc.style.fontSize=k==='tut'?'':`min(64px,14vw,calc((100vw - 170px) / ${(.84*L).toFixed(2)}))`;
+  sc.style.fontSize=k==='tut'||k==='prac'?'':`min(64px,14vw,calc((100vw - 170px) / ${(.84*L).toFixed(2)}))`;
   const P=G.P,e=k==='endless'&&P;$('hx').classList.toggle('hide',!e);$('hsw').classList.toggle('hide',!e||!!(G.m&8));
   if(e){const m=mult(P.c),hm=$('hm'),hs=$('hs'),f=m>=4?5:P.c%5;
     hm.textContent='×'+m;hm.classList.toggle('hide',m<2);if(m>(G.hm||1))up(hm);G.hm=m;
@@ -919,7 +998,7 @@ function hud(){
     $('hsr').setAttribute('y',22-22*(P.sh?1:P.q/10));hs.classList.toggle('on',!!P.sh);if(P.sh&&!G.hsh)up(hs);G.hsh=P.sh;
     $('hq').textContent=P.sh?'':P.q+'/10';
     hs.setAttribute('aria-label',P.sh?'Shield ready':'Shield '+P.q+' / 10')}
-  $('hr').textContent=k==='daily'?'Daily #'+DAY+' · '+Math.min(G.res.length+1,10)+' / 10':k==='tut'?'Warm-up · '+Math.min(G.step+1,TUT.length)+' / '+TUT.length:rings(G.rings)+(G.m&MALL?' · '+mutTag(G.m):'')+' · '+(G.ch?(G.score>G.ch.s?G.ch.n+' beaten':G.ch.n+' '+G.ch.s):G.hi0>0&&G.score>G.hi0?'New best':'Best '+store.get('pulse_hi',0));
+  $('hr').textContent=k==='daily'?'Daily #'+DAY+' · '+Math.min(G.res.length+1,10)+' / 10':k==='prac'?'Practice · '+ptName(G.pt)+' · '+Math.min(G.res.length+1,10)+' / 10':k==='tut'?'Warm-up · '+Math.min(G.step+1,TUT.length)+' / '+TUT.length:rings(G.rings)+(G.m&MALL?' · '+mutTag(G.m):'')+' · '+(G.ch?(G.score>G.ch.s?G.ch.n+' beaten':G.ch.n+' '+G.ch.s):G.hi0>0&&G.score>G.hi0?'New best':'Best '+store.get('pulse_hi',0));
 }
 // Endless: score = points per grade as in the Daily (GR), plus the count of rings hit (G.rings).
 // Bests: pulse_hi (points), pulse_best (rings; was the only Endless best before points existed).
@@ -930,14 +1009,14 @@ function saveBest(){
   G.newBest=G.score>store.get('pulse_hi',0);if(G.newBest)store.set('pulse_hi',G.score);
   if(G.rings>store.get('pulse_best',0))store.set('pulse_best',G.rings);
 }
-function show(id){for(const s of ['menu','end','pause','ach','lb','mut'])$(s).classList.toggle('hide',id!==s);$('bMus').classList.toggle('hide',!id)}
+function show(id){for(const s of ['menu','end','pause','ach','lb','mut','prac'])$(s).classList.toggle('hide',id!==s);$('bMus').classList.toggle('hide',!id)}
 function hint(txt){$('hint').textContent=txt;$('hint').classList.toggle('hide',!txt)}
 
 function start(kind){
-  music(kind==='tut'?'menu':kind,kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.shat=false;G.run={wob:0,out:0,bp:0,no:0};G.combo=0;G.P={s:0,c:0,q:0,sh:0};G.note=null;G.hm=1;G.hsh=0;G.hsc=0;G.hi0=store.get('pulse_hi',0);G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;G.m=kind==='endless'?G.ch?G.ch.m&(MALL|RV):runM():0;
+  music(musK(kind),kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.shat=false;G.run={wob:0,out:0,bp:0,no:0};G.combo=0;G.P={s:0,c:0,q:0,sh:0};G.note=null;G.hm=1;G.hsh=0;G.hsc=0;G.hi0=store.get('pulse_hi',0);G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;G.m=kind==='endless'?G.ch?G.ch.m&(MALL|RV|RTK):runM():0;
   // Endless: a fresh seed per run, so the leaderboard server can replay it (G.seed, G.taps); for a
   // player with a name the server's (lbTake(), before the first shape), else a local one
-  G.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;G.taps=kind==='tut'?null:[];G.tt=null;G.tok=null;G.lbp=false;G.chr=null;
+  G.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;G.taps=kind==='tut'?null:[];G.prs=[];G.tt=null;G.tok=null;G.lbp=false;G.chr=null;
   // a challenge (G.ch, from chPlay()): the run's seed; only the first try here posts, and only with a name
   G.chp=false;if(kind==='endless'&&G.ch){const P=store.get('pulse_ch',{});G.seed=G.ch.seed;G.chp=!!(LBON&&lbs().n&&!(G.ch.id in P)&&!G.ch.mine);P[G.ch.id]=1;store.set('pulse_ch',P)}
   G.rng=kind==='daily'?mulberry(SEED):kind==='endless'?mulberry(G.seed):Math.random;
@@ -947,7 +1026,7 @@ function start(kind){
     if(d&&d.r.length<10){G.res=d.r.slice();G.score=d.s;G.taps=d.t&&d.t.length===d.r.length?d.t.slice():null;for(let i=0;i<G.res.length;i++)spec(i,G.rng,'daily',0,DAY)}
   }
   show(null);$('hud').classList.remove('hide');$('ban').classList.toggle('hide',kind!=='tut');
-  hint(kind==='tut'?TUT[0].cap:G.res.length?'':'Tap anywhere when the shapes line up');
+  hint(kind==='tut'?TUT[0].cap:kind==='prac'?ptName(G.pt)+': '+PT.find(q=>q[0]===G.pt)[2].toLowerCase():G.res.length?'':'Tap anywhere when the shapes line up');
   setPal((kind==='daily'?DAY:0)+G.res.length);if(kind==='endless')lbTake();else next(true);
 }
 function tutorial(after){
@@ -957,7 +1036,7 @@ function tutorial(after){
   start('tut');
 }
 function next(first){
-  const R=G.kind==='tut'?{...TUT[G.step]}:spec(G.res.length,G.rng,G.kind,G.m,DAY);R.sh=G.kind==='tut'?R.sh||null:shape(G.res.length,G.kind);if(R.sp)R.pos=spots(R);
+  const R=G.kind==='tut'?{...TUT[G.step]}:G.kind==='prac'?pspec(G.pt,G.res.length,Math.max(0,G.res.length-2*G.res.filter(g=>g===3).length)):spec(G.res.length,G.rng,G.kind,G.m,DAY);if(G.kind==='prac')G.prs.push(R);R.sh=G.kind==='tut'?R.sh||null:shape(G.res.length,G.kind);if(R.sp)R.pos=spots(R);
   if(R.type==='lock')R.sh={...R.sh,n:R.sd,rot:-Math.PI/2+(R.sd%2?0:Math.PI/R.sd),spin:0};   // its sides come from spec()
   const v=vt(performance.now()),old=G.ring;
   // the target morphs from the last ring's shape and size into the new one before the ring starts
@@ -976,6 +1055,7 @@ function tap(){
   if(G.mode!=='play'||G.paused||G.phase!=='play'||n<G.resumeAt)return;
   const t=(vt(n)-G.t0)/1000;if(t<0)return;G.tt=t;judge(G.ring.type==='salvo'?sr(G.ring,G.ring.k,t):rad(G.ring,t));
 }
+const real=()=>G.kind==='daily'||G.kind==='endless';   // runs that count: achievements, stats, Practice unlocks
 function judge(r){
   const R=G.ring,e=Math.abs(r-R.rt),now=performance.now(),v=vt(now),tt=G.tt;G.tt=null;
   G.ht=(v-G.t0)/1000;const rT=tgt(R,G.ht);   // time of the hit (s) and the target's radius then (Breath)   // tt: tap time for the leaderboard replay, null = slipped past
@@ -985,12 +1065,12 @@ function judge(r){
   G.hitR=r;G.hitT=v;G.grade=g;G.dodge=dodge;G.combo=dodge?G.combo:g===0?G.combo+1:0;
   G.hi=R.type==='salvo'?R.k:0;G.hp=R.pos?R.pos[G.hi]:[0,0];const hx=W/2+G.hp[0],hy=H*.5+G.hp[1];   // where it was hit (Scatter: its spot)
   if(no&&!dodge)G.run.nt=1;
-  if(dodge){if(G.kind!=='tut'&&++G.run.no>=5)ach('dodge5')}
+  if(dodge){if(real()&&++G.run.no>=5)ach('dodge5')}
   else if(R.pos)rip.push({t:now,px:R.rt*S,X:hx,Y:hy,sp:S*.25,sh:R.sh});else rip.push({t:now,r:rT,sh:R.sh});
   if(g<3&&!dodge&&!CALM.matches)FL.wv.push({t:now,g,r:rT*S,X:hx,Y:hy});
   if(g===0&&!dodge){const k0=parts.length;burst(rT,now);if(R.pos)for(let j=k0;j<parts.length;j++){parts[j].ox=hx;parts[j].oy=hy}FL.flash=now}if(g===3){G.shakeT=now;FL.miss=now}
   buzz(g);
-  if(g===0&&!dodge&&G.kind!=='tut'){   // every Perfect tap counts, Salvo taps included
+  if(g===0&&!dodge&&real()){   // every Perfect tap counts, Salvo taps included
     ST.p++;ST.c=Math.max(ST.c,G.combo);ST.sh=(ST.sh||0)|1<<Math.max(0,SHP.indexOf(R.sh?R.sh.n:0));store.set('pulse_stat',ST);
     ach('perf1');if(R.type==='ghost')ach('blind');if(R.type==='lock')ach('lockP');milestones();
   }
@@ -1000,11 +1080,12 @@ function judge(r){
     // the Salvo counts as one ring: Miss if more than half its taps missed, else their rounded mean
     // a Feint counts as its real shape, and as a Miss if its Decoy was tapped
     g=G.grade=R.fe?(R.sub[0]===3?3:R.sub[1]):R.sub.filter(q=>q===3).length*2>R.n?3:Math.round(R.sub.reduce((a,b)=>a+b,0)/R.n);
-    if(!R.fe&&!R.cv){if(!R.sub.includes(3))ach('salvo');if(R.sub.every(q=>q===0))ach('salvoP')}
+    if(!R.fe&&!R.cv&&real()){if(!R.sub.includes(3))ach('salvo');if(R.sub.every(q=>q===0))ach('salvoP')}
   }else sfx(g);
   G.phase='hit';G.res.push(g);if(G.taps)G.taps.push(R.type==='salvo'?R.ts:tt);
-  if(G.kind!=='tut'){   // per-run counts (G.run, reset in start())
-    const c=G.run;if(R.type==='wob'&&g<3&&++c.wob>=3)ach('wob3');if(R.type==='out'&&g<3&&++c.out>=5)ach('out5');if(R.type==='ghost'&&g===0&&++c.bp>=3)ach('blind3')}
+  if(real()){   // per-run counts (G.run, reset in start())
+    see(ptKeys(R));   // Practice: a kind of shape met for the first time opens there
+    const c=G.run;if((R.type==='wob'||R.type==='tick')&&g<3&&++c.wob>=3)ach('wob3');if(R.type==='out'&&g<3&&++c.out>=5)ach('out5');if(R.type==='ghost'&&g===0&&++c.bp>=3)ach('blind3')}
   // Endless: multiplier and shield (step()); the Daily stays a plain sum, at most 1000
   let st='';if(G.kind==='daily')G.score+=GR[g][2];else if(G.kind==='endless'){st=step(G.P,g,G.m);G.score=G.P.s;if(g<3){G.rings++;milestones();if((G.m&MALL)===MALL&&G.rings>=25)ach('dare')}
     if(mult(G.P.c)>=4)ach('x4');
@@ -1016,6 +1097,7 @@ function judge(r){
     else G.pend={at:v+(g===3?950:700),fn:next};
     return;
   }
+  if(G.kind==='prac'){hud();hint('');G.pend={at:v+(G.res.length>=10?950:g===3?800:560),fn:G.res.length>=10?finish:next};return}
   hud();hint('');
   if(G.kind==='daily')store.set('pulse_d'+DAY,{s:G.score,r:G.res,t:G.taps});   // progress survives quit/reload
   const over=G.kind==='daily'?G.res.length>=10:st==='end';
@@ -1046,15 +1128,15 @@ function pause(){
   if(G.mode!=='play'||G.paused)return;
   const n=performance.now();G.vfrz=vt(n);G.pauseReal=n;G.paused=true;music(null);
   const k=G.kind;
-  $('pLab').textContent=k==='daily'?'Daily Challenge #'+DAY:k==='tut'?'Warm-up':G.ch?'Challenge · vs '+G.ch.n:'Endless';
-  $('pSub').textContent=k==='daily'?'Progress is saved. Come back any time today.':k==='tut'?'':G.score+' points · '+rings(G.rings)+' so far'+(G.m?' · '+mutTag(G.m):'');
+  $('pLab').textContent=k==='daily'?'Daily Challenge #'+DAY:k==='tut'?'Warm-up':k==='prac'?'Practice · '+ptName(G.pt):G.ch?'Challenge · vs '+G.ch.n:'Endless';
+  $('pSub').textContent=k==='daily'?'Progress is saved. Come back any time today.':k==='tut'?'':k==='prac'?'Not scored':G.score+' points · '+rings(G.rings)+' so far'+(G.m?' · '+mutTag(G.m):'');
   $('bRestart').classList.toggle('hide',k==='daily'||!!G.ch&&k==='endless');   // no rerolls of a shared score
   $('rT').textContent=k==='tut'?'Skip warm-up':'Restart';
   go(()=>show('pause'),centre($('bPause')));
 }
 function resume(o){
   if(!G.paused)return;
-  go(()=>{if(!G.paused)return;const n=performance.now();G.off+=n-G.pauseReal+HOLD;G.resumeAt=n+HOLD;G.paused=false;show(null);music(G.kind==='tut'?'menu':G.kind)},o||centre($('bPause')));
+  go(()=>{if(!G.paused)return;const n=performance.now();G.off+=n-G.pauseReal+HOLD;G.resumeAt=n+HOLD;G.paused=false;show(null);music(musK(G.kind))},o||centre($('bPause')));
 }
 function quit(){
   if(G.kind==='endless')saveBest();
@@ -1108,8 +1190,8 @@ const TYPES={sniper:['🎯','Sniper'],rush:['⚡','Rusher'],late:['🐢','Linger
 function idealT(f,rt){let a=0,b=60;const up=f(1)>f(0);for(let i=0;i<50;i++){const m=(a+b)/2;if((f(m)<rt)===up)a=m;else b=m}return(a+b)/2}
 function timing(kind,seed,taps,mu,d){
   if(!Array.isArray(taps)||!taps.length)return null;
-  const rng=mulberry(seed),e=[],add=(f,rt,t)=>{if(typeof t==='number'&&Math.abs(f(t)-rt)<GR[2][0])e.push(t-idealT(f,rt))};
-  taps.forEach((tp,n)=>{const R=spec(n,rng,kind,mu,d);if(R.type==='no')return;   // a Decoy has no right moment
+  const rng=kind==='prac'?null:mulberry(seed),e=[],add=(f,rt,t)=>{if(typeof t==='number'&&Math.abs(f(t)-rt)<GR[2][0])e.push(t-idealT(f,rt))};
+  taps.forEach((tp,n)=>{const R=kind==='prac'?seed[n]:spec(n,rng,kind,mu,d);if(!R)return;if(R.type==='no')return;   // a Decoy has no right moment
     if(R.type==='salvo'){if(Array.isArray(tp))tp.forEach((t,i)=>{if(i!==R.no)add(u=>sr(R,i,u),R.rt,t)})}else add(u=>rad(R,u),R.rt,tp)});
   if(e.length<5)return null;
   const a=e.reduce((s,x)=>s+Math.abs(x),0)/e.length*1e3,m=e.reduce((s,x)=>s+x,0)/e.length*1e3;
@@ -1121,12 +1203,23 @@ function timing(kind,seed,taps,mu,d){
 function finish(){
   G.mode='over';G.pend=null;music('over');
   if(G.kind==='daily'){store.set('pulse_d'+DAY,{s:G.score,r:G.res,t:G.taps});lbFlush();dailyAch(G.score,G.res);const h=new Date().getHours();if(h<7)ach('early');if(h>=23)ach('owl')}
-  else saveBest();
+  else if(G.kind==='endless')saveBest();
+  if(G.kind==='prac'&&G.res.every(g=>g<2))ach('drill');
   milestones();
   go(()=>{$('hud').classList.add('hide');hint('');result(G.kind,G.score,G.res)});   // grows out of the disc
 }
 function result(kind,score,res){
   G.mode='over';G.kind=kind;
+  const pr=kind==='prac';$('bCopy').classList.toggle('hide',pr);$('bLb').style.display=pr?'none':'';$('bPrO').classList.toggle('hide',!pr);
+  if(pr){   // Practice: shapes hit out of 10, the tally and the timing type; nothing to share or post
+    const ty=timing('prac',G.prs,G.taps),c=[0,1,2,3].map(i=>res.filter(g=>g===i).length);
+    $('eType').textContent=ty?ty.txt:'';$('eType').classList.toggle('hide',!ty);
+    $('eLab').textContent='Practice · '+ptName(G.pt);$('eScore').textContent=res.length-c[3];
+    $('eSub').innerHTML='of 10 hit'+(c[3]?'':' · <b class="nb">'+(c[2]?'No Miss':'All Great or better')+'</b>');
+    $('eGrid').innerHTML=res.map(g=>`<i style="background:${GR[g][3]};color:${GR[g][3]}" title="${GR[g][1]}"></i>`).join('');
+    $('eStats').innerHTML=c.map((k,i)=>`<span${k?'':' class="z"'}><b style="color:${GR[i][3]}">${k}</b><small>${GR[i][1].toLowerCase()}</small></span>`).join('');
+    $('aT').textContent='Again';$('eTxt').classList.add('hide');$('bChF').classList.add('hide');
+    tick();show('end');return}
   const em=res.map(g=>GR[g][4]),perf=res.filter(g=>g===0).length;
   const best=store.get('pulse_hi',0),n=res.filter(g=>g<3).length,shown=kind==='daily'?res:res.slice(-10);
   const ty=kind==='daily'?timing('daily',SEED,(store.get('pulse_d'+DAY,null)||{}).t,0,DAY):timing('endless',G.seed,G.taps,G.m);
@@ -1177,6 +1270,7 @@ function menu(){
   const mu=mutN();$('bMutM').classList.toggle('hide',!mu);
   $('mN').innerHTML=(mo?'+'+(mbon(mo)-100)+' %':mu+'/'+MUT.length)+(nw.x?'<i class="dot" title="New"></i>':'');
   $('bMutM').setAttribute('aria-label',`Mutators, `+(mo?`+${mbon(mo)-100} % points`:`${mu} of ${MUT.length} unlocked`)+(nw.x?', new':''));
+  const pn=seenB()&~SEEN.v;$('bHow').innerHTML=$('bHow').innerHTML.replace(/<i class="dot"[^>]*><\/i>/,'')+(pn?DOT:'');$('bHow').setAttribute('aria-label','Practice'+(pn?', new':''));
   lbMenu();
   tick();
 }
@@ -1255,6 +1349,24 @@ $('mList').addEventListener('click',e=>{
   const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;
   if(!got(MUT[i][3])){buzz(2);return}
   store.set('pulse_mut',mutOn()^1<<i);tone(mutOn()>>i&1?880:440,.1,'triangle',.1);mutList();lbSeed();   // a token for the new choice
+});
+
+/* ---------- practice sheet ----------
+   Behind the ? in the menu: the warm-up, then every kind of shape (PT). A kind opens once it was met in
+   a Daily or Endless run (see()); new ones carry the dot here and on the ? until the sheet is opened. */
+function prScreen(){G.mode='pr';G.ring=null;show('prac');$('prac').scrollTop=0;prList();SEEN.v=seenB();store.set('pulse_seen',SEEN)}
+function prList(){
+  const b=seenB();
+  $('prSub').textContent=`${ptN()} of ${PT.length} unlocked · 10 shapes each, not scored`;
+  $('prList').innerHTML=`<li><button type="button" data-k="tut"><span class="ic" aria-hidden="true">?</span><span class="tx"><b>Warm-up</b><small>Five slow shapes: how it works</small></span><span class="go" aria-hidden="true">▶</span></button></li>`+
+    PT.map(([k,name,how,where,ic],i)=>{const ok=b>>i&1,nw=ok&&!(SEEN.v>>i&1)?DOT:'';
+      return`<li><button type="button" data-k="${k}" class="${ok?'seen':'lock'}"${ok?'':' aria-disabled="true"'}><span class="ic" aria-hidden="true">${ok?ic:LOCK.replace('class="lk"','')}</span><span class="tx"><b>${ok?name:'???'}${nw}</b><small>${ok?how:'Meet it first: '+where}</small></span>${ok?'<span class="go" aria-hidden="true">▶</span>':''}</button></li>`}).join('');
+}
+$('prList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
+  if(k==='tut'){go(()=>tutorial(null),centre(b));return}
+  if(b.classList.contains('lock')){buzz(2);return}
+  G.pt=k;go(()=>start('prac'),centre(b));
 });
 
 /* ---------- drawing ---------- */
@@ -1426,6 +1538,9 @@ function frame(now){
         if(R.type==='wob'){   // Wobble shows its speed (rad(): 0.3x-1.7x): thin and dim when slow, thick, bright and trailing when it surges
           const f=(.7-.7*Math.cos((R.w||5)*t))/1.4,c=tint(R,r);lw=Math.max(3,S*.016)*(.7+.7*f);a*=.55+.45*f;
           for(let k=3;k>=1;k--){const tk=t-k*.04;if(tk>0){const q=rad(R,tk);ring(X,Y,q*S,a*.32*f*f/k,c,lw*.8,R.sh,ang(R,q))}}}
+        if(R.type==='tick'){   // Tick: a click on every jump (the 4th higher, it lands on the target) and a flash as it lands
+          const k=Math.min(R.N,Math.floor(t/R.P));if(k>(R.tk||0)){R.tk=k;tone(k<R.N?1046:1568,.06,'square',.05)}
+          const g=Math.max(0,1-(t-Math.min(R.N,Math.floor(t/R.P))*R.P)/.18);if(t>=R.P){a=Math.min(1,a*(1+.6*g));lw=Math.max(3,S*.012)*(1+.8*g)}}
         if(R.f1){const k=R.rt*S*.32;x.save();x.globalAlpha=.85*Math.min(1,t/.15);x.strokeStyle=GR[3][3];x.lineWidth=Math.max(3,S*.012);x.lineCap='round';x.beginPath();x.moveTo(X-k,Y-k);x.lineTo(X+k,Y+k);x.moveTo(X+k,Y-k);x.lineTo(X-k,Y+k);x.stroke();x.restore()}   // first Decoy: an X in the target
         if(R.type==='no')decoy(X,Y,r*S,a,R.sh,ang(R,r));else{const q=pose(R,r,t);ring(X,Y,q[0]*S,a,tint(R,r),lw,R.sh,q[1]);if(R.type==='cv')ring(X,Y,inner(R,r)*S,a,tint(R,r),lw,R.sh,q[1])}}
     }
@@ -1461,6 +1576,7 @@ addEventListener('keydown',e=>{
   if((G.mode==='ach'||JBP)&&e.code==='Escape'){go(achBack,centre($('bBack')));return}
   if(LBF&&e.code==='Escape'){go(lbBack,centre($('bLbX')));return}
   if(G.mode==='mut'&&e.code==='Escape'){go(menu,centre($('bMutX')));return}
+  if(G.mode==='pr'&&e.code==='Escape'){go(menu,centre($('bPrX')));return}
   if(JBP)return;   // jukebox over a paused run: no pause keys
   if(G.mode!=='play')return;
   if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();G.paused?resume():pause();return}   // both from the pause button
@@ -1472,7 +1588,9 @@ const from=(e,id)=>e.detail?lastPt:centre($(id));   // tap point, or button cent
 function act(id,fn){$(id).onclick=e=>go(fn,from(e,id))}   // screen change grows from the tap
 act('bDaily',()=>{const d=store.get('pulse_d'+DAY,null);if(d&&d.r.length>=10){G.newBest=false;G.ring=null;result('daily',d.s,d.r)}else if(!tutDone()&&!d)tutorial('daily');else start('daily')});
 act('bEndless',()=>{G.ch=null;tutDone()?start('endless'):tutorial('endless')});
-act('bHow',()=>tutorial(null));
+act('bHow',prScreen);
+act('bPrX',menu);
+act('bPrB',menu);
 act('bAch',()=>achScreen('a'));
 act('bMutM',mutScreen);
 act('bMutX',menu);
@@ -1486,7 +1604,8 @@ act('bResume',()=>resume());
 act('bRestart',()=>G.kind==='tut'?endTutorial():start(G.kind));
 act('bQuit',quit);
 $('bMus').onclick=musToggle;
-act('bAgain',()=>{G.ch=null;start('endless')});
+act('bAgain',()=>{G.ch=null;start(G.kind==='prac'?'prac':'endless')});
+act('bPrO',prScreen);
 act('bHome',menu);
 act('bLb',()=>lbScreen(G.ch&&G.kind==='endless'?'c':undefined));
 act('bLbM',()=>lbScreen());

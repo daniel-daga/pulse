@@ -7,7 +7,9 @@ Gesammeltes Feedback aus Playtests, neueste oben. Nur notiert, noch nichts gebau
 - **Salven aufbauen.** Salven immer steigern: erst 2er, dann 3er, dann 4er usw. Sprünge direkt
   auf große Salven kommen zu überraschend.
 - **Training Mode.** Einzelne Effekte (Formtypen wie Reverse, Wobble, Blind, Salve, Scatter,
-  Decoy, Lock …) gezielt üben können.
+  Decoy, Lock …) gezielt üben können. *Gebaut 2026-12-12: Practice hinter dem `?`, 10 Formen pro
+  Runde, ein Typ schaltet frei, sobald man ihm im Daily/Endless begegnet; Achievements Field guide
+  und Drilled.*
 - **Daily-Aufgaben.** Tägliche Aufgaben, bei denen man mit Präzision High Scores machen kann.
 - **Firefox-Hänger.** In Firefox gab es einen Hänger, muss untersucht werden. Aufgetreten in
   Endless, Level 10, Firefox am PC, neueste Version. Noch offen: kurzes Ruckeln oder Einfrieren.
@@ -15,7 +17,7 @@ Gesammeltes Feedback aus Playtests, neueste oben. Nur notiert, noch nichts gebau
   Flugs ein- und ausblenden.
 - **Mutierende Form.** Eine Form, die ihre Gestalt während des Flugs ändert (z. B. Kreis wird
   Dreieck, Eckenzahl wechselt). Bewertung bliebe auf dem Radius, nur die Optik wechselt.
-- **Wobble balancen.** Manchmal ist Wobble so schnell, dass man das Wobbeln gar nicht sieht. *Gebaut 2026-12-12: immer 1,25 Perioden, mindestens 0,9 s Flug.*
+- **Wobble balancen.** Manchmal ist Wobble so schnell, dass man das Wobbeln gar nicht sieht. *Gebaut 2026-12-12: immer 1,25 Perioden, mindestens 0,9 s Flug.* Danach immer noch zu schwer: Brake (schnell rein, bremst ab) probiert: zu fad. *Ersetzt durch Tick (2026-12-12): springt in 4 Schritten im Takt, der 4. landet auf dem Ziel; Endless ab Rules-Bit `RTK`, Daily ab #6.*
 - **Decoy.** Manche verstehen ihn nicht; wer ihn versteht, tippt einfach nicht. *Gebaut 2026-12-12: erster Decoy allein und erklärt (✕, Label bleibt, Hinweis nach Fehltipp), danach Finten mit echter Form dicht dahinter.*
 - **Stats als Player Engagement.** Statistiken, die Spieler bei der Stange halten. Noch zu klären:
   Stats-Screen im Spiel (lokal, z. B. Läufe, Perfects, Serien, Verlauf) oder Messung von außen.

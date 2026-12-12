@@ -53,10 +53,15 @@ the code.
   Changing `spec()`, `rad()` or the RNG call order changes every past and future Daily; gate a change
   by the Daily number, the 5th argument `d` of `spec()` (the game passes `DAY`, `server/replay.js`
   `dayOf(seed)`), as the Wobble does (`d >= 5`).
-- Wobble (`type:'wob'`): `rad()` adds a sine to the speed (0.3x-1.7x). Since Endless 2026-12-12 and
-  Daily #5, `spec()` gives it `w` (frequency tied to its flight: always 1.25 periods, slow, surge, slow,
-  speeding up on arrival) and caps its speed so it flies at least 0.9 s (playtest: fast ones did not
-  visibly wobble). Without `w` `rad()` keeps the old fixed 5.
+- Tick (`type:'tick'`, replaced the Wobble 2026-12-12; playtest: Wobble too hard, a Brake tried in
+  between was dull): drawn in `N` = 4 jumps, one every `P` s (.32-.5 s from the speed; `pose()`, each
+  jump eases in over 90 ms and lands on the tick), the 4th lands on the target; a click on every jump
+  (the 4th higher) and a flash as it lands. `rad()` is that of a plain shape arriving at `N*P`, so
+  grading, auto-miss, `timing()` and the server replay are unchanged. `spec()` turns a `'wob'` into it
+  only with the rules bit `RTK` = 2048 in `m` (every Endless run since 2026-12-13, `runM()`, like
+  `RV`) and in the Daily from #6; without it the old Wobble (`rad()` adds a sine, 0.3x-1.7x; `w`:
+  1.25 periods, Daily #5 and Endless without `RTK`; no `w` = fixed 5, older Dailies). Warm-up and
+  Practice use the Tick. Achievement `wob3` ("On the beat") counts both.
 - Endless levels (in `spec()`): 10 shapes each. Speed climbs through a level (+0.035 per shape) and
   drops back at the next, each level starting 0.18 faster than the last up to 0.6 (level 3 on).
   Between levels a longer gap (1.5 s, `G.lv`): "Level N" over the target, a flash and two waves of
@@ -116,16 +121,17 @@ the code.
   apart a Salvo of 2 with `cv` and `up` (index of the inner one), label "Converge", no Salvo
   achievements. `RV` is no mutator: `runM()` = picked mutators | `RV` for every new Endless run, it
   is signed into the token and stored with the run (`scores.mut`, `chal.mut`) like one, never shown
-  (`mutTag()` masks it, display checks use `G.m&MALL`). Without it `spec()` is as before, so older
+  (`mutTag()` masks it, display checks use `G.m&MALL`). `RTK` (Tick) works the same way. Without it `spec()` is as before, so older
   seeds, tokens, pending posts and challenges keep their shapes. `mutOk()` in `server/replay.js`
-  accepts it; `RV` comes into `rules.js` via `gen_rules.mjs`.
+  accepts it (and `RTK`); both come into `rules.js` via `gen_rules.mjs`.
 - Storage: `localStorage` keys `pulse_hi` (Endless best points), `pulse_best` (Endless best shapes), `pulse_d<N>` (`{s,r}`; written after every shape, so
   fewer than 10 entries in `r` = a Daily left halfway, which the menu offers to continue — the RNG
   is restored by replaying `spec()` for the shapes already played), `pulse_tut` (tutorial done),
   `pulse_ach` (achievement id -> unlock time), `pulse_achv` (`{a,l,m}`: when each tab of the Achievements screen was
   last opened; newer unlocks get a dot there, on the tab and on the menu link; old saves: one number), `pulse_stat` (`{p,c}`: Perfects in total, longest Perfect run),
   `pulse_look` (`{t,b,m}`: chosen theme, Perfect burst, jukebox song; no `m` = shuffle), `pulse_mut`
-  (mutator bits picked for Endless; only unlocked ones count, `mutOn()`).
+  (mutator bits picked for Endless; only unlocked ones count, `mutOn()`), `pulse_seen` (`{b,v}`: bits of
+  `PT` met in a Daily/Endless run, bits already shown in the Practice sheet).
 - Mutators (Endless only, `G.m`, bits): risks picked before a run for more points. 1 Blind (every
   shape but Decoys and Locks fades out on the way in, `blind()`, look only), 2 Fast (×1.2 speed in
   `spec()`, Locks turn faster), 4 Decoys (from shape 5, twice as often, also inside Salvos from level
@@ -143,7 +149,7 @@ the code.
   row keeps the mutators of its best run (`mut` column, `/top` answers `m`), shown as emoji under the
   name (`.mu`). One ladder on purpose (as osu! and Beat Saber: modifiers scale the score, icons show
   them): a small player base split in two leaves both boards empty; balance via `MB` instead.
-- Achievements + unlocks: `ACH` (42, earned only by playing, sharing or placing on the leaderboard; no real money, ever; ids in
+- Achievements + unlocks: `ACH` (44, earned only by playing, sharing or placing on the leaderboard; no real money, ever; ids in
   `SECRET` show as ??? until unlocked; per-run counts in `G.run`, Perfect per shape in `ST.sh`).
   Leaderboard ones (`LBA`, dropped from `ACH` when `LB_` is empty) come from `lbAch()`, fed by
   every rank the server reports (post answers, own row in `lbTab()`); minimum player counts keep
@@ -171,11 +177,23 @@ the code.
   shape is drawn or auto-missed.
 - Pause: button top-left, Esc/P, and automatically when the page is hidden. Daily has no Restart
   (that would allow rerolling the shared score), only Resume and Menu (progress kept).
-- Tutorial (`TUT`): five slow shapes (normal, triangle, Reverse, Wobble, Blind); a miss repeats the step. Runs
+- Tutorial (`TUT`): five slow shapes (normal, triangle, Reverse, Tick, Blind); a miss repeats the step. Runs
   before the first Daily/Endless, or from "How to play" in the menu; skippable in the pause menu.
   Shown to players as "Warm-up" with a banner (`#ban`) saying it is not scored and what follows.
+- Practice (kind `prac`, `G.pt`): one kind of shape (`PT`: Reverse, Wobble, Blind, Salvo, Scatter, Decoy,
+  Lock, Bounce, Breath, Converge) for 10 shapes, not scored. Sheet `prScreen()` (mode `pr`, `#prac`)
+  behind the `?` in the menu: Warm-up first, then one row per kind. A kind opens when the player first
+  finishes one in a Daily/Endless/challenge run (`see(ptKeys(R))` in `judge()`, toast "New in
+  Practice"); the warm-up's three open with it, `retro()` credits Salvo/Lock/Decoy from achievements.
+  Locked rows show ??? and where to meet it; new ones get the dot there and on the `?`. Shapes come
+  from `pspec(k,n,d)`, built like `spec()` but on `Math.random` and apart from it (never touch `spec()`
+  for Practice): difficulty `d` climbs per shape, drops 2 per Miss; Salvos grow 2 to 6, Decoys mixed
+  with real shapes and Feints. No points, stats, achievements or unlocks from a practice run (`real()`),
+  except `drill` (a round with only Greats and Perfects); `guide` = everything in Practice unlocked. Player text never names the category (no "kinds", "tricks", "twists"): rows, toast and button only name the shape itself. End screen: hits
+  of 10, tally, timing chip (`timing('prac', G.prs, G.taps)`), Again / Pick another / Menu. Music: the
+  Endless playlist (`musK()`).
 - Menu: logo, Daily, Endless, then two quiet tiles (`.duo`: Leaderboard with today's rank, Achievements
-  with count and the new-dot); "How to play" is the `?` top left (`#bHow`), mute top right, now playing
+  with count and the new-dot); Practice (with the warm-up) is the `?` top left (`#bHow`), mute top right, now playing
   between them, coffee link at the bottom. Without `LB_` only the Achievements tile shows (full width).
 - Backgrounds: the menu shows the field sharp; every other screen (pause, end, achievements,
   leaderboard) sits on the same frosted glass (one CSS rule: 52 % `--bg` + 22 px blur). The scrolling

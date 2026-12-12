@@ -8,12 +8,14 @@
 // Endless scores with step() (multiplier and shield, as in the game); a Decoy (type 'no', or index no
 // of a Salvo) is a Miss when tapped and a Perfect when it slipped past (null), and has no ideal time.
 // m: an Endless run's mutators (bits, see MB in index.html): they change spec() and step(); 0 = none.
-// Bit RV is no mutator but the rules version: with it spec() also deals Bounce, Breath and Converge.
-import { GR, MB, RV, mulberry, spec, sr, rad, step } from './rules.js';
+// Bit RV is no mutator but the rules version: with it spec() also deals Bounce, Breath and Converge;
+// bit RTK likewise: with it a Wobble is a Tick.
+import { GR, MB, RV, RTK, mulberry, spec, sr, rad, step } from './rules.js';
 
 export const MUTS = (1 << MB.length) - 1;   // every mutator bit
-// plus the rules bit RV (Bounce, Breath, Converge in spec(); every Endless run since 2026-12-12)
-export const mutOk = m => Number.isInteger(m) && m >= 0 && (m & ~(MUTS | RV)) === 0;
+// plus the rules bits RV (Bounce, Breath, Converge in spec(); every Endless run since 2026-12-12) and
+// RTK (Tick instead of Wobble; since 2026-12-13)
+export const mutOk = m => Number.isInteger(m) && m >= 0 && (m & ~(MUTS | RV | RTK)) === 0;
 
 export const EPOCH = Date.UTC(2026, 11, 9);   // Daily #1
 export function seedOf(day) { const d = new Date(EPOCH + (day - 1) * 864e5); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); }
