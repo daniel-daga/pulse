@@ -12,7 +12,8 @@ grid, time, for review a hidden-flag and how far the run's taps scatter (`spread
 Endless rows the seed of the run, so it can be challenged. No IP, no cookies, no account.
 
 Challenges (`chal`): anyone can challenge an Endless row (`POST /chal {b, r}`, r = the row's `k` from
-`/top`). That makes a copy of the run as it is then (player id, name, country, score, shapes, flag,
+`/top`), a player their own posted run also by its seed (`POST /chal {p, seed}`, the end screen's
+"Challenge friends"). That makes a copy of the run as it is then (player id, name, country, score, shapes, flag,
 seed) under a random public id, the link `?c=<id>`, and a board `c<id>` that starts with the run
 challenged. Challengers play the same seed with a token from `/start {c: id}` (signed `c|`, so it can't
 post to the Endless boards) and post `k: 'chal'`; the first post per player counts, the player

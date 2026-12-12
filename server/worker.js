@@ -8,8 +8,9 @@
 //        player id goes in the body, never in a URL (URLs end up in logs, and the id is the key to
 //        /forget); a p in the query string is ignored. c filters to one country; cc is the caller's
 //        country as Cloudflare sees it. me carries k and x as well.
-//   POST /chal {b, r, p?} or {id, p?} -> {id, n, c, s, h, seed, tried, beat, mine}: a challenge. With
-//        b and r (an Endless board and a row's k from /top) the challenge of the run that row holds,
+//   POST /chal {b, r, p?}, {p, seed} or {id, p?} -> {id, n, c, s, h, seed, tried, beat, mine}: a
+//        challenge. With b and r (an Endless board and a row's k from /top) the challenge of the run
+//        that row holds, with p and seed that of the player's own posted run with that seed,
 //        made on first use (a copy of the run as it is now, its board 'c<id>' starts with that row);
 //        with id the challenge itself (the link ?c=<id>). mine: p is the player challenged. A row
 //        hidden from others (flag) can only be challenged by its own player. 404 'gone' if the row or
@@ -218,11 +219,20 @@ async function chal(env, req) {
     const x = typeof q.id === 'string' && CID.test(q.id) ? await get(q.id) : null;
     return x ? json(chalOut(x, p)) : err('gone', 404);
   }
-  const b = typeof q.b === 'string' ? q.b : '', r = q.r;
-  const m = /^w([1-9]\d{0,5})$/.exec(b);
-  if (b !== 'e' && (!m || +m[1] > weekNow())) return err('board');
-  if (!Number.isInteger(r) || r < 1) return err('gone', 404);
-  const row = await db.prepare('SELECT pid, name, cc, score, shapes, flag, seed FROM scores WHERE rowid=? AND board=?').bind(r, b).first();
+  let row;
+  if (q.seed !== undefined) {
+    // the player's own run, by its seed (the end screen's "Challenge friends"): their row of it on the
+    // all-time board or of this or last week; the player id is the proof it is theirs
+    if (!PID.test(p) || !seedOk(q.seed)) return err('gone', 404);
+    const w = weekNow();
+    row = await db.prepare("SELECT pid, name, cc, score, shapes, flag, seed FROM scores WHERE board IN ('e', ?3, ?4) AND pid=?1 AND seed=?2 LIMIT 1").bind(p, q.seed, 'w' + w, 'w' + (w - 1)).first();
+  } else {
+    const b = typeof q.b === 'string' ? q.b : '', r = q.r;
+    const m = /^w([1-9]\d{0,5})$/.exec(b);
+    if (b !== 'e' && (!m || +m[1] > weekNow())) return err('board');
+    if (!Number.isInteger(r) || r < 1) return err('gone', 404);
+    row = await db.prepare('SELECT pid, name, cc, score, shapes, flag, seed FROM scores WHERE rowid=? AND board=?').bind(r, b).first();
+  }
   // a hidden row: only its own player sees it, so only they can challenge it (others: as if not there)
   if (!row || row.seed == null || (row.flag && row.pid !== p)) return err('gone', 404);
   let x = await db.prepare('SELECT * FROM chal WHERE pid=? AND seed=?').bind(row.pid, row.seed).first();

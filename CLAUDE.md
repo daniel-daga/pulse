@@ -178,7 +178,9 @@ the code.
 End screen (`result()`): label, score, one sub line (Endless: shapes and "New best" or the best), then one
 panel (`.res`) holding the grid and the grade tally (`.tally`: four columns, count in the grade's colour
 over a small label, zero counts dimmed; Endless counts the whole run, the grid shows its last 10),
-the timing type as a chip (`.chip`, `#eType`), then the buttons. Keep it to these blocks; new info goes
+the timing type as a chip (`.chip`, `#eType`), then the buttons (Endless: "Challenge friends", `#bChF`,
+once the run is posted as a best, `G.lbp`: `/chal {p, seed}` makes it a challenge, then its link is
+shared like "Share challenge", `chShare()`). Keep it to these blocks; new info goes
 into one of them, not into another line of text.
 "Share result" (`#bCopy`): on touch devices the native share sheet with a 1080x1350 PNG card (`card()`, drawn like the end screen at 3x: neon field, glowing Unbounded score, glowing panel with grid and tally, timing chip) plus the text; elsewhere it copies the text. The text (`G.share`) is the emoji grid with "can you beat it?" plus the site link (`URL_`), always; the card has no link.
 Timing type (`timing()`, `TYPES`): from the run's tap times (`G.taps`, Daily: `t` in `pulse_d<N>`) by
@@ -263,6 +265,5 @@ the links hide until the next load (`LBON`).
 
 ## Next step
 
-Challenges are built (see Leaderboard); deploy: `migrate-2.sql`, `schema.sql`, worker. Next: a "Challenge
-friends" button on the Endless end screen for a run just posted as a best, so sharing needs no detour
-through the leaderboard.
+Challenges are built (see Leaderboard), with "Challenge friends" on the Endless end screen; deploy:
+`migrate-2.sql`, `schema.sql`, worker.

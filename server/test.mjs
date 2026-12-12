@@ -411,6 +411,12 @@ await t('challenge: from a row, same shapes, first try counts, counters, link', 
   assert.equal((await call('POST', '/chal', { id: 'xxxxxxxx' })).st, 404);
   assert.equal((await call('POST', '/chal', { b: 'e', r: 999999 })).st, 404);
   assert.equal((await call('POST', '/chal', { b: 'd' + day, r: row.k })).j.error, 'board');
+  // the player's own run by its seed (end screen): the same challenge; others' ids or seeds: nothing
+  assert.equal((await call('POST', '/chal', { p: nia, seed })).j.id, id);
+  assert.equal((await call('POST', '/chal', { p: nia, seed })).j.mine, true);
+  assert.equal((await call('POST', '/chal', { p: pid(801), seed })).st, 404);
+  assert.equal((await call('POST', '/chal', { p: nia, seed: seed + 1 })).st, 404);
+  assert.equal((await call('POST', '/chal', { seed })).st, 404);
   // its board starts with the run challenged
   let top = (await call('GET', '/top?b=c' + id)).j;
   assert.equal(top.total, 1); assert.equal(top.top[0].o, true); assert.equal(top.top[0].s, r.s);

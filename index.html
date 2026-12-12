@@ -172,6 +172,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .tally b{display:block;font:800 17px/1.1 Unbounded,system-ui,sans-serif;text-shadow:0 0 10px currentColor}
 .tally small{display:block;font-size:12px;opacity:.7;margin-top:3px}
 .tally .z{opacity:.35}
+@media (max-height:700px){#bChF small{display:none}}   /* short screens: the end screen's buttons stay clear of the score */
 .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 13px 7px;border-radius:999px;font-weight:600;font-size:15px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft)}
 .nb{font-weight:700;text-shadow:0 0 10px var(--neon)}
 textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,sans-serif;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft);color:var(--ink);border:0;border-radius:14px;padding:10px 12px;resize:none;user-select:text;-webkit-user-select:text}
@@ -208,6 +209,7 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
   <div class="btns">
     <button class="b1" id="bCopy"><span id="cT">Share result</span></button>
     <textarea id="eTxt" class="hide" readonly></textarea>
+    <button class="b2 hide" id="bChF"><span id="cfT">Challenge friends</span><small>Same shapes, against your score</small></button>
     <button class="b2" id="bAgain"><span id="aT">Play endless</span></button>
     <div class="row"><button class="b3 lbo" id="bLb">Leaderboard</button><button class="b3" id="bHome">Menu</button></div>
   </div>
@@ -1590,6 +1592,8 @@ function lbFlush(){   // post whatever is waiting; resolves to true if something
 // only for this run, G.lbp: a run that beat no best posts nothing, and the last rank may be old)
 function lbTag(){
   const L=lbs(),r=G.kind==='daily'?L.d===DAY&&L.rd:G.ch?G.chr:G.lbp&&L.wk&&L.wk[0]===WEEK&&L.re;
+  // a posted Endless best can be sent as a challenge (the server holds its seed now)
+  $('bChF').classList.toggle('hide',!(G.mode==='over'&&G.kind==='endless'&&!G.ch&&G.lbp&&LBON));
   $('bLb').textContent=G.mode==='over'&&r?`Leaderboard · ${place(r[0],r[2])}`+(r[0]?' of '+num(r[1]):'')+(G.kind==='daily'||G.ch?'':' this week'):'Leaderboard';
 }
 function lbScreen(t){
@@ -1690,10 +1694,24 @@ async function chOpen(q){
 }
 function chPlay(){if(!CH||CH.mine)return;LBF=null;LBP=null;G.ch=CH;tutDone()?start('endless'):tutorial('endless')}
 act('bChP',chPlay);
-$('bChS').onclick=async()=>{
-  if(!CH)return;const C=CH,txt=(C.mine?`Beat my ${C.s} in PULSE ⚔`:`Beat ${C.n}'s ${C.s} in PULSE ⚔`)+'\n'+chLink(C.id),ok=m=>{$('chST').textContent=m;setTimeout(()=>{$('chST').textContent='Share challenge'},1800)};
+// share a challenge's link: the share sheet on phones, else the clipboard; el: the button's label
+async function chShare(C,el,fail){
+  const txt=(C.mine?`Beat my ${C.s} in PULSE ⚔`:`Beat ${C.n}'s ${C.s} in PULSE ⚔`)+'\n'+chLink(C.id),t0=el.textContent,ok=m=>{el.textContent=m;setTimeout(()=>{el.textContent=t0},1800)};
   try{if(navigator.share&&matchMedia('(pointer:coarse)').matches){await navigator.share({text:txt});ach('share');return}}catch(e){if(e&&e.name==='AbortError')return}
-  try{await navigator.clipboard.writeText(txt);ok('Link copied');ach('share')}catch(e){$('lbS').textContent=chLink(C.id)}
+  try{await navigator.clipboard.writeText(txt);ok('Link copied');ach('share')}catch(e){fail(chLink(C.id))}
+}
+$('bChS').onclick=()=>{if(CH)chShare(CH,$('chST'),l=>{$('lbS').textContent=l})};
+// end screen: the run just posted as a best becomes a challenge (made on first use), then its link is shared
+let CHF=null;
+$('bChF').onclick=async()=>{
+  const el=$('cfT'),L=lbs();if(!L.p||$('bChF').disabled)return;
+  if(!CHF||CHF.seed!==G.seed){
+    $('bChF').disabled=true;el.textContent='One moment…';
+    try{CHF=await lbReq('/chal',{p:L.p,seed:G.seed})}catch(e){CHF=null;el.textContent="Can't reach the leaderboard";setTimeout(()=>{el.textContent='Challenge friends'},1800);return}
+    finally{$('bChF').disabled=false}
+    el.textContent='Challenge friends';
+  }
+  chShare(CHF,el,l=>{const ta=$('eTxt');ta.value=l;ta.classList.remove('hide');ta.focus();ta.select()});
 };
 $('lb').addEventListener('click',e=>{
   const cx=e.target.closest('.cx');if(cx){chOpen({b:cx.dataset.b,r:+cx.dataset.k});return}
