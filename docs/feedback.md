@@ -1,0 +1,13 @@
+# Feedback
+
+Gesammeltes Feedback aus Playtests, neueste oben. Nur notiert, noch nichts gebaut.
+
+## 2026-12-12
+
+- **Salven aufbauen.** Salven immer steigern: erst 2er, dann 3er, dann 4er usw. Sprünge direkt
+  auf große Salven kommen zu überraschend.
+- **Training Mode.** Einzelne Effekte (Formtypen wie Reverse, Wobble, Blind, Salve, Scatter,
+  Decoy, Lock …) gezielt üben können.
+- **Daily-Aufgaben.** Tägliche Aufgaben, bei denen man mit Präzision High Scores machen kann.
+- **Firefox-Hänger.** In Firefox gab es einen Hänger, muss untersucht werden (Details offen:
+  Version, Gerät, wo im Spiel, kurzes Ruckeln oder Einfrieren).
