@@ -16,3 +16,6 @@ Gesammeltes Feedback aus Playtests, neueste oben. Nur notiert, noch nichts gebau
 - **Mutierende Form.** Eine Form, die ihre Gestalt während des Flugs ändert (z. B. Kreis wird
   Dreieck, Eckenzahl wechselt). Bewertung bliebe auf dem Radius, nur die Optik wechselt.
 - **Wobble balancen.** Manchmal ist Wobble so schnell, dass man das Wobbeln gar nicht sieht.
+- **Stats als Player Engagement.** Statistiken, die Spieler bei der Stange halten. Noch zu klären:
+  Stats-Screen im Spiel (lokal, z. B. Läufe, Perfects, Serien, Verlauf) oder Messung von außen.
+  Letzteres kollidiert mit „kein Tracking“ (CLAUDE.md, README, `privacy.html`).
