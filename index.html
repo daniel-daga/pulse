@@ -946,7 +946,7 @@ function menu(){
   const nw=news(seen()),n=ACH.filter(a=>A[a[0]]).length;
   $('aN').innerHTML=`${n}/${ACH.length}`+(nw.a||nw.l||nw.m?'<i class="dot" title="New"></i>':'');
   $('bAch').setAttribute('aria-label',`Achievements, ${n} of ${ACH.length}`+(nw.a||nw.l||nw.m?', new':''));
-  const L=lbs(),r=L.d===DAY&&L.rd;$('lbM').textContent=r?place(r[0],r[2]):'';
+  lbMenu();
   tick();
 }
 
@@ -1383,6 +1383,24 @@ function lbKeep(){
   };
   keep(G.tok);lbFlush();
 }
+// waiting to post: today's finished Daily (d), the best Endless run kept by lbKeep() (w)
+const wD=(L,d)=>!!(d&&d.r.length>=10&&d.t&&d.t.length===10&&L.d!==DAY);
+const wE=(L,w)=>!!(L.n&&w&&w.tok&&(w.s>(L.e||0)||w.w===WEEK&&w.s>wkBest(L)));
+// something waiting for the tab t (d/e), or for either if t is omitted
+function lbWait(t){
+  const L=lbs();if(!LBON||!L.n)return false;
+  const d=t!=='e'&&wD(L,store.get('pulse_d'+DAY,null)),e=t!=='d'&&wE(L,store.get('pulse_lbr',null));
+  return d||e;
+}
+// a post that failed (no Turnstile token, offline, server busy) waits; try again at load, when the
+// network comes back and when the page is shown again, not only when the leaderboard is opened
+function lbRetry(){
+  if(!lbWait())return;
+  const w=LBF&&lbWait(LBT),p=lbFlush();
+  if(w)$('lbS').textContent='Posting your score…';
+  p.then(sent=>{if(LBF&&(sent||w))lbTab(LBT)});
+}
+const lbMenu=()=>{const L=lbs(),r=L.d===DAY&&L.rd;$('lbM').textContent=r?place(r[0],r[2]):''};
 let lbBusy=null;
 function lbFlush(){   // post whatever is waiting; resolves to true if something was posted (never rejects)
   if(!LBON||!lbs().n)return Promise.resolve(false);
@@ -1396,15 +1414,15 @@ function lbFlush(){   // post whatever is waiting; resolves to true if something
     const keep=['slow down','server','off','busy','human','name'],gone=e=>e&&e.error&&!keep.includes(e.error);
     const post=async b=>lbReq('/post',{...base,...b,ts:await tsToken()});
     const named=e=>{if(e&&e.error==='name'){delete L.n;L.nb=1}};
-    if(d&&d.r.length>=10&&d.t&&d.t.length===10&&L.d!==DAY){
+    if(wD(L,d)){
       try{const j=await post({k:'daily',d:DAY,taps:d.t,s:d.s});L.d=DAY;L.rd=[j.rank,j.total,j.pct];lbAch(j.rank,j.total,j.pct);sent=true}catch(e){if(gone(e))L.d=DAY;named(e)}
     }
-    if(L.n&&w&&w.tok&&(w.s>(L.e||0)||w.w===WEEK&&w.s>wkBest(L))){
+    if(wE(L,w)){
       try{const j=await post({k:'endless',seed:w.seed,tok:w.tok,taps:w.taps,s:w.s});
         L.e=Math.max(L.e||0,j.s);L.wk=[j.week,j.ws];L.re=[j.wrank,j.wtotal,j.wpct];lbAch(j.rank,j.total,j.pct);lbAch(j.wrank,j.wtotal,j.wpct);store.set('pulse_lbr',null);if(w.seed===G.seed)G.lbp=true;sent=true}
       catch(e){if(gone(e))store.set('pulse_lbr',null);named(e)}
     }
-    store.set('pulse_lb',L);lbTag();if(L.nb&&LBF)lbJoin(false);
+    store.set('pulse_lb',L);lbTag();lbMenu();if(L.nb&&LBF)lbJoin(false);
     return sent;
   };
   return lbBusy=go1().catch(()=>false).finally(()=>{lbBusy=null});
@@ -1419,8 +1437,10 @@ function lbScreen(t){
   if(!LB_)return;
   LBF=G.mode==='over'?'end':'menu';if(LBF==='menu'){G.mode='lb';G.ring=null}
   LBT=t||(G.mode==='over'&&G.kind==='endless'?'e':'d');
-  $('lbTd').textContent='Daily #'+DAY;show('lb');lbJoin(false);lbTab(LBT);
-  lbFlush().then(sent=>{if(sent&&LBF)lbTab(LBT)});   // reload only if a post changed the board
+  $('lbTd').textContent='Daily #'+DAY;show('lb');lbJoin(false);
+  // post first, so the board says "Posting your score…" meanwhile; reload when it is done
+  const was=lbWait();lbFlush().then(sent=>{if(LBF&&(sent||was))lbTab(LBT)});
+  lbTab(LBT);
 }
 function lbBack(){const f=LBF;LBF=null;if(f==='end'){lbTag();show('end')}else menu()}
 // the name form: shown until the player has a name, or to change it
@@ -1460,7 +1480,9 @@ async function lbTab(t){
   if(j.me&&(!j.me.rank||j.me.rank>j.top.length))h+=`<li class="gap">···</li>`+row({n:L.n,c:j.me.c,s:j.me.s,me:1},j.me.rank?num(j.me.rank):j.me.pct+'%');   // own row below the top 50
   $('lbL').innerHTML=h;$('lbL').dataset.b=key;
   const n=j.total,who=n===1?'player':'players',where=(cc?' in '+land(cc):'')+(t==='d'?' today':LBW?' this week':'');
-  $('lbS').textContent=j.me?(j.me.rank?`You're #${num(j.me.rank)} of ${num(n)} ${who}${where}`:`You're in the top ${j.me.pct} % of ${num(n)} ${who}${where}`):n?`${num(n)} ${who}${where}`:`No scores yet${where}. Be the first.`;
+  // own score not on the server yet: being posted, or the last try failed (it tries again)
+  const wt=lbWait(t);
+  $('lbS').textContent=wt&&lbBusy?'Posting your score…':wt?"Couldn't post your score yet. It will try again.":j.me?(j.me.rank?`You're #${num(j.me.rank)} of ${num(n)} ${who}${where}`:`You're in the top ${j.me.pct} % of ${num(n)} ${who}${where}`):n?`${num(n)} ${who}${where}`:`No scores yet${where}. Be the first.`;
 }
 $('lb').addEventListener('click',e=>{
   const tb=e.target.closest('[data-lb]');if(tb){if(tb.dataset.lb!==LBT)lbTab(tb.dataset.lb);return}
@@ -1490,6 +1512,7 @@ function lbShow(){for(const b of document.querySelectorAll('.lbo'))b.classList.t
 lbShow();
 
 retro();menu();requestAnimationFrame(frame);
+lbRetry();addEventListener('online',lbRetry);document.addEventListener('visibilitychange',()=>{if(!document.hidden)lbRetry()});
 // Audio unlock. Browsers only let sound start inside a user gesture, and on phones pointerdown does not
 // count (touchend/pointerup/click do), so the first tap on Daily/Endless used to stay silent. Try on
 // every gesture kind; also try once at load, which plays at once where the browser allows autoplay.

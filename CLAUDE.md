@@ -168,7 +168,9 @@ time); Endless keeps the best per player. Each row has the country Cloudflare re
 (`cc`, no IP stored): flag beside the name, and a World / own-country filter (`LBC`, `LBCC`). Opt-in: nothing is sent until the player enters a name in the
 Leaderboard screen (`lbScreen()`, mode `lb`, tabs Daily/Endless, chips This week/All time and
 World/country; links in menu and end screen); then `lbFlush()` posts finished Dailies and new
-Endless bests (of the week or of all time) on its own. Built for D1 Free (5 million rows read a
+Endless bests (of the week or of all time) on its own. A post that fails (no Turnstile token,
+offline, busy) waits and is tried again at load, on `online`, when the page is shown again and when
+the leaderboard opens (`lbRetry()`, `lbWait()`); meanwhile the board says "Posting your score…". Built for D1 Free (5 million rows read a
 day): no query reads a whole board. A `hist` table (score buckets per board and country) gives
 totals and "top N %", exact ranks are counted only up to 100 (beyond: `rank` null, `pct`;
 `place()` in the game), top lists are cached 20 s per isolate, every route is rate-limited per IP
