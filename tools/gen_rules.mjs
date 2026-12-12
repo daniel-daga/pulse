@@ -7,7 +7,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const html = readFileSync(join(root, 'index.html'), 'utf8');
+const read = p => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');   // a Windows checkout may hold CRLF
+const html = read(join(root, 'index.html'));
 const one = re => { const m = html.match(re); if (!m) throw new Error('not found: ' + re); return m[0]; };
 function fn(name) {   // a top-level function: from "function name(" to the first "}" alone on a line
   const i = html.indexOf('\nfunction ' + name + '(');
@@ -31,7 +32,7 @@ export { GR, MB, mbon, mulberry, spec, sr, rad, mult, step };
 `;
 const dst = join(root, 'server', 'rules.js');
 if (process.argv.includes('--check')) {
-  let cur = ''; try { cur = readFileSync(dst, 'utf8'); } catch (e) {}
+  let cur = ''; try { cur = read(dst); } catch (e) {}
   if (cur !== out) { console.error('server/rules.js is out of date: node tools/gen_rules.mjs'); process.exit(1); }
   console.log('server/rules.js is up to date');
 } else { writeFileSync(dst, out); console.log('server/rules.js written'); }
