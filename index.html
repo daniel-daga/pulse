@@ -528,7 +528,7 @@ const ACH=[
   ['x4','Full power','Reach the ×4 multiplier in Endless'],
   ['shield','Close call','Survive a Miss with a shield'],
   ['dare','Daredevil','Hit 25 shapes in one Endless run with every mutator on'],
-  ['guide','Field guide','Meet every kind of shape',PT.length,()=>ptN()],
+  ['guide','Field guide','Unlock everything in Practice',PT.length,()=>ptN()],
   ['drill','Drilled','A practice round with only Greats and Perfects'],
   ['shapes','Shape collector','A Perfect on a circle and on 3, 4, 5 and 6 sides',5,()=>shapeN()],
   ['finish3','Strong finish','End a Daily Challenge with 3 Perfects'],
@@ -1357,7 +1357,7 @@ $('mList').addEventListener('click',e=>{
 function prScreen(){G.mode='pr';G.ring=null;show('prac');$('prac').scrollTop=0;prList();SEEN.v=seenB();store.set('pulse_seen',SEEN)}
 function prList(){
   const b=seenB();
-  $('prSub').textContent=`${ptN()} of ${PT.length} kinds met · 10 shapes each, not scored`;
+  $('prSub').textContent=`${ptN()} of ${PT.length} unlocked · 10 shapes each, not scored`;
   $('prList').innerHTML=`<li><button type="button" data-k="tut"><span class="ic" aria-hidden="true">?</span><span class="tx"><b>Warm-up</b><small>Five slow shapes: how it works</small></span><span class="go" aria-hidden="true">▶</span></button></li>`+
     PT.map(([k,name,how,where,ic],i)=>{const ok=b>>i&1,nw=ok&&!(SEEN.v>>i&1)?DOT:'';
       return`<li><button type="button" data-k="${k}" class="${ok?'seen':'lock'}"${ok?'':' aria-disabled="true"'}><span class="ic" aria-hidden="true">${ok?ic:LOCK.replace('class="lk"','')}</span><span class="tx"><b>${ok?name:'???'}${nw}</b><small>${ok?how:'Meet it first: '+where}</small></span>${ok?'<span class="go" aria-hidden="true">▶</span>':''}</button></li>`}).join('');

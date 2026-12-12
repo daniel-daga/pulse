@@ -189,7 +189,7 @@ the code.
   from `pspec(k,n,d)`, built like `spec()` but on `Math.random` and apart from it (never touch `spec()`
   for Practice): difficulty `d` climbs per shape, drops 2 per Miss; Salvos grow 2 to 6, Decoys mixed
   with real shapes and Feints. No points, stats, achievements or unlocks from a practice run (`real()`),
-  except `drill` (a round with only Greats and Perfects); `guide` = every kind met. End screen: hits
+  except `drill` (a round with only Greats and Perfects); `guide` = everything in Practice unlocked. Player text never names the category (no "kinds", "tricks", "twists"): rows, toast and button only name the shape itself. End screen: hits
   of 10, tally, timing chip (`timing('prac', G.prs, G.taps)`), Again / Pick another / Menu. Music: the
   Endless playlist (`musK()`).
 - Menu: logo, Daily, Endless, then two quiet tiles (`.duo`: Leaderboard with today's rank, Achievements
