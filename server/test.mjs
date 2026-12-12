@@ -392,6 +392,105 @@ await t('endless rules: Decoy, Lock, multiplier and shield replay like the game'
   assert.equal(replay('endless', seed, lt).res[iL], 3);
 });
 
+await t('challenge: from a row, same shapes, first try counts, counters, link', async () => {
+  // Nia posts an Endless run; her row on the board carries k, the key to challenge it
+  const seed = 31337, r = make('endless', seed, 30, .01), { j: { tok } } = await startRun(seed), nia = pid(800);
+  now += r.dur * 1000;
+  assert.equal((await call('POST', '/post', { p: nia, n: 'Nia', k: 'endless', seed, tok, taps: r.taps, s: r.s })).st, 200);
+  assert.equal(db.prepare("SELECT seed FROM scores WHERE board='e' AND pid=?").get(nia).seed, seed, 'seed stored');
+  const row = (await call('GET', '/top?b=e')).j.top.find(e => e.n === 'Nia');
+  assert.ok(Number.isInteger(row.k)); assert.equal(row.x, undefined);
+  assert.ok(!(await call('GET', `/top?b=d${day}`)).j.top.some(e => e.k), 'Daily rows: no challenge');
+  // anyone opens it (made on first use, then the same one), the seed comes along
+  const a = await call('POST', '/chal', { b: 'e', r: row.k });
+  assert.equal(a.st, 200, JSON.stringify(a.j)); assert.equal(a.j.seed, seed); assert.equal(a.j.s, r.s); assert.equal(a.j.n, 'Nia'); assert.equal(a.j.tried, 0);
+  assert.equal(a.j.mine, undefined);
+  const id = a.j.id; assert.match(id, /^[\w-]{8}$/);
+  assert.equal((await call('POST', '/chal', { b: 'e', r: row.k, p: nia })).j.id, id, 'one challenge per run');
+  assert.equal((await call('POST', '/chal', { id, p: nia })).j.mine, true);
+  assert.equal((await call('POST', '/chal', { id: 'xxxxxxxx' })).st, 404);
+  assert.equal((await call('POST', '/chal', { b: 'e', r: 999999 })).st, 404);
+  assert.equal((await call('POST', '/chal', { b: 'd' + day, r: row.k })).j.error, 'board');
+  // its board starts with the run challenged
+  let top = (await call('GET', '/top?b=c' + id)).j;
+  assert.equal(top.total, 1); assert.equal(top.top[0].o, true); assert.equal(top.top[0].s, r.s);
+  histOk();
+  // a challenge token is for that challenge only, not for the Endless boards
+  const st = (await call('POST', '/start', { c: id })).j;
+  assert.equal(st.seed, seed);
+  const o = make('endless', seed, 20, .012), lo = make('endless', seed, 5, .012);
+  now += o.dur * 1000;
+  assert.equal((await call('POST', '/post', { p: pid(801), n: 'Oli', k: 'endless', seed, tok: st.tok, taps: o.taps, s: o.s })).j.error, 'token');
+  assert.equal((await call('POST', '/post', { p: pid(801), n: 'Oli', k: 'chal', c: id, tok: tok, taps: o.taps, s: o.s })).j.error, 'token', 'an Endless token does not post a challenge');
+  // Oli loses (20 shapes against 30), first try counts; a better second try does not
+  let p1 = await call('POST', '/post', { p: pid(801), n: 'Oli', k: 'chal', c: id, tok: st.tok, taps: lo.taps, s: lo.s });
+  assert.equal(p1.st, 200, JSON.stringify(p1.j)); assert.equal(p1.j.s, lo.s); assert.equal(p1.j.os, r.s); assert.equal(p1.j.rank, 2); assert.equal(p1.j.tried, 1); assert.equal(p1.j.beat, 0);
+  p1 = await call('POST', '/post', { p: pid(801), n: 'Oli', k: 'chal', c: id, tok: st.tok, taps: o.taps, s: o.s });
+  assert.equal(p1.j.s, lo.s, 'only the first try counts'); assert.equal(p1.j.tried, 1);
+  assert.ok(!db.prepare("SELECT 1 FROM scores WHERE pid=? AND board LIKE 'w%'").get(pid(801)), 'no Endless rows from a challenge');
+  // Pia beats it: more shapes than Nia
+  const big = make('endless', seed, 45, .01), st2 = (await call('POST', '/start', { c: id })).j;
+  now += big.dur * 1000;
+  assert.ok(big.s > r.s);
+  p1 = await call('POST', '/post', { p: pid(802), n: 'Pia', k: 'chal', c: id, tok: st2.tok, taps: big.taps, s: big.s });
+  assert.equal(p1.j.rank, 1); assert.equal(p1.j.tried, 2); assert.equal(p1.j.beat, 1);
+  // Nia's own try does nothing: her run is on the board already
+  p1 = await call('POST', '/post', { p: nia, n: 'Nia', k: 'chal', c: id, tok: st2.tok, taps: big.taps, s: big.s });
+  assert.equal(p1.j.s, r.s); assert.equal(p1.j.tried, 2);
+  // a script's try is hidden: not counted
+  const bot = make('endless', seed, 45, 0);
+  p1 = await call('POST', '/post', { p: pid(803), n: 'Bot', k: 'chal', c: id, tok: st2.tok, taps: bot.taps, s: bot.s });
+  assert.equal(p1.st, 200); assert.equal(p1.j.tried, 2);
+  top = (await call('GET', '/top?b=c' + id)).j;
+  assert.deepEqual(top.top.map(e => e.n), ['Pia', 'Nia', 'Oli']); assert.equal(top.total, 3);
+  // the Endless board shows the counters on Nia's row (after the cache), the challenge too
+  now += 30000;
+  const nrow = (await call('POST', '/top', { b: 'e', p: nia })).j;
+  assert.deepEqual(nrow.top.find(e => e.n === 'Nia').x, [2, 1]); assert.deepEqual(nrow.me.x, [2, 1]); assert.equal(nrow.me.k, row.k);
+  assert.equal((await call('POST', '/chal', { id })).j.beat, 1);
+  histOk();
+  // schema.sql rebuilds the counters as the worker keeps them
+  db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
+  assert.deepEqual({ ...db.prepare('SELECT tried, beat FROM chal WHERE id=?').get(id) }, { tried: 2, beat: 1 });
+  // Pia forgets: out of the counters; Nia forgets: the challenge and its board go
+  assert.equal((await call('POST', '/forget', { p: pid(802) })).j.gone, 1);
+  assert.deepEqual({ ...db.prepare('SELECT tried, beat FROM chal WHERE id=?').get(id) }, { tried: 1, beat: 0 });
+  histOk();
+  await call('POST', '/forget', { p: nia });
+  assert.equal(db.prepare('SELECT 1 FROM chal WHERE id=?').get(id), undefined);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM scores WHERE board=?').get('c' + id).n, 0);
+  assert.equal((await call('POST', '/chal', { id })).st, 404);
+  assert.equal((await call('POST', '/post', { p: pid(804), n: 'Rob', k: 'chal', c: id, tok: st2.tok, taps: lo.taps, s: lo.s })).j.error, 'gone');
+  histOk();
+  for (const i of [801, 803]) await call('POST', '/forget', { p: pid(i) });
+});
+
+await t('challenge: a hidden row only by its own player; old challenges go', async () => {
+  const seed = 777, r = make('endless', seed, 30, .001), { j: { tok } } = await startRun(seed), q = pid(810);
+  now += r.dur * 1000;
+  await call('POST', '/post', { p: q, n: 'Qed', k: 'endless', seed, tok, taps: r.taps, s: r.s });
+  assert.equal(flagOf('e', q), 2);
+  const k = (await call('POST', '/top', { b: 'e', p: q })).j.top.find(e => e.me).k;
+  assert.equal((await call('POST', '/chal', { b: 'e', r: k })).st, 404, 'others: as if not there');
+  const c = await call('POST', '/chal', { b: 'e', r: k, p: q });
+  assert.equal(c.st, 200); assert.equal(c.j.mine, true);
+  assert.equal((await call('GET', '/top?b=c' + c.j.id)).j.total, 0, 'the hidden run stays hidden on its board');
+  histOk();
+  // a week challenge from the weekly board is the same challenge
+  const wk = 'w' + (Math.floor((now - Date.UTC(2026, 11, 7)) / 6048e5) + 1), kw = (await call('POST', '/top', { b: wk, p: q })).j.me.k;
+  assert.equal((await call('POST', '/chal', { b: wk, r: kw, p: q })).j.id, c.j.id);
+  // 90 days on: the challenge and its board go, the all-time row stays
+  const t0 = now; now += 91 * 864e5;
+  await W.sweep(env, now);
+  assert.equal(db.prepare('SELECT 1 FROM chal WHERE id=?').get(c.j.id), undefined);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM scores WHERE board=?').get('c' + c.j.id).n, 0);
+  assert.ok(db.prepare("SELECT 1 FROM scores WHERE board='e' AND pid=?").get(q));
+  histOk();
+  now = t0;
+  await call('POST', '/forget', { p: q });
+  histOk();
+});
+
 await t('switched off', async () => {
   env.LB_OFF = '1';
   assert.equal((await call('GET', '/top?b=e')).st, 503);

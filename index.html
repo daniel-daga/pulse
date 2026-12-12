@@ -241,12 +241,25 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 #lbF button{min-height:32px;padding:4px 12px;border-radius:999px;background:none;flex-direction:row;font-size:13px;font-weight:600;white-space:nowrap}
 #lbF button[aria-pressed="true"]{background:color-mix(in srgb,var(--neon) 22%,transparent);box-shadow:inset 0 0 0 1.5px var(--neon)}
 .lbl .fl{margin-right:7px}
+/* challenges: a swords button at the end of each Endless row that can be challenged, with the
+   number of challengers once there are some; the challenge view (LBT 'c') puts the run on top */
+.lbl .cx{flex:none;min-height:0;width:auto;min-width:34px;height:30px;padding:0 7px;margin:-4px -8px -4px -2px;border-radius:10px;flex-direction:row;gap:3px;background:none;box-shadow:inset 0 0 0 1px var(--soft);font-size:12px;font-weight:600}
+.lbl .cx.on{box-shadow:inset 0 0 0 1.5px var(--neon),0 0 10px var(--soft)}
+.lbl .cx:active{transform:scale(.94);filter:brightness(1.3)}
+.sw2{width:16px;height:16px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px var(--neon))}
+.lbl .nm .sw2{width:13px;height:13px;margin-right:6px;vertical-align:-1px}
+#lbC{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:16px 14px;border-radius:20px;background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--line),0 0 22px var(--soft)}
+#lbC .lab{display:flex;align-items:center;gap:7px}
+#lbC .big{font-size:clamp(52px,17vw,76px)}
+#lbC .btns{margin:8px 0 0;width:100%;gap:10px}
 </style>
 <section class="ov hide" id="lb">
   <button id="bLbX" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
   <div class="in">
-    <h2 class="pt">Leaderboard</h2>
-    <div class="tabs" role="tablist"><button role="tab" data-lb="d" id="lbTd">Daily</button><button role="tab" data-lb="e">Endless</button></div>
+    <h2 class="pt" id="lbH">Leaderboard</h2>
+    <div id="lbC" class="hide"><p class="lab"><svg class="sw2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l11 11M20 4L9 15M13 17l4 4M11 17l-4 4M15.5 13.5l3 3M8.5 13.5l-3 3"/></svg><span id="lbCn"></span></p><div class="big" id="lbCs"></div><p class="sub" id="lbCh"></p>
+      <div class="btns"><button class="b1" id="bChP"><span id="chPT">Play</span><small id="chPS"></small></button><button class="b2" id="bChS"><span id="chST">Share challenge</span></button></div></div>
+    <div class="tabs" role="tablist" id="lbTabs"><button role="tab" data-lb="d" id="lbTd">Daily</button><button role="tab" data-lb="e">Endless</button></div>
     <div id="lbF"></div>
     <p class="sub" id="lbS"></p>
     <form id="lbJ" class="hide"><input id="lbN" maxlength="14" autocomplete="nickname" placeholder="Your name" aria-label="Your name" enterkeyhint="done"><button class="b1" id="lbGo"><span>Post my scores</span></button><small>Your name, country and scores show up here for everyone, so don't use your real name. No account, no tracking. Each post passes a quick Cloudflare bot check. <a href="privacy.html">Privacy</a></small></form>
@@ -803,12 +816,13 @@ function hud(){
     $('hsr').setAttribute('y',22-22*(P.sh?1:P.q/10));hs.classList.toggle('on',!!P.sh);if(P.sh&&!G.hsh)up(hs);G.hsh=P.sh;
     $('hq').textContent=P.sh?'':P.q+'/10';
     hs.setAttribute('aria-label',P.sh?'Shield ready':'Shield '+P.q+' / 10')}
-  $('hr').textContent=k==='daily'?'Daily #'+DAY+' · '+Math.min(G.res.length+1,10)+' / 10':k==='tut'?'Warm-up · '+Math.min(G.step+1,TUT.length)+' / '+TUT.length:rings(G.rings)+' · '+(G.hi0>0&&G.score>G.hi0?'New best':'Best '+store.get('pulse_hi',0));
+  $('hr').textContent=k==='daily'?'Daily #'+DAY+' · '+Math.min(G.res.length+1,10)+' / 10':k==='tut'?'Warm-up · '+Math.min(G.step+1,TUT.length)+' / '+TUT.length:rings(G.rings)+' · '+(G.ch?(G.score>G.ch.s?G.ch.n+' beaten':G.ch.n+' '+G.ch.s):G.hi0>0&&G.score>G.hi0?'New best':'Best '+store.get('pulse_hi',0));
 }
 // Endless: score = points per grade as in the Daily (GR), plus the count of rings hit (G.rings).
 // Bests: pulse_hi (points), pulse_best (rings; was the only Endless best before points existed).
 function rings(n){return n+(n===1?' shape':' shapes')}
 function saveBest(){
+  if(G.ch){G.newBest=false;chKeep();return}   // a challenge: its own board, never an Endless best (its seed is known)
   lbKeep();
   G.newBest=G.score>store.get('pulse_hi',0);if(G.newBest)store.set('pulse_hi',G.score);
   if(G.rings>store.get('pulse_best',0))store.set('pulse_best',G.rings);
@@ -820,7 +834,9 @@ function start(kind){
   music(kind==='tut'?'menu':kind,kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.shat=false;G.run={wob:0,out:0,bp:0,no:0};G.combo=0;G.P={s:0,c:0,q:0,sh:0};G.note=null;G.hm=1;G.hsh=0;G.hsc=0;G.hi0=store.get('pulse_hi',0);G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;
   // Endless: a fresh seed per run, so the leaderboard server can replay it (G.seed, G.taps); for a
   // player with a name the server's (lbTake(), before the first shape), else a local one
-  G.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;G.taps=kind==='tut'?null:[];G.tt=null;G.tok=null;G.lbp=false;
+  G.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;G.taps=kind==='tut'?null:[];G.tt=null;G.tok=null;G.lbp=false;G.chr=null;
+  // a challenge (G.ch, from chPlay()): the run's seed; only the first try here posts, and only with a name
+  G.chp=false;if(kind==='endless'&&G.ch){const P=store.get('pulse_ch',{});G.seed=G.ch.seed;G.chp=!!(LBON&&lbs().n&&!(G.ch.id in P)&&!G.ch.mine);P[G.ch.id]=1;store.set('pulse_ch',P)}
   G.rng=kind==='daily'?mulberry(SEED):kind==='endless'?mulberry(G.seed):Math.random;
   if(kind==='daily'){
     // continue a daily left halfway: replay spec() for the rings already played to restore the RNG
@@ -923,9 +939,9 @@ function pause(){
   if(G.mode!=='play'||G.paused)return;
   const n=performance.now();G.vfrz=vt(n);G.pauseReal=n;G.paused=true;music(null);
   const k=G.kind;
-  $('pLab').textContent=k==='daily'?'Daily Challenge #'+DAY:k==='tut'?'Warm-up':'Endless';
+  $('pLab').textContent=k==='daily'?'Daily Challenge #'+DAY:k==='tut'?'Warm-up':G.ch?'Challenge · vs '+G.ch.n:'Endless';
   $('pSub').textContent=k==='daily'?'Progress is saved. Come back any time today.':k==='tut'?'':G.score+' points · '+rings(G.rings)+' so far';
-  $('bRestart').classList.toggle('hide',k==='daily');
+  $('bRestart').classList.toggle('hide',k==='daily'||!!G.ch&&k==='endless');   // no rerolls of a shared score
   $('rT').textContent=k==='tut'?'Skip warm-up':'Restart';
   go(()=>show('pause'),centre($('bPause')));
 }
@@ -1009,15 +1025,17 @@ function result(kind,score,res){
   const ty=kind==='daily'?timing('daily',SEED,(store.get('pulse_d'+DAY,null)||{}).t):timing('endless',G.seed,G.taps);
   G.share=kind==='daily'?`PULSE #${DAY}  ${score}/1000 · can you beat it?\n${em.slice(0,5).join('')}\n${em.slice(5).join('')}`:`PULSE ∞  ${score} · ${rings(n)} · ${perf} perfect · can you beat it?\n${em.slice(-10).join('')}`;
   if(ty)G.share+='\n'+ty.txt;
-  G.share+='\n'+URL_;G.card={kind,score,res:shown,cs:[0,1,2,3].map(i=>res.filter(g=>g===i).length),perf,sub:kind==='daily'?'out of 1000':rings(n),ty};
+  const C=kind==='endless'&&G.ch,vs=C&&(score>C.s?'You beat '+C.n:score===C.s?'Tie with '+C.n:C.n+' '+C.s);
+  if(C)G.share=`PULSE ⚔ ${score} vs ${C.n} ${C.s} · ${rings(n)} · can you beat it?\n${em.slice(-10).join('')}`+(ty?'\n'+ty.txt:'');
+  G.share+='\n'+(C?chLink(C.id):URL_);G.card={kind,lab:C?'Challenge · vs '+C.n:'',score,res:shown,cs:[0,1,2,3].map(i=>res.filter(g=>g===i).length),perf,sub:kind==='daily'?'out of 1000':C?rings(n)+' · '+vs:rings(n),ty};
   $('eType').textContent=ty?ty.txt:'';$('eType').classList.toggle('hide',!ty);
-  $('eLab').textContent=kind==='daily'?'Daily Challenge #'+DAY:'Endless';
+  $('eLab').textContent=kind==='daily'?'Daily Challenge #'+DAY:C?'Challenge · vs '+(C.c?flag(C.c)+' ':'')+C.n:'Endless';
   $('eScore').textContent=score;
-  $('eSub').innerHTML=kind==='daily'?'out of 1000':rings(n)+(G.newBest&&score>0?' · <b class="nb">New best</b>':' · best '+best);
+  $('eSub').innerHTML=kind==='daily'?'out of 1000':C?rings(n)+' · '+(score>C.s?`<b class="nb">${esc(vs)}</b>`:esc(vs)):rings(n)+(G.newBest&&score>0?' · <b class="nb">New best</b>':' · best '+best);
   $('eGrid').innerHTML=shown.map(g=>`<i style="background:${GR[g][3]};color:${GR[g][3]}" title="${GR[g][1]}"></i>`).join('');
   const c=[0,1,2,3].map(i=>res.filter(g=>g===i).length);
   $('eStats').innerHTML=c.map((k,i)=>`<span${k?'':' class="z"'}><b style="color:${GR[i][3]}">${k}</b><small>${GR[i][1].toLowerCase()}</small></span>`).join('');
-  $('aT').textContent=kind==='daily'?'Play endless':'Play again';
+  $('aT').textContent=kind==='daily'||C?'Play endless':'Play again';
   $('cT').textContent='Share result';$('eTxt').classList.add('hide');lbTag();
   tick();show('end');
 }
@@ -1037,7 +1055,7 @@ setInterval(tick,1000);
 // Menu logo shape: circle (null) or 3-6 sides at the same resting angle as in play (look only).
 function msh(n){return n?{n,rot:-Math.PI/2+(n%2?0:Math.PI/n)}:null}
 function menu(){
-  LBF=null;music('menu');musLab();G.mode='menu';G.mc=null;G.msh=null;G.mnx=null;G.ring=null;G.paused=false;G.pend=null;rip.length=0;parts.length=0;waves.length=0;show('menu');$('hud').classList.add('hide');$('ban').classList.add('hide');hint('');setPal(DAY);
+  LBF=null;G.ch=null;music('menu');musLab();G.mode='menu';G.mc=null;G.msh=null;G.mnx=null;G.ring=null;G.paused=false;G.pend=null;rip.length=0;parts.length=0;waves.length=0;show('menu');$('hud').classList.add('hide');$('ban').classList.add('hide');hint('');setPal(DAY);
   const d=store.get('pulse_d'+DAY,null),done=d&&d.r.length>=10;
   $('bDaily').className=done?'b2 done':'b1';$('bEndless').className=done?'b1':'b2';
   $('dT').textContent=done?'✓ Daily #'+DAY+' · '+d.s:'Daily Challenge #'+DAY;
@@ -1322,7 +1340,7 @@ let lastPt={x:0,y:0};addEventListener('pointerdown',e=>{lastPt={x:e.clientX,y:e.
 const from=(e,id)=>e.detail?lastPt:centre($(id));   // tap point, or button centre for keyboard
 function act(id,fn){$(id).onclick=e=>go(fn,from(e,id))}   // screen change grows from the tap
 act('bDaily',()=>{const d=store.get('pulse_d'+DAY,null);if(d&&d.r.length>=10){G.newBest=false;G.ring=null;result('daily',d.s,d.r)}else if(!tutDone()&&!d)tutorial('daily');else start('daily')});
-act('bEndless',()=>tutDone()?start('endless'):tutorial('endless'));
+act('bEndless',()=>{G.ch=null;tutDone()?start('endless'):tutorial('endless')});
 act('bHow',()=>tutorial(null));
 act('bAch',()=>achScreen('a'));
 act('np',()=>achScreen('m'));
@@ -1333,9 +1351,9 @@ act('bResume',()=>resume());
 act('bRestart',()=>G.kind==='tut'?endTutorial():start(G.kind));
 act('bQuit',quit);
 $('bMus').onclick=musToggle;
-act('bAgain',()=>start('endless'));
+act('bAgain',()=>{G.ch=null;start('endless')});
 act('bHome',menu);
-act('bLb',()=>lbScreen());
+act('bLb',()=>lbScreen(G.ch&&G.kind==='endless'?'c':undefined));
 act('bLbM',()=>lbScreen());
 act('bLbX',lbBack);
 act('bLbB',lbBack);
@@ -1352,7 +1370,7 @@ async function card(){
   let gr=x.createRadialGradient(540,y+200,0,540,y+200,900);gr.addColorStop(0,css(f.glow,.7));gr.addColorStop(1,css(f.glow,0));x.fillStyle=gr;x.fillRect(0,0,1080,1350);
   gr=x.createRadialGradient(540,675,400,540,675,980);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=gr;x.fillRect(0,0,1080,1350);
   x.textAlign='center';x.fillStyle=ink;
-  x.font='600 48px "DM Sans",system-ui,sans-serif';x.fillText(d.kind==='daily'?'Daily Challenge #'+DAY:'Endless',540,y+40);
+  x.font='600 48px "DM Sans",system-ui,sans-serif';x.fillText(d.lab||(d.kind==='daily'?'Daily Challenge #'+DAY:'Endless'),540,y+40);
   x.font='800 250px Unbounded,system-ui,sans-serif';glow(70);x.fillText(d.score,540,y+78+220);glow(18);x.fillText(d.score,540,y+78+220);x.shadowBlur=0;
   x.globalAlpha=.92;x.font='400 51px "DM Sans",system-ui,sans-serif';x.fillText(d.sub,540,y+338+42);x.globalAlpha=1;
   const gy=y+443,gx=540-pw/2;
@@ -1429,7 +1447,8 @@ const lbName=s=>s.normalize('NFC').trim().replace(/\s+/g,' ');
 const WEEK=Math.floor((Date.now()-Date.UTC(2026,11,7))/6048e5)+1;
 // LBF: screen to return to; LBT: tab d/e; LBW: Endless this week (else all time); LBC: own country
 // only; LBCC: the player's country as the server sees it; LBQ: request counter (late answers dropped)
-let LBF=null,LBT='d',LBW=true,LBC=false,LBCC=null,LBQ=0;
+// CH: the challenge open in the view LBT 'c' (from /chal), LBP: the tab it was opened from (Back)
+let LBF=null,LBT='d',LBW=true,LBC=false,LBCC=null,LBQ=0,CH=null,LBP=null;
 const lbs=()=>store.get('pulse_lb',{});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const flag=c=>c?String.fromCodePoint(...[...c].map(ch=>127397+ch.charCodeAt(0))):'';
@@ -1476,14 +1495,33 @@ function lbSeed(){
 }
 // first shape of an Endless run: take a fresh pair, or wait for one up to 1.5 s of game time (paused
 // time doesn't count), then go on with the run's own seed; then fetch the pair for the next run
+// A challenge keeps its seed; a first try with a name takes the challenge's token (CHT, chTok()) the
+// same way, and without one it plays but doesn't post.
 function lbTake(){
-  const v0=vt(performance.now());G.phase='wait';G.ring=null;lbSeed();
+  const v0=vt(performance.now()),C=G.ch;G.phase='wait';G.ring=null;if(C){if(G.chp)chTok(C.id)}else lbSeed();
   const go1=()=>{
+    if(C){
+      if(G.chp&&!chFresh(C.id)&&CHP&&vt(performance.now())-v0<1500){G.pend={at:vt(performance.now())+50,fn:go1};return}
+      if(G.chp&&chFresh(C.id)){G.tok=CHT.tok;CHT=null}else G.chp=false;
+      G.rng=mulberry(G.seed);next(true);return;
+    }
     if(!lbFresh()&&LBSP&&vt(performance.now())-v0<1500){G.pend={at:vt(performance.now())+50,fn:go1};return}
     if(lbFresh()){G.seed=LBS.seed;G.tok=LBS.tok;LBS=null}
     G.rng=mulberry(G.seed);next(true);lbSeed();
   };
   go1();
+}
+// a challenge's token, fetched ahead when its view opens (CHT: {id,tok,at}, fresh 30 min; CHP: the request)
+let CHT=null,CHP=null;
+const chFresh=id=>CHT&&CHT.id===id&&Date.now()-CHT.at<18e5;
+function chTok(id){
+  if(!LBON||!lbs().n||CHP||chFresh(id))return;
+  CHP=lbReq('/start',{c:id}).then(j=>{if(typeof j.tok==='string')CHT={id,tok:j.tok,at:Date.now()}}).catch(()=>{}).finally(()=>{CHP=null});
+}
+// a challenge run just ended: its first try waits in pulse_lbc until it is posted (a quit run too)
+function chKeep(){
+  if(G.chp&&G.tok&&G.taps&&G.taps.length){const l=store.get('pulse_lbc',[]).filter(w=>w.c!==G.ch.id);l.push({c:G.ch.id,tok:G.tok,taps:G.taps.slice(),s:G.score});store.set('pulse_lbc',l.slice(-5))}
+  G.chp=false;lbFlush();
 }
 // remember the run just ended if it beats what was posted this week (or ever) and what is waiting
 // (only a run on the server's seed, with its token), then post
@@ -1499,11 +1537,12 @@ function lbKeep(){
 // waiting to post: today's finished Daily (d), the best Endless run kept by lbKeep() (w)
 const wD=(L,d)=>!!(d&&d.r.length>=10&&d.t&&d.t.length===10&&L.d!==DAY);
 const wE=(L,w)=>!!(L.n&&w&&w.tok&&(w.s>(L.e||0)||w.w===WEEK&&w.s>wkBest(L)));
-// something waiting for the tab t (d/e), or for either if t is omitted
+// something waiting for the tab t (d/e, c: the challenge open, CH), or for any if t is omitted
 function lbWait(t){
   const L=lbs();if(!LBON||!L.n)return false;
+  if(t==='c')return store.get('pulse_lbc',[]).some(w=>CH&&w.c===CH.id);
   const d=t!=='e'&&wD(L,store.get('pulse_d'+DAY,null)),e=t!=='d'&&wE(L,store.get('pulse_lbr',null));
-  return d||e;
+  return d||e||!t&&store.get('pulse_lbc',[]).length>0;
 }
 // a post that failed (no Turnstile token, offline, server busy) waits; try again at load, when the
 // network comes back and when the page is shown again, not only when the leaderboard is opened
@@ -1535,6 +1574,13 @@ function lbFlush(){   // post whatever is waiting; resolves to true if something
         L.e=Math.max(L.e||0,j.s);L.wk=[j.week,j.ws];L.re=[j.wrank,j.wtotal,j.wpct];lbAch(j.rank,j.total,j.pct);lbAch(j.wrank,j.wtotal,j.wpct);store.set('pulse_lbr',null);if(w.seed===G.seed)G.lbp=true;sent=true}
       catch(e){if(gone(e))store.set('pulse_lbr',null);named(e)}
     }
+    // challenge tries (only first tries are kept); a challenge gone or a try refused is dropped
+    for(const w of L.n?store.get('pulse_lbc',[]):[]){
+      const drop=()=>store.set('pulse_lbc',store.get('pulse_lbc',[]).filter(q=>q.c!==w.c));
+      try{const j=await post({k:'chal',c:w.c,tok:w.tok,taps:w.taps,s:w.s});drop();sent=true;
+        if(G.ch&&G.ch.id===w.c)G.chr=[j.rank,j.total,j.pct];if(CH&&CH.id===w.c){CH.tried=j.tried;CH.beat=j.beat}}
+      catch(e){if(gone(e))drop();named(e);if(!gone(e))break}
+    }
     store.set('pulse_lb',L);lbTag();lbMenu();if(L.nb&&LBF)lbJoin(false);
     return sent;
   };
@@ -1543,19 +1589,23 @@ function lbFlush(){   // post whatever is waiting; resolves to true if something
 // end screen: the Leaderboard link shows the rank once this result is posted (Endless: this week;
 // only for this run, G.lbp: a run that beat no best posts nothing, and the last rank may be old)
 function lbTag(){
-  const L=lbs(),r=G.kind==='daily'?L.d===DAY&&L.rd:G.lbp&&L.wk&&L.wk[0]===WEEK&&L.re;
-  $('bLb').textContent=G.mode==='over'&&r?`Leaderboard · ${place(r[0],r[2])}`+(r[0]?' of '+num(r[1]):'')+(G.kind==='daily'?'':' this week'):'Leaderboard';
+  const L=lbs(),r=G.kind==='daily'?L.d===DAY&&L.rd:G.ch?G.chr:G.lbp&&L.wk&&L.wk[0]===WEEK&&L.re;
+  $('bLb').textContent=G.mode==='over'&&r?`Leaderboard · ${place(r[0],r[2])}`+(r[0]?' of '+num(r[1]):'')+(G.kind==='daily'||G.ch?'':' this week'):'Leaderboard';
 }
 function lbScreen(t){
   if(!LB_)return;
   LBF=G.mode==='over'?'end':'menu';if(LBF==='menu'){G.mode='lb';G.ring=null}
-  LBT=t||(G.mode==='over'&&G.kind==='endless'?'e':'d');
+  if(t==='c'&&G.ch){CH=G.ch;CH.done=1}LBP=null;
+  LBT=t==='c'&&!CH?'e':t||(G.mode==='over'&&G.kind==='endless'?'e':'d');
   $('lbTd').textContent='Daily #'+DAY;show('lb');lbJoin(false);
   // post first, so the board says "Posting your score…" meanwhile; reload when it is done
   const was=lbWait();lbFlush().then(sent=>{if(LBF&&(sent||was))lbTab(LBT)});
   lbTab(LBT);
 }
-function lbBack(){const f=LBF;LBF=null;if(f==='end'){lbTag();show('end')}else menu()}
+function lbBack(){
+  if(LBT==='c'&&LBP){const t=LBP;LBP=null;lbTab(t);$('lb').scrollTop=0;return}   // a challenge opened from a board: back to it
+  const f=LBF;LBF=null;if(f==='end'){lbTag();show('end')}else menu();
+}
 // the name form: shown until the player has a name, or to change it
 function lbJoin(edit){
   const L=lbs(),on=edit||!L.n;
@@ -1565,13 +1615,17 @@ function lbJoin(edit){
 }
 // the filter chips under the tabs: Week / All time (Endless only), World / own country (once known)
 function lbChips(){
+  if(LBT==='c'){$('lbF').innerHTML='';return}
   const c=(k,on,txt)=>`<button type="button" data-f="${k}" aria-pressed="${on}">${txt}</button>`;
   $('lbF').innerHTML=(LBT==='e'?`<span>${c('w',LBW,'This week')}${c('a',!LBW,'All time')}</span>`:'')+
     (LBCC?`<span>${c('g',!LBC,'🌍 World')}${c('c',LBC,flag(LBCC)+' '+esc(land(LBCC)))}</span>`:'');
 }
 async function lbTab(t){
-  LBT=t;const q=++LBQ,L=lbs(),b=t==='d'?'d'+DAY:LBW?'w'+WEEK:'e',cc=LBC&&LBCC?LBCC:'',key=b+cc;
+  if(t==='c'&&!CH)t='e';
+  LBT=t;const q=++LBQ,L=lbs(),c=t==='c',b=c?'c'+CH.id:t==='d'?'d'+DAY:LBW?'w'+WEEK:'e',cc=LBC&&LBCC&&!c?LBCC:'',key=b+cc;
   for(const el of document.querySelectorAll('[data-lb]'))el.setAttribute('aria-selected',el.dataset.lb===t);
+  $('lbTabs').classList.toggle('hide',c);$('lbC').classList.toggle('hide',!c);$('lbH').textContent=c?'Challenge':'Leaderboard';
+  if(c)chHead();
   lbChips();
   if($('lbL').dataset.b!==key){$('lbL').innerHTML='';$('lbS').textContent='Loading…'}
   // with a player id: POST, so the id is never in a URL (it is the key to /forget)
@@ -1581,23 +1635,68 @@ async function lbTab(t){
     $('lbS').textContent=e&&e.error==='off'?'The leaderboard is switched off for now':"Can't reach the leaderboard right now";$('lbJ').classList.add('hide');return}
   if(q!==LBQ)return;
   if(j.cc&&j.cc!==LBCC){LBCC=j.cc;lbChips()}
-  if(j.me)lbAch(j.me.rank,j.total,j.me.pct,cc);
+  if(j.me&&!c)lbAch(j.me.rank,j.total,j.me.pct,cc);
+  if(c&&j.me&&!CH.mine&&!CH.done){CH.done=1;chHead()}   // played it on another device
   if(j.me&&!cc){   // keep the stored ranks (end screen) as fresh as the board just loaded
     const M=lbs(),r=[j.me.rank,j.total,j.me.pct];
     if(b==='d'+DAY&&M.d===DAY)M.rd=r;else if(b==='w'+WEEK&&M.wk&&M.wk[0]===WEEK)M.re=r;
     store.set('pulse_lb',M);
   }
-  // a row: rank, flag and name, the Daily grid in small or the Endless shape count, score
-  const row=(e,i)=>`<li class="${e.me?'me':''}"><span class="rk">${i}</span><span class="nm">${e.c?`<span class="fl" title="${esc(land(e.c))}">${flag(e.c)}</span>`:''}${esc(e.n)}</span>${e.r?`<span class="mini">${[...e.r].map(g=>`<i style="background:${GR[+g][3]}"></i>`).join('')}</span>`:e.h?`<small>${rings(e.h)}</small>`:''}<span class="sc">${e.s}</span></li>`;
+  // a row: rank, flag and name, the Daily grid in small or the Endless shape count, score; an Endless
+  // row that can be challenged ends in the swords button (k), with its challengers once there are
+  // some (x: tried, beat); on a challenge's board the swords mark the run challenged (o)
+  const row=(e,i)=>`<li class="${e.me?'me':''}"><span class="rk">${i}</span><span class="nm">${e.o?SW2:''}${e.c?`<span class="fl" title="${esc(land(e.c))}">${flag(e.c)}</span>`:''}${esc(e.n)}</span>${e.r?`<span class="mini">${[...e.r].map(g=>`<i style="background:${GR[+g][3]}"></i>`).join('')}</span>`:e.h?`<small>${rings(e.h)}</small>`:''}<span class="sc">${e.s}</span>${!c&&Number.isInteger(e.k)?`<button type="button" class="cx${e.x?' on':''}" data-k="${e.k}" data-b="${b}" aria-label="${e.me?'Challenge friends with your run':'Challenge '+esc(e.n)}${e.x?`, ${e.x[0]} tried, ${e.x[1]} beat it`:''}">${SW2}${e.x?e.x[0]:''}</button>`:''}</li>`;
   let h=j.top.map((e,i)=>row(e,i+1)).join('');
-  if(j.me&&(!j.me.rank||j.me.rank>j.top.length))h+=`<li class="gap">···</li>`+row({n:L.n,c:j.me.c,s:j.me.s,me:1},j.me.rank?num(j.me.rank):j.me.pct+'%');   // own row below the top 50
+  if(j.me&&(!j.me.rank||j.me.rank>j.top.length))h+=`<li class="gap">···</li>`+row({...j.me,n:L.n,me:1},j.me.rank?num(j.me.rank):j.me.pct+'%');   // own row below the top 50
   $('lbL').innerHTML=h;$('lbL').dataset.b=key;
   const n=j.total,who=n===1?'player':'players',where=(cc?' in '+land(cc):'')+(t==='d'?' today':LBW?' this week':'');
   // own score not on the server yet: being posted, or the last try failed (it tries again)
   const wt=lbWait(t);
+  if(c){$('lbS').textContent=wt&&lbBusy?'Posting your score…':wt?"Couldn't post your score yet. It will try again.":CH.mine?'Your run. Send it to friends and see who beats it.':j.me?`You're ${place(j.me.rank,j.me.pct)} of ${num(n)}`:'';return}
   $('lbS').textContent=wt&&lbBusy?'Posting your score…':wt?"Couldn't post your score yet. It will try again.":j.me?(j.me.rank?`You're #${num(j.me.rank)} of ${num(n)} ${who}${where}`:`You're in the top ${j.me.pct} % of ${num(n)} ${who}${where}`):n?`${num(n)} ${who}${where}`:`No scores yet${where}. Be the first.`;
 }
+/* ---------- challenges ----------
+   Every Endless run on a board can be challenged (the swords on its row): the challenge is a copy of
+   that run on the server (/chal, made on first use) with its seed, so a challenger plays the same
+   shapes and their score lands on the challenge's own board (c<id>), shown in the leaderboard as
+   the challenge view (LBT 'c'). The first try per player counts, a challenge never counts for the
+   Endless boards (its seed is known), the player challenged can't try their own. The link ?c=<id>
+   opens a challenge (chLink(), the share text). pulse_ch: ids of challenges played here (a later
+   try never posts); pulse_lbc: first tries waiting to be posted ({c,tok,taps,s}). */
+const SW2='<svg class="sw2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l11 11M20 4L9 15M13 17l4 4M11 17l-4 4M15.5 13.5l3 3M8.5 13.5l-3 3"/></svg>';
+const chLink=id=>URL_+'?c='+id;
+// the head of the challenge view: who, their score, how many took it on, Play and Share
+function chHead(){
+  const C=CH,played=C.done||C.id in store.get('pulse_ch',{});
+  $('lbCn').textContent=(C.mine?'Your run':(C.c?flag(C.c)+' ':'')+C.n)+' · '+rings(C.h);
+  $('lbCs').textContent=C.s;
+  $('lbCh').textContent=C.tried?`${num(C.tried)} tried · ${num(C.beat)} beat it`:'Nobody has tried yet';
+  $('bChP').classList.toggle('hide',!!C.mine);
+  $('chPT').textContent=played?'Play again':'Play';
+  $('chPS').textContent=played?'Only your first try counts':!lbs().n?'Enter a name below to post your score':'Same shapes · your first try counts';
+  $('bChS').className=C.mine?'b1':'b2';$('chST').textContent='Share challenge';
+  if(!C.mine&&!played)chTok(C.id);
+}
+// open a challenge: q = {b, r} (a row's swords) or {id} (a link); from a board, Back returns there
+async function chOpen(q){
+  const L=lbs(),was=LBF?LBT:null;
+  if(!LBF){LBF=G.mode==='over'?'end':'menu';if(LBF==='menu'){G.mode='lb';G.ring=null}show('lb')}
+  if(!was){$('lbTabs').classList.add('hide');$('lbF').innerHTML='';$('lbL').innerHTML='';$('lbL').dataset.b='';$('lbJ').classList.add('hide');$('lbW').classList.add('hide');$('lbH').textContent='Challenge'}
+  $('lbS').textContent='Loading…';
+  let j;try{j=await lbReq('/chal',{...q,p:L.p||undefined})}
+  catch(e){$('lbS').textContent=e&&e.error==='gone'?'This challenge is gone':e&&e.error==='off'?'The leaderboard is switched off for now':"Can't reach the leaderboard right now";return}
+  if(!LBF)return;
+  CH=j;LBP=was&&was!=='c'?was:LBP;lbJoin(false);$('lb').scrollTop=0;lbTab('c');
+}
+function chPlay(){if(!CH||CH.mine)return;LBF=null;LBP=null;G.ch=CH;tutDone()?start('endless'):tutorial('endless')}
+act('bChP',chPlay);
+$('bChS').onclick=async()=>{
+  if(!CH)return;const C=CH,txt=(C.mine?`Beat my ${C.s} in PULSE ⚔`:`Beat ${C.n}'s ${C.s} in PULSE ⚔`)+'\n'+chLink(C.id),ok=m=>{$('chST').textContent=m;setTimeout(()=>{$('chST').textContent='Share challenge'},1800)};
+  try{if(navigator.share&&matchMedia('(pointer:coarse)').matches){await navigator.share({text:txt});ach('share');return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(txt);ok('Link copied');ach('share')}catch(e){$('lbS').textContent=chLink(C.id)}
+};
 $('lb').addEventListener('click',e=>{
+  const cx=e.target.closest('.cx');if(cx){chOpen({b:cx.dataset.b,r:+cx.dataset.k});return}
   const tb=e.target.closest('[data-lb]');if(tb){if(tb.dataset.lb!==LBT)lbTab(tb.dataset.lb);return}
   const f=e.target.closest('[data-f]');
   if(f){const k=f.dataset.f;if(k==='w'||k==='a')LBW=k==='w';else LBC=k==='c';lbTab(LBT);return}
@@ -1625,6 +1724,8 @@ function lbShow(){for(const b of document.querySelectorAll('.lbo'))b.classList.t
 lbShow();
 
 retro();menu();requestAnimationFrame(frame);
+// a challenge link (?c=<id>): open it at once; the address goes back to the plain one
+{const c=new URLSearchParams(location.search).get('c');if(c&&/^[\w-]{8}$/.test(c)){try{history.replaceState(null,'',location.pathname)}catch(e){}if(LB_)chOpen({id:c})}}
 lbRetry();addEventListener('online',lbRetry);document.addEventListener('visibilitychange',()=>{if(!document.hidden)lbRetry()});
 // Audio unlock. Browsers only let sound start inside a user gesture, and on phones pointerdown does not
 // count (touchend/pointerup/click do), so the first tap on Daily/Endless used to stay silent. Try on

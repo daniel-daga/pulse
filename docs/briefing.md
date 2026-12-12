@@ -59,7 +59,7 @@ Werbung.
 
 | Hook | Idee | Aufwand |
 | --- | --- | --- |
-| Duell-Link (nächstes Feature) | Seed und eigener Lauf in der URL, der Freund spielt gegen deinen Geist | gering |
+| Duell-Link | Gebaut 2026-12-12 als Challenge statt Geist (braucht den Leaderboard-Server): jeder Endless-Lauf im Leaderboard lässt sich herausfordern und als Link `?c=<id>` teilen, man spielt dieselben Formen gegen den Score, der erste Versuch zählt, eigenes Brett pro Challenge, Zähler „versucht / geschlagen“ an der Zeile. Ursprüngliche Idee: Seed und eigener Lauf in der URL, der Freund spielt gegen deinen Geist | mittel |
 | Timing-Typ | Gebaut 2026-12-12 als 🎯 Sniper / ⚡ Rusher / 🐢 Lingerer / 🎲 Wildcard plus „6 ms off“ (eigene Zeile unter dem Raster, im Endscreen und auf der Karte). Idee: Sniper / Rusher / Zögerer / Chaot plus „Ø 6 ms daneben“ in der Share-Zeile | gering |
 | Ring-Kette | Mini-Rangliste im `#`-Teil der URL, bis etwa 20 Glieder, nur für die Daily des Tages | mittel |
 | Auto-Clip | 6-Sekunden-Clip im Hochformat per Nachrendern und MediaRecorder; braucht eigene Domain, iOS Safari testen | mittel |
@@ -215,7 +215,7 @@ Reihenfolge: Salve in Endless bauen, am Handy testen, erst dann über den Daily-
 ## Roadmap
 
 1. Prototyp am Handy spielen, Schwierigkeit justieren (Treffer-Fenster, Tempo)
-2. Duell-Link einbauen
+2. Duell-Link einbauen (als Challenge gebaut 2026-12-12)
 3. Eigene Domain und kostenloses Hosting (GitHub Pages oder Netlify)
 4. Soft-Launch im Freundeskreis, messen ob Ergebnisse geteilt werden
 5. Kurze TikTok-Clips mit Blind-Runden und Perfect-Serien
