@@ -26,9 +26,8 @@ Rules-Bit in `m` (wie `RV`, `RTK`, `RSR`), damit alte Seeds, Tokens und Challeng
 
 | Was | Warum / Stand | Quelle |
 | --- | --- | --- |
-| **Daily Twist** | Ab Stichtag stellt jeder Daily eine Formart (oder einen Mutator) in den Mittelpunkt, z. B. Montag Salvo. Twist in der Share-Zeile (`PULSE #23 · Salvo 840/1000`): alle reden am selben Tag über dasselbe. Stärkster offener Viralitätshebel; die Formarten dafür gibt es jetzt alle. Eine Passage bleibt ein Quadrat | Briefing 12-10, 12-12 |
-| **Daily-Aufgaben** | Tägliche Präzisionsaufgabe mit eigenem Highscore. Passt als Variante in den Daily Twist, nicht als zweiter täglicher Modus | Playtest 12-12 |
-| **Stats-Screen (lokal)** | Läufe, Perfects, Serien, Verlauf; dazu Profil pro Formart („auf Reverse 14 ms zu früh“, baut auf `timing()` auf) mit Sprung in Practice für die schwächste Art. Nur lokal, sonst Konflikt mit „kein Tracking“. Grundlage gibt es: `pulse_stat` (`{p,c}`) | Playtest 12-12, Briefing 12-12 |
+| **Daily aus 10 Passagen** | Ab Stichtag (`d >= N`) ist der Daily 10 *Passagen* statt 10 Formen: eine Passage ist eine Einzelform, Salve, Finte, Converge oder Scatter und zählt mit ihrer gemittelten Note (wie heute die Salve). Max 1000, `REP`, Flawless und 2×5-Raster bleiben, die Regeln ändern sich nicht. Statt Zufallspool komponiert wie ein Level, *erst beibringen, dann prüfen*: Einstieg (Einzelformen) → Einführung (die 2 Arten des Tages, aus dem Datum gewürfelt, jede zuerst allein) → Wendung (kombiniert oder gegen die Erwartung) → Finale (eine große Passage). Neulinge lernen so durch den Aufbau, ohne Erklärtext. Über die Tage kommen alle Formarten dran, keine Thementage. Gegen Vorhersehbarkeit (Owner-Einwand): nur die Reihenfolge *beibringen vor prüfen* ist fest, sonst variiert alles per Datum: Länge der Akte (Einstieg 1–3, Einführung 2–4 Passagen), Art der Wendung (aus mehreren Mustern: kombinieren, Finte, Tempowechsel, Umkehr, Pause vor dem Finale …), Form des Finales; manchmal kommt die Wendung früh, manchmal ist das Finale klein und die Wendung der Höhepunkt. Offen: Musterkatalog, Stichtag, `server/replay.js` für `kind:'daily'` mit allen Arten, `rules.js` neu | Owner 12-12 |
+| **Endless-Verträge** | Arbeitsteilung: Daily = was alle teilen, Endless = worin man besser wird. Jeden Tag 3 Verträge, für alle gleich (aus dem Datum), über mehrere Läufe zu erfüllen, aber nur über Qualität, nicht Masse („5 Locks Perfect“, „3 Finten ohne Fehltipp“, „eine 4er-Salve nur Perfect“). Ein Vertrag kann Level verlangen (Lock erst ab Level 2): Grund, tiefer zu kommen. Kein drittes Fortschrittssystem: Fortschritt als Toast im Lauf, erfüllte Verträge zählen auf Achievements, ein nicht geschaffter Vertrag führt mit einem Tap in Practice zu genau dieser Art. Nur lokal (`pulse_q`), kein Server. Offen: Vertragskatalog, wo sie im Menü stehen (minimaler Text) | Playtest 12-12, Owner 12-12 |
 | **Strobe / Blind mehrfach** | Blind-Variante: Form blendet mehrmals im Flug ein und aus, ggf. auf dem Beat. Reine Optik, Endless | Playtest 12-12, Briefing 12-12 |
 | **Mutierende Form** | Form wechselt im Flug ihre Gestalt (Kreis → Dreieck). Reine Optik, Morph gibt es schon (`morphPath()`) | Playtest 12-12 |
 | **Eigene Domain** | Nötig für Auto-Clip und App-Store; og-Tags, `TS_HOSTS` und Turnstile-Hostname ziehen mit. `entscheiden`: bleibt der Name Pulse? | Roadmap, offene Frage |
@@ -83,6 +82,7 @@ Kurz, mit Datum (2026); Details in `CLAUDE.md` und im Code.
 | Salven aufbauen (*Playtest*) | erste Salve 2er, jede weitere höchstens +1 (`RSR`); auf Branch `claude/salvo-ramp`, noch nicht in `main` | 12-12 |
 | Hosting | GitHub Pages (Repo öffentlich) | 12-10 |
 | Weltweiter Live-Wert | Leaderboard mit „top N %“ deckt das ab (Vorschlag: erledigt) | 12-11 |
+| Stats-Screen (lokal) | Tab „Stats“ im Achievements-Screen: Daily/Endless-Kacheln mit Verlauf, Perfects und Grade-Anteile, pro Formart Trefferquote und Timing („29 ms off, early“), Button in Practice für die schwächste Art. Endless-Verlauf und Formart-Zahlen erst ab jetzt (Dailies nachgerechnet) | 12-12 |
 
 ## Verworfen
 
@@ -98,4 +98,6 @@ Kurz, mit Datum (2026); Details in `CLAUDE.md` und im Code.
 | Zwei-Daumen-Bedienung (Bildschirmhälften) | bricht das Ein-Tap-Prinzip (Vorschlag; Scatter löst es mit einem Tipp) | – |
 | „Hard Mode“-Schalter im Menü | Schwierigkeit als Kurve in Endless, nicht als Schalter | 12-10 |
 | Eigene Boards für Mutators | eine Ladder, Ausgleich über `MB` | 12-12 |
+| Daily Twist (Thementage, z. B. Salvo-Montag) | Owner: lieber alle Formarten im Daily, ohne Rhythmus oder Thementage; ersetzt durch „Daily aus 10 Passagen“ | 12-12 |
+| Längerer Daily (z. B. 15 Formen) | bricht 1000 Punkte, `REP`, Flawless und das 2×5-Raster; mehr Inhalt kommt stattdessen aus Passagen | 12-12 |
 | Stats durch Messung von außen | widerspricht „kein Tracking“ | 12-12 |

@@ -134,7 +134,7 @@ the code.
   fewer than 10 entries in `r` = a Daily left halfway, which the menu offers to continue — the RNG
   is restored by replaying `spec()` for the shapes already played), `pulse_tut` (tutorial done),
   `pulse_ach` (achievement id -> unlock time), `pulse_achv` (`{a,l,m}`: when each tab of the Achievements screen was
-  last opened; newer unlocks get a dot there, on the tab and on the menu link; old saves: one number), `pulse_stat` (`{p,c}`: Perfects in total, longest Perfect run),
+  last opened; newer unlocks get a dot there, on the tab and on the menu link; old saves: one number), `pulse_stat` (`{p,c,sh,v,k,r,eh}`: Perfects in total, longest Perfect run, shapes with a Perfect, `k` per kind of shape (`kOf()`: PT keys plus `in` plain and `wob`) `[taps, Perfect, Great, Okay, Miss, timed taps, sum ms off signed, sum ms off]` written by `rec()` in `judge()` for real runs, `r` Endless runs, `eh` last 30 Endless runs `[points, shapes]`; `v` = `k` was rebuilt once from the Dailies' tap times in `retro()`),
   `pulse_look` (`{t,b,m}`: chosen theme, Perfect burst, jukebox song; no `m` = shuffle), `pulse_mut`
   (mutator bits picked for Endless; only unlocked ones count, `mutOn()`), `pulse_seen` (`{b,v}`: bits of
   `PT` met in a Daily/Endless run, bits already shown in the Practice sheet).
@@ -168,9 +168,12 @@ the code.
   Looks are cosmetic only and must never touch `spec()`, `rad()` or any RNG. `ach(id)` unlocks and
   queues a toast (`#toast`); `milestones()` checks the counted ones (streak, Endless shapes, Perfect
   runs/totals); `retro()` at load silently credits play from before achievements existed. Screen:
-  "Achievements" tile in the menu (`achScreen()`, mode `ach`), three tabs (`tab()`): Achievements
+  "Achievements" tile in the menu (`achScreen()`, mode `ach`), four tabs (`tab()`): Achievements
   (the list, opens first), Looks (theme and burst pickers), Music (jukebox: shuffle or one song on
-  repeat in runs, `jbox()`; a tap previews it). New things are marked with the dot, never a badge.
+  repeat in runs, `jbox()`; a tap previews it), Stats (`stats()`, local only: Daily and Endless tiles
+  with a small bar chart each, Perfects and grade split, then accuracy (mean points) and timing per
+  kind of shape from `ST.k`; the weakest open kind with 8+ taps under 95 % gets a "Practice X" button,
+  hidden when opened from pause). New things are marked with the dot, never a badge.
 - Now playing (`#np`, `npUp()`, polled by the music scheduler): song name at the bottom edge. In a
   run only a faint label (`pointer-events:none`, the whole screen is the tap target; hidden while the
   hint shows and in the warm-up); on menu and pause a button in the top bar, between the corner
