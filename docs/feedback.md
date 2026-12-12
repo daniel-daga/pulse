@@ -22,3 +22,6 @@ Gesammeltes Feedback aus Playtests, neueste oben. Nur notiert, noch nichts gebau
 - **Schwierigkeitsgrade.** Vermutlich verschiedene Stufen. Noch offen: was sich ändert (Treffer-
   Fenster `GR`, Tempo) und wie das zu Daily und Leaderboard passt (ein geteilter Seed braucht
   gleiche Regeln für alle).
+- **Eigene Ladders.** Schwierigkeitsgrade brauchen wohl je ein eigenes Leaderboard, ebenso die
+  Modifikationen (Training/Effekt-Varianten). Das hieße neue Boards in `server/` (heute `d<N>`,
+  `w<N>`, `e`) und im Replay (`rules.js`).
