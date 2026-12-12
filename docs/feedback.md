@@ -10,4 +10,6 @@ Gesammeltes Feedback aus Playtests, neueste oben. Nur notiert, noch nichts gebau
   Decoy, Lock …) gezielt üben können.
 - **Daily-Aufgaben.** Tägliche Aufgaben, bei denen man mit Präzision High Scores machen kann.
 - **Firefox-Hänger.** In Firefox gab es einen Hänger, muss untersucht werden. Aufgetreten in
-  Endless, Level 10. Noch offen: Version, Gerät, kurzes Ruckeln oder Einfrieren.
+  Endless, Level 10, Firefox am PC, neueste Version. Noch offen: kurzes Ruckeln oder Einfrieren.
+- **Blind mehrfach.** Blind-Formen nicht nur am Ende unsichtbar, sondern mehrmals während des
+  Flugs ein- und ausblenden.
