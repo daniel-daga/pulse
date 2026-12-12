@@ -4,7 +4,9 @@
 -- first post; no IP, no account. flag: 0 = shown; else hidden from everyone but its player (bits:
 -- 1 machine-exact taps, 2 taps too steady, 4 posted too fast, 8 banned; see worker.js). spread: how
 -- far the run's taps scatter, in ms (replay.js spreadOf; null under 10 taps), kept for review.
--- A database made before flag/spread existed: run migrate-1.sql once, then this file.
+-- mut: the mutators of an Endless run (bits, see MB in index.html; 0 = none, always 0 for a Daily).
+-- A database made before flag/spread existed: run migrate-1.sql once; before mut: migrate-2.sql once;
+-- then this file.
 CREATE TABLE IF NOT EXISTS scores (
   board TEXT NOT NULL,
   pid TEXT NOT NULL,
@@ -16,6 +18,7 @@ CREATE TABLE IF NOT EXISTS scores (
   at INTEGER NOT NULL,
   flag INTEGER NOT NULL DEFAULT 0,
   spread REAL,
+  mut INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (board, pid)
 );
 DROP INDEX IF EXISTS scores_rank;

@@ -7,7 +7,7 @@ with `LB_ = ''` in `index.html` all leaderboard UI is hidden.
 
 Per player and board (`d<N>` = Daily #N, `w<N>` = Endless week N, `e` = Endless all time): a random
 player id (made by the game on the first post, not tied to anything), the chosen name, the country
-Cloudflare reads from the request (`request.cf.country`), score, Endless shape count, Daily grade
+Cloudflare reads from the request (`request.cf.country`), score, Endless shape count and mutators (`mut`), Daily grade
 grid, time, and for review a hidden-flag and how far the run's taps scatter (`spread`, ms). No IP, no
 cookies, no account. Nothing is sent until a player enters a name. Rate
 limits count requests per IP (Cloudflare's counter, nothing stored here).
@@ -86,7 +86,7 @@ cd server
 npm install
 npx wrangler login
 npx wrangler d1 create pulse-lb          # copy the database_id into wrangler.toml
-npx wrangler d1 execute pulse-lb --remote --file schema.sql   # a database from before 2026-12-12: migrate-1.sql first
+npx wrangler d1 execute pulse-lb --remote --file schema.sql   # a database from before 2026-12-12: migrate-1.sql first; from before 2026-12-13: migrate-2.sql first
 openssl rand -hex 32 | npx wrangler secret put LB_KEY   # signs Endless run tokens
 npx wrangler secret put TS_SECRET        # Turnstile secret key (below)
 npx wrangler deploy                      # prints https://pulse-lb.<you>.workers.dev

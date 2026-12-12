@@ -1,8 +1,9 @@
 // Pulse leaderboard: a Cloudflare Worker with a D1 database (see server/README.md).
 //   GET  /ping -> {on} (health check; the game does not call it). LB_OFF="1" (wrangler.toml [vars]):
 //        on is false and the other routes answer 503 {error:'off'}
-//   GET  /top?b=d12|w3|e[&c=AT]  -> {top:[{n,c,s,h,r,me}], me:null, total, cc}
-//   POST /top {b, c?, p} -> the same with the player's own row (me:{rank,pct,s,c}, top[].me). The
+//   GET  /top?b=d12|w3|e[&c=AT]  -> {top:[{n,c,s,h,r,m,me}], me:null, total, cc} (m: mutators of an
+//        Endless row, left out if none)
+//   POST /top {b, c?, p} -> the same with the player's own row (me:{rank,pct,s,c,m}, top[].me). The
 //        player id goes in the body, never in a URL (URLs end up in logs, and the id is the key to
 //        /forget); a p in the query string is ignored. c filters to one country; cc is the caller's
 //        country as Cloudflare sees it.
@@ -131,7 +132,7 @@ async function top(env, req, q) {
   let hit = CACHE.get(key);
   if (!hit || now - hit.t > TTL) {
     const f = c ? ' AND cc=?' : '', args = c ? [b, c, TOP] : [b, TOP];
-    const { results } = await env.DB.prepare(`SELECT name, cc, score, shapes, res, pid, at FROM scores WHERE board=?${f} AND flag=0 ORDER BY score DESC, at LIMIT ?`).bind(...args).all();
+    const { results } = await env.DB.prepare(`SELECT name, cc, score, shapes, res, mut, pid, at FROM scores WHERE board=?${f} AND flag=0 ORDER BY score DESC, at LIMIT ?`).bind(...args).all();
     hit = { t: now, rows: results, total: await total(env.DB, b, c) };
     if (CACHE.size >= MAXC) for (const [k, v] of CACHE) if (now - v.t > TTL) CACHE.delete(k);
     if (CACHE.size >= MAXC) CACHE.clear();
@@ -140,20 +141,20 @@ async function top(env, req, q) {
   let me = null, tot = Math.max(hit.total, hit.rows.length), rows = hit.rows;
   if (PID.test(p)) {
     const i = rows.findIndex(r => r.pid === p);   // in the top list: the rank is its place there
-    if (i >= 0) me = { rank: i + 1, pct: null, s: rows[i].score, c: rows[i].cc };
+    if (i >= 0) me = { rank: i + 1, pct: null, s: rows[i].score, c: rows[i].cc, m: rows[i].mut || undefined };
     else {
-      const row = await env.DB.prepare('SELECT name, cc, score, shapes, res, at, flag FROM scores WHERE board=? AND pid=?').bind(b, p).first();
+      const row = await env.DB.prepare('SELECT name, cc, score, shapes, res, mut, at, flag FROM scores WHERE board=? AND pid=?').bind(b, p).first();
       if (row && (!c || row.cc === c)) {
         if (row.flag) {   // hidden: its player alone sees it, in the top list at the place it would have
           let j = rows.findIndex(r => r.score < row.score || (r.score === row.score && r.at > row.at));
           if (j < 0 && rows.length < TOP) j = rows.length;
-          if (j >= 0) { rows = [...rows.slice(0, j), { ...row, pid: p }, ...rows.slice(j)].slice(0, TOP); me = { rank: j + 1, pct: null, s: row.score, c: row.cc }; tot = Math.max(hit.total + 1, rows.length); }
+          if (j >= 0) { rows = [...rows.slice(0, j), { ...row, pid: p }, ...rows.slice(j)].slice(0, TOP); me = { rank: j + 1, pct: null, s: row.score, c: row.cc, m: row.mut || undefined }; tot = Math.max(hit.total + 1, rows.length); }
         }
-        if (!me) { const r = await rank(env.DB, b, row.score, row.at, c, hit.total, row.flag); me = { rank: r.rank, pct: r.pct, s: row.score, c: row.cc }; tot = r.total; }
+        if (!me) { const r = await rank(env.DB, b, row.score, row.at, c, hit.total, row.flag); me = { rank: r.rank, pct: r.pct, s: row.score, c: row.cc, m: row.mut || undefined }; tot = r.total; }
       }
     }
   }
-  const top = rows.map(r => ({ n: r.name, c: r.cc || undefined, s: r.score, h: r.shapes, r: r.res, me: r.pid === p || undefined }));
+  const top = rows.map(r => ({ n: r.name, c: r.cc || undefined, s: r.score, h: r.shapes, r: r.res, m: r.mut || undefined, me: r.pid === p || undefined }));
   return json({ top, me, total: tot, cc: ccOf(req) || undefined }, 200, { 'Cache-Control': 'no-store' });
 }
 
@@ -178,17 +179,17 @@ async function start(env, req) {
   return json({ seed, tok: await sign(env, seed, Math.floor(Date.now()), m) });
 }
 
-// Endless: keep the better of the stored and the new score, with its flag and spread; name and
+// Endless: keep the better of the stored and the new score, with its flag, spread and mutators; name and
 // country follow the latest post. Nothing to write if nothing changes (old: the row as read before;
 // the batch itself does not depend on it, so a stale read costs nothing but a needless write).
-function best(db, board, p, n, cc, run, flag, at, old) {
+function best(db, board, p, n, cc, run, flag, at, old, mu) {
   if (old && run.score <= old.score && old.name === n && old.cc === cc) return [];
   const better = c => `${c}=CASE WHEN excluded.score>score THEN excluded.${c} ELSE ${c} END`;
   return [...histRow(db, board, p, -1),
-    db.prepare(`INSERT INTO scores (board,pid,name,cc,score,shapes,res,at,flag,spread) VALUES (?1,?2,?3,?4,?5,?6,'',?7,?8,?9)
+    db.prepare(`INSERT INTO scores (board,pid,name,cc,score,shapes,res,at,flag,spread,mut) VALUES (?1,?2,?3,?4,?5,?6,'',?7,?8,?9,?10)
       ON CONFLICT(board,pid) DO UPDATE SET name=excluded.name, cc=excluded.cc,
-        ${['shapes', 'at', 'flag', 'spread'].map(better).join(', ')},
-        score=MAX(score, excluded.score)`).bind(board, p, n, cc, run.score, run.shapes, at, flag, run.spread),
+        ${['shapes', 'at', 'flag', 'spread', 'mut'].map(better).join(', ')},
+        score=MAX(score, excluded.score)`).bind(board, p, n, cc, run.score, run.shapes, at, flag, run.spread, mu),
     ...histRow(db, board, p, 1)];
 }
 // w writes off today's budget (UTC day): false if they don't fit under LB_WRITES; must: take them
@@ -247,7 +248,7 @@ async function post(env, req) {
     return json({ ...(await rank(db, b, row.score, row.at, '', null, row.flag)), s: row.score });
   }
   const week = weekNow(t0), wb = 'w' + week;   // the week the run started in
-  const q2 = [...best(db, 'e', p, n, cc, run, flag, at, await get('e')), ...best(db, wb, p, n, cc, run, flag, at, await get(wb))];
+  const q2 = [...best(db, 'e', p, n, cc, run, flag, at, await get('e'), mu), ...best(db, wb, p, n, cc, run, flag, at, await get(wb), mu)];
   if (q2.length) { await db.batch(q2); bust('e'); bust(wb); }
   const [ra, rw] = [await get('e'), await get(wb)];
   const A = await rank(db, 'e', ra.score, ra.at, '', null, ra.flag), Wk = await rank(db, wb, rw.score, rw.at, '', null, rw.flag);

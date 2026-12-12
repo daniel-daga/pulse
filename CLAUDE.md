@@ -114,7 +114,10 @@ the code.
   `pulse_achv.x`). Shown as `mutTag()` (`🙈⏩ +80 %`) on the Endless button, HUD sub line, pause,
   end label, card and share text. Leaderboard: same boards; the post carries `m`, the server replays
   with it, and `/start {m}` signs it into the token (`'r|seed|t|m'`; `m` = 0 signs as before), so a
-  run can't be posted with mutators it didn't have (Blind and No shield would be free points).
+  run can't be posted with mutators it didn't have (Blind and No shield would be free points). Each
+  row keeps the mutators of its best run (`mut` column, `/top` answers `m`), shown as emoji under the
+  name (`.mu`). One ladder on purpose (as osu! and Beat Saber: modifiers scale the score, icons show
+  them): a small player base split in two leaves both boards empty; balance via `MB` instead.
 - Achievements + unlocks: `ACH` (42, earned only by playing, sharing or placing on the leaderboard; no real money, ever; ids in
   `SECRET` show as ??? until unlocked; per-run counts in `G.run`, Perfect per shape in `ST.sh`).
   Leaderboard ones (`LBA`, dropped from `ACH` when `LB_` is empty) come from `lbAch()`, fed by

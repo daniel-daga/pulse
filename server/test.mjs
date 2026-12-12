@@ -423,6 +423,18 @@ await t('mutators: change the run, add their bonus, and are signed into the toke
   for (const x of [{}, { tok }, { tok, m: 1 }, { tok, m: 7 }]) assert.equal((await call('POST', '/post', { ...base, ...x })).st, 400);
   const ok = await call('POST', '/post', { ...base, tok, m });
   assert.equal(ok.st, 200, JSON.stringify(ok.j)); assert.equal(ok.j.s, run.s);
+  // the board shows the run's mutators; a later, lower run without them leaves them as they were,
+  // a better one without them replaces them
+  const mOf = async () => { const { own } = await seen('e', pid(700)); return [own.top.find(r => r.me)?.m, own.me.m]; };
+  assert.deepEqual(await mOf(), [3, 3]);
+  const lo = make('endless', 911, 3, .012), { j: { tok: tl } } = await startRun(911);
+  now += 60e3; assert.equal((await call('POST', '/post', { ...base, seed: 911, taps: lo.taps, s: lo.s, tok: tl })).st, 200);
+  assert.deepEqual(await mOf(), [3, 3]);
+  const hi = make('endless', 912, 60, .012), { j: { tok: th } } = await startRun(912);
+  assert.ok(hi.s > run.s); now += hi.dur * 1000;
+  assert.equal((await call('POST', '/post', { ...base, seed: 912, taps: hi.taps, s: hi.s, tok: th })).st, 200);
+  assert.deepEqual(await mOf(), [undefined, undefined]);
+  assert.equal(db.prepare("SELECT mut FROM scores WHERE board='e' AND pid=?").get(pid(700)).mut, 0);
   // a token asked for without mutators can't post a run with them
   const plain = make('endless', 910, 20, .012, 1), { j: { tok: t0 } } = await startRun(910);
   now += plain.dur * 1000;

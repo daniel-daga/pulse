@@ -242,6 +242,7 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 #lbF button{min-height:32px;padding:4px 12px;border-radius:999px;background:none;flex-direction:row;font-size:13px;font-weight:600;white-space:nowrap}
 #lbF button[aria-pressed="true"]{background:color-mix(in srgb,var(--neon) 22%,transparent);box-shadow:inset 0 0 0 1.5px var(--neon)}
 .lbl .fl{margin-right:7px}
+.lbl .mu{display:block;font-size:11px;line-height:1.2;letter-spacing:.05em;opacity:1}   /* mutators of an Endless run, as emoji under the name */
 </style>
 <section class="ov hide" id="lb">
   <button id="bLbX" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -1676,10 +1677,11 @@ async function lbTab(t){
     if(b==='d'+DAY&&M.d===DAY)M.rd=r;else if(b==='w'+WEEK&&M.wk&&M.wk[0]===WEEK)M.re=r;
     store.set('pulse_lb',M);
   }
-  // a row: rank, flag and name, the Daily grid in small or the Endless shape count, score
-  const row=(e,i)=>`<li class="${e.me?'me':''}"><span class="rk">${i}</span><span class="nm">${e.c?`<span class="fl" title="${esc(land(e.c))}">${flag(e.c)}</span>`:''}${esc(e.n)}</span>${e.r?`<span class="mini">${[...e.r].map(g=>`<i style="background:${GR[+g][3]}"></i>`).join('')}</span>`:e.h?`<small>${rings(e.h)}</small>`:''}<span class="sc">${e.s}</span></li>`;
+  // a row: rank, flag and name, the Daily grid in small or the Endless shape count, its mutators, score
+  const mt=m=>{const ok=Number.isInteger(m)&&m>0&&m<=MALL;return ok?`<small class="mu" title="${MUT.filter((q,i)=>m>>i&1).map(q=>q[1]).join(', ')}" aria-label="Mutators: ${MUT.filter((q,i)=>m>>i&1).map(q=>q[1]).join(', ')}">${MUT.filter((q,i)=>m>>i&1).map(q=>q[0]).join('')}</small>`:''};
+  const row=(e,i)=>`<li class="${e.me?'me':''}"><span class="rk">${i}</span><span class="nm">${e.c?`<span class="fl" title="${esc(land(e.c))}">${flag(e.c)}</span>`:''}${esc(e.n)}${mt(e.m)}</span>${e.r?`<span class="mini">${[...e.r].map(g=>`<i style="background:${GR[+g][3]}"></i>`).join('')}</span>`:e.h?`<small>${rings(e.h)}</small>`:''}<span class="sc">${e.s}</span></li>`;
   let h=j.top.map((e,i)=>row(e,i+1)).join('');
-  if(j.me&&(!j.me.rank||j.me.rank>j.top.length))h+=`<li class="gap">···</li>`+row({n:L.n,c:j.me.c,s:j.me.s,me:1},j.me.rank?num(j.me.rank):j.me.pct+'%');   // own row below the top 50
+  if(j.me&&(!j.me.rank||j.me.rank>j.top.length))h+=`<li class="gap">···</li>`+row({n:L.n,c:j.me.c,s:j.me.s,m:j.me.m,me:1},j.me.rank?num(j.me.rank):j.me.pct+'%');   // own row below the top 50
   $('lbL').innerHTML=h;$('lbL').dataset.b=key;
   const n=j.total,who=n===1?'player':'players',where=(cc?' in '+land(cc):'')+(t==='d'?' today':LBW?' this week':'');
   // own score not on the server yet: being posted, or the last try failed (it tries again)
