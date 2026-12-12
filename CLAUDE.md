@@ -59,8 +59,8 @@ the code.
   (the 4th higher) and a flash as it lands. `rad()` is that of a plain shape arriving at `N*P`, so
   grading, auto-miss, `timing()` and the server replay are unchanged. `spec()` turns a `'wob'` into it
   only with the rules bit `RTK` = 2048 in `m` (every Endless run since 2026-12-13, `runM()`, like
-  `RV`) and in the Daily from #6; without it the old Wobble (`rad()` adds a sine, 0.3x-1.7x; `w`:
-  1.25 periods, Daily #5 and Endless without `RTK`; no `w` = fixed 5, older Dailies). Warm-up and
+  `RV`) and in the Daily from #5; without it the old Wobble (`rad()` adds a sine, 0.3x-1.7x; `w`:
+  1.25 periods, Endless without `RTK`; no `w` = fixed 5, older Dailies). Warm-up and
   Practice use the Tick. Achievement `wob3` ("On the beat") counts both.
 - Endless levels (in `spec()`): 10 shapes each. Speed climbs through a level (+0.035 per shape) and
   drops back at the next, each level starting 0.18 faster than the last up to 0.6 (level 3 on).

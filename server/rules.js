@@ -63,12 +63,12 @@ function spec(n,rnd,kind,m,d){
       const up=rnd()<.5?0:1;return{type:'salvo',cv:1,up,rt,r0:.62,v:v*.8,n:2,at:[0,.3+rnd()*.15],no:-1,k:0,sub:[]};
     }
   }
-  // Tick (Endless with the rules bit RTK, Daily from #6 on; playtest: the Wobble was too hard): drawn in
+  // Tick (Endless with the rules bit RTK, Daily from #5 on; playtest: the Wobble was too hard): drawn in
   // N = 4 jumps, one every P s (pose()), the 4th landing on the target, so the player counts the beat.
   // rad() is that of a plain shape that arrives at N*P, so grading and the replay are unchanged.
-  // P from the speed, .32-.5 s. Old Wobble (Endless without RTK, Daily #5): w ties its frequency to
+  // P from the speed, .32-.5 s. Old Wobble (Endless without RTK): w ties its frequency to
   // the flight (slow, surge, slow, speeding up on arrival: 1.25 periods); without w rad() keeps 5.
-  if(type==='wob'&&(kind==='daily'?d>=6:m&RTK)){const P=Math.min(.5,Math.max(.32,(.62-rt)/(4*v)));return{type:'tick',rt,r0:.62,v:(.62-rt)/(4*P),P,N:4}}
+  if(type==='wob'&&(kind==='daily'?d>=5:m&RTK)){const P=Math.min(.5,Math.max(.32,(.62-rt)/(4*v)));return{type:'tick',rt,r0:.62,v:(.62-rt)/(4*P),P,N:4}}
   if(type==='wob'&&(kind!=='daily'||d>=5)){const vw=Math.min(v,(.62-rt)/.9);return{type,rt,r0:.62,v:vw,w:2.5*Math.PI*vw/(.62-rt)}}
   return{type,rt,r0:.62,v:type==='out'?v*.55:v};
 }

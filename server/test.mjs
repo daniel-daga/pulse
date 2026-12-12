@@ -433,8 +433,8 @@ await t('rules bit RTK: a Wobble is a Tick, landing on its 4th jump; without it 
   for (let t = 0; t < 4; t += .005) assert.ok(rad(K, t + .005) < rad(K, t), 'Tick not falling');
   const r = make('endless', seed, w + 1, 0, RV | RTK);
   assert.deepEqual(replay('endless', seed, r.taps, RV | RTK).res, Array(w + 1).fill(0));
-  // Daily: Tick from #6 on; #5 keeps the Wobble it was published with
-  const r5 = mulberry(20261213), r6 = mulberry(20261213), d5 = Array.from({ length: 10 }, (_, n) => spec(n, r5, 'daily', 0, 5)), d6 = Array.from({ length: 10 }, (_, n) => spec(n, r6, 'daily', 0, 6));
+  // Daily: Tick from #5 on; #4 keeps the Wobble it was published with
+  const r5 = mulberry(20261213), r6 = mulberry(20261213), d5 = Array.from({ length: 10 }, (_, n) => spec(n, r5, 'daily', 0, 4)), d6 = Array.from({ length: 10 }, (_, n) => spec(n, r6, 'daily', 0, 5));
   assert.ok(d5.every(R => R.type !== 'tick') && d6.every(R => R.type !== 'wob'));
   d5.forEach((R, n) => { if (R.type !== 'wob') assert.deepEqual(R, d6[n]); });
 });
