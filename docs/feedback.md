@@ -19,3 +19,6 @@ Gesammeltes Feedback aus Playtests, neueste oben. Nur notiert, noch nichts gebau
 - **Stats als Player Engagement.** Statistiken, die Spieler bei der Stange halten. Noch zu klären:
   Stats-Screen im Spiel (lokal, z. B. Läufe, Perfects, Serien, Verlauf) oder Messung von außen.
   Letzteres kollidiert mit „kein Tracking“ (CLAUDE.md, README, `privacy.html`).
+- **Schwierigkeitsgrade.** Vermutlich verschiedene Stufen. Noch offen: was sich ändert (Treffer-
+  Fenster `GR`, Tempo) und wie das zu Daily und Leaderboard passt (ein geteilter Seed braucht
+  gleiche Regeln für alle).
