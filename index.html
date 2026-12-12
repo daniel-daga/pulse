@@ -149,11 +149,22 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 </section>
 
 <style>
-#end{justify-content:center;gap:18px}
+#end{justify-content:center;gap:clamp(14px,2.8vh,22px)}
+#end .tiny:empty{display:none}
 .lab{font-weight:600;font-size:16px}
 .big{font:800 clamp(64px,22vw,104px)/1 Unbounded,system-ui,sans-serif;letter-spacing:-.03em}
 .grid{display:grid;grid-template-columns:repeat(5,34px);gap:8px;padding:14px;background:var(--panel);border-radius:20px;box-shadow:inset 0 0 0 1.5px var(--line),0 0 22px var(--soft)}
 .grid i{display:block;width:34px;height:34px;border-radius:9px;box-shadow:0 0 12px currentColor,inset 0 0 0 1.5px rgba(255,255,255,.45)}
+/* end screen: the grid and the grade tally are one panel; the tally is four columns, count in the
+   grade's colour over a small label, so the grid explains itself without a sentence of stats */
+.res{display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 14px 10px;background:var(--panel);border-radius:20px;box-shadow:inset 0 0 0 1.5px var(--line),0 0 22px var(--soft)}
+.res .grid{padding:0;background:none;box-shadow:none;border-radius:0}
+.tally{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-self:stretch;padding-top:9px;border-top:1px solid var(--soft)}
+.tally b{display:block;font:800 17px/1.1 Unbounded,system-ui,sans-serif;text-shadow:0 0 10px currentColor}
+.tally small{display:block;font-size:12px;opacity:.7;margin-top:3px}
+.tally .z{opacity:.35}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 13px 7px;border-radius:999px;font-weight:600;font-size:15px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft)}
+.nb{font-weight:700;text-shadow:0 0 10px var(--neon)}
 textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,sans-serif;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft);color:var(--ink);border:0;border-radius:14px;padding:10px 12px;resize:none;user-select:text;-webkit-user-select:text}
 </style>
 <style>
@@ -183,9 +194,8 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 
 <section class="ov hide" id="end">
   <div><p class="lab" id="eLab">Daily Challenge</p><div class="big" id="eScore">0</div><p class="sub" id="eSub">out of 1000</p></div>
-  <div class="grid" id="eGrid"></div>
-  <p class="sub" id="eStats"></p>
-  <p class="sub hide" id="eType"></p>
+  <div class="res"><div class="grid" id="eGrid"></div><div class="tally" id="eStats"></div></div>
+  <p class="chip hide" id="eType"></p>
   <div class="btns">
     <button class="b1" id="bCopy"><span id="cT">Share result</span></button>
     <textarea id="eTxt" class="hide" readonly></textarea>
@@ -988,14 +998,14 @@ function result(kind,score,res){
   const ty=kind==='daily'?timing('daily',SEED,(store.get('pulse_d'+DAY,null)||{}).t):timing('endless',G.seed,G.taps);
   G.share=kind==='daily'?`PULSE #${DAY}  ${score}/1000 · can you beat it?\n${em.slice(0,5).join('')}\n${em.slice(5).join('')}`:`PULSE ∞  ${score} · ${rings(n)} · ${perf} perfect · can you beat it?\n${em.slice(-10).join('')}`;
   if(ty)G.share+='\n'+ty.txt;
-  G.share+='\n'+URL_;G.card={kind,score,res:shown,perf,sub:kind==='daily'?'out of 1000':rings(n),ty};
-  $('eType').textContent=ty?ty.txt+' on average':'';$('eType').classList.toggle('hide',!ty);
+  G.share+='\n'+URL_;G.card={kind,score,res:shown,cs:[0,1,2,3].map(i=>res.filter(g=>g===i).length),perf,sub:kind==='daily'?'out of 1000':rings(n),ty};
+  $('eType').textContent=ty?ty.txt:'';$('eType').classList.toggle('hide',!ty);
   $('eLab').textContent=kind==='daily'?'Daily Challenge #'+DAY:'Endless';
   $('eScore').textContent=score;
-  $('eSub').textContent=kind==='daily'?'out of 1000':rings(n)+(G.newBest&&score>0?' · new best':' · best '+best);
+  $('eSub').innerHTML=kind==='daily'?'out of 1000':rings(n)+(G.newBest&&score>0?' · <b class="nb">New best</b>':' · best '+best);
   $('eGrid').innerHTML=shown.map(g=>`<i style="background:${GR[g][3]};color:${GR[g][3]}" title="${GR[g][1]}"></i>`).join('');
   const c=[0,1,2,3].map(i=>res.filter(g=>g===i).length);
-  $('eStats').textContent=`${c[0]} perfect · ${c[1]} great · ${c[2]} okay · ${c[3]} miss`;
+  $('eStats').innerHTML=c.map((k,i)=>`<span${k?'':' class="z"'}><b style="color:${GR[i][3]}">${k}</b><small>${GR[i][1].toLowerCase()}</small></span>`).join('');
   $('aT').textContent=kind==='daily'?'Play endless':'Play again';
   $('cT').textContent='Share result';$('eTxt').classList.add('hide');lbTag();
   tick();show('end');
@@ -1325,8 +1335,8 @@ async function card(){
   try{await Promise.all([document.fonts.load('800 100px Unbounded'),document.fonts.load('600 40px "DM Sans"'),document.fonts.load('400 40px "DM Sans"')])}catch(e){}
   const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d'),d=G.card,ink='#fff8ee';
   const f=fieldOf(pal[0]),nc=css(f.neon),glow=b=>{x.shadowColor=nc;x.shadowBlur=b};
-  const n=d.res.length,rows=Math.ceil(n/5),T=102,g=24,p=42,pw=5*T+4*g+2*p,ph=rows*T+(rows-1)*g+2*p;
-  const H=48+30+230+30+51+54+ph+54+51+(d.ty?66:0),y=(1350-H)/2;
+  const n=d.res.length,rows=Math.ceil(n/5),T=102,g=24,p=42,pw=5*T+4*g+2*p,th=rows*T+(rows-1)*g,ph=p+th+36+30+52+14+34+30;
+  const H=443+ph+(d.ty?54+84:0),y=(1350-H)/2;
   x.fillStyle=css(f.bg);x.fillRect(0,0,1080,1350);   // the field: dark tint, glow behind the score, vignette
   let gr=x.createRadialGradient(540,y+200,0,540,y+200,900);gr.addColorStop(0,css(f.glow,.7));gr.addColorStop(1,css(f.glow,0));x.fillStyle=gr;x.fillRect(0,0,1080,1350);
   gr=x.createRadialGradient(540,675,400,540,675,980);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=gr;x.fillRect(0,0,1080,1350);
@@ -1340,10 +1350,17 @@ async function card(){
   d.res.forEach((q,i)=>{const tx=gx+p+(i%5)*(T+g),ty=gy+p+(i/5|0)*(T+g);
     x.beginPath();x.roundRect(tx,ty,T,T,27);x.fillStyle=x.shadowColor=GR[q][3];x.shadowBlur=36;x.fill();x.shadowBlur=0;
     x.strokeStyle='rgba(255,255,255,.45)';x.lineWidth=4;x.stroke()});
-  const cs=[0,1,2,3].map(i=>d.res.filter(q=>q===i).length);
-  x.fillStyle=ink;x.globalAlpha=.92;x.font='400 44px "DM Sans",system-ui,sans-serif';
-  x.fillText(`${cs[0]} perfect · ${cs[1]} great · ${cs[2]} okay · ${cs[3]} miss`,540,gy+ph+54+40);
-  if(d.ty){x.font='600 46px "DM Sans",system-ui,sans-serif';x.globalAlpha=1;x.fillText(d.ty.txt,540,gy+ph+54+40+66)}
+  // the tally inside the panel, under a hairline: count in the grade's colour over a small label
+  const cs=d.cs||[0,1,2,3].map(i=>d.res.filter(q=>q===i).length),ly=gy+p+th+36,cw=(pw-2*p)/4;
+  x.fillStyle=css(f.neon,.32);x.fillRect(gx+p,ly,pw-2*p,3);
+  cs.forEach((k,i)=>{const cx=gx+p+(i+.5)*cw;x.globalAlpha=k?1:.35;
+    x.font='800 52px Unbounded,system-ui,sans-serif';x.fillStyle=x.shadowColor=GR[i][3];x.shadowBlur=30;x.fillText(k,cx,ly+30+48);x.shadowBlur=0;
+    x.fillStyle=ink;x.globalAlpha*=.7;x.font='400 34px "DM Sans",system-ui,sans-serif';x.fillText(GR[i][1].toLowerCase(),cx,ly+30+52+14+28)});
+  x.globalAlpha=1;
+  if(d.ty){   // the timing type as a pill under the panel, like the chip on the end screen
+    x.font='600 44px "DM Sans",system-ui,sans-serif';const w=x.measureText(d.ty.txt).width+80,cy=gy+ph+54;
+    x.beginPath();x.roundRect(540-w/2,cy,w,84,42);x.fillStyle=css(f.neon,.08);x.fill();x.strokeStyle=css(f.neon,.32);x.lineWidth=3;x.stroke();
+    x.fillStyle=ink;x.fillText(d.ty.txt,540,cy+57)}
   return new Promise(r=>c.toBlob(r,'image/png'));
 }
 $('bCopy').onclick=async()=>{

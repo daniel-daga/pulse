@@ -171,12 +171,17 @@ the code.
 
 ## Sharing
 
-"Share result" (`#bCopy`): on touch devices the native share sheet with a 1080x1350 PNG card (`card()`, drawn like the end screen at 3x: neon field, glowing Unbounded score, glowing grid panel) plus the text; elsewhere it copies the text. The text (`G.share`) is the emoji grid with "can you beat it?" plus the site link (`URL_`), always; the card has no link.
+End screen (`result()`): label, score, one sub line (Endless: shapes and "New best" or the best), then one
+panel (`.res`) holding the grid and the grade tally (`.tally`: four columns, count in the grade's colour
+over a small label, zero counts dimmed; Endless counts the whole run, the grid shows its last 10),
+the timing type as a chip (`.chip`, `#eType`), then the buttons. Keep it to these blocks; new info goes
+into one of them, not into another line of text.
+"Share result" (`#bCopy`): on touch devices the native share sheet with a 1080x1350 PNG card (`card()`, drawn like the end screen at 3x: neon field, glowing Unbounded score, glowing panel with grid and tally, timing chip) plus the text; elsewhere it copies the text. The text (`G.share`) is the emoji grid with "can you beat it?" plus the site link (`URL_`), always; the card has no link.
 Timing type (`timing()`, `TYPES`): from the run's tap times (`G.taps`, Daily: `t` in `pulse_d<N>`) by
 replaying `spec()` with the run's seed, like `server/replay.js`; error = tap time minus the ideal time,
 scored taps only (no Miss). Mean error under 12 ms = Sniper, else Rusher (mostly early), Lingerer
 (mostly late) or Wildcard; needs 5 scored taps. One line under the grid in the share text
-("🎯 Sniper · 6 ms off"), on the end screen (`#eType`) and the card. Never stored.
+("🎯 Sniper · 6 ms off"), on the end screen (`#eType`, a chip) and the card. Never stored.
 
 ## Leaderboard
 
