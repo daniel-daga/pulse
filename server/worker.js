@@ -6,12 +6,13 @@
 //        player id goes in the body, never in a URL (URLs end up in logs, and the id is the key to
 //        /forget); a p in the query string is ignored. c filters to one country; cc is the caller's
 //        country as Cloudflare sees it.
-//   POST /start -> {seed, tok}: the seed of an Endless run, picked here at random (never by the game,
+//   POST /start {m?} -> {seed, tok}: the seed of an Endless run, picked here at random (never by the game,
 //        so nobody can choose a seed or play the same one again to learn it), and tok, which signs the
-//        seed and the time. An opted-in game asks ahead of its next Endless run. A post of that run
-//        must carry tok, arrive no sooner than the run can have taken after it was issued and within
-//        RUN_TTL, and counts for the week it was issued in. The request body is ignored.
-//   POST /post {p, n, ts, k:'daily'|'endless', d?, seed?, tok?, taps, s}: ts is a fresh Cloudflare
+//        seed, the time and the run's mutators m (bits, see MB in index.html; missing or invalid = none).
+//        An opted-in game asks ahead of its next Endless run. A post of that run must carry tok and the
+//        same m, arrive no sooner than the run can have taken after it was issued and within RUN_TTL,
+//        and counts for the week it was issued in. Anything else in the body is ignored.
+//   POST /post {p, n, ts, k:'daily'|'endless', d?, seed?, tok?, m?, taps, s}: ts is a fresh Cloudflare
 //        Turnstile token (single use, 5 min), checked with the secret TS_SECRET: every post needs a
 //        browser that passed the check just before, so a bot can't post on its own. 403 {error:'human'}
 //        if it fails; the game keeps the run and tries again with a new token. The token must come from
@@ -39,7 +40,7 @@
 // ranks and hist, while their player sees them at the place they would have, so a cheater learns
 // nothing about what gave them away. Flags (bits): 1 taps machine-exact, 2 taps too steady (spread
 // under SPREAD ms), 4 posted sooner than the run can have taken, 8 player in the ban table.
-import { replay, seedOf, dayNow } from './replay.js';
+import { replay, seedOf, dayNow, mutOk } from './replay.js';
 
 const TOP = 50, EXACT = 100, TTL = 20000, MAXC = 500;
 const RUN_TTL = 6 * 36e5;   // an Endless run must be posted within 6 h of its start
@@ -75,19 +76,22 @@ const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods
 const json = (o, st = 200, extra = {}) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json', ...cors, ...extra } });
 const err = (m, st = 400) => json({ error: m }, st);
 
-// run tokens: "<ms>.<HMAC-SHA256 of 'r|seed|ms', base64url>", key = secret LB_KEY. ('r|': tokens from before the
-// server picked the seeds signed 'e|' and a seed of the game's choosing; they no longer count.)
+// run tokens: "<ms>.<HMAC-SHA256 of 'r|seed|ms', base64url>", key = secret LB_KEY; with mutators
+// 'r|seed|ms|m', so a token for a run without them is the same as before mutators existed. ('r|':
+// tokens from before the server picked the seeds signed 'e|' and a seed of the game's choosing; they
+// no longer count.)
 const enc = new TextEncoder();
 let KEY = null;
 const key = env => { if (!env.LB_KEY) throw new Error('LB_KEY not set'); return KEY ||= crypto.subtle.importKey('raw', enc.encode(env.LB_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']); };
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='), c => c.charCodeAt(0));
-const sign = async (env, seed, t) => t + '.' + b64(await crypto.subtle.sign('HMAC', await key(env), enc.encode('r|' + seed + '|' + t)));
-// issue time of a valid token for this seed, else null
-async function issued(env, tok, seed) {
+const msg = (seed, t, m) => enc.encode('r|' + seed + '|' + t + (m ? '|' + m : ''));
+const sign = async (env, seed, t, m) => t + '.' + b64(await crypto.subtle.sign('HMAC', await key(env), msg(seed, t, m)));
+// issue time of a valid token for this seed and these mutators, else null
+async function issued(env, tok, seed, mu) {
   const m = /^(\d{13})\.([\w-]{43})$/.exec(typeof tok === 'string' ? tok : '');
   if (!m) return null;
-  return await crypto.subtle.verify('HMAC', await key(env), unb64(m[2]), enc.encode('r|' + seed + '|' + m[1])) ? +m[1] : null;
+  return await crypto.subtle.verify('HMAC', await key(env), unb64(m[2]), msg(seed, m[1], mu)) ? +m[1] : null;
 }
 const seedOk = s => Number.isInteger(s) && s >= 1 && s <= 0xffffffff;
 
@@ -168,8 +172,10 @@ async function human(env, ts) {
 
 async function start(env, req) {
   if (await slow(env.RLI, ipOf(req))) return err('slow down', 429);
+  let m = 0;
+  try { const t = await req.text(); const q = t.length <= 1000 && JSON.parse(t); if (q && mutOk(q.m)) m = q.m; } catch (e) { }
   const seed = crypto.getRandomValues(new Uint32Array(1))[0] || 1;
-  return json({ seed, tok: await sign(env, seed, Math.floor(Date.now())) });
+  return json({ seed, tok: await sign(env, seed, Math.floor(Date.now()), m) });
 }
 
 // Endless: keep the better of the stored and the new score, with its flag and spread; name and
@@ -212,7 +218,9 @@ async function post(env, req) {
     if (!seedOk(q.seed)) return err('seed');
     seed = q.seed;
   } else return err('kind');
-  const run = replay(q.k, seed, q.taps);
+  const mu = q.k === 'endless' && q.m !== undefined ? q.m : 0;   // mutators: Endless only
+  if (!mutOk(mu) || q.k === 'daily' && q.m !== undefined && q.m !== 0) return err('mutators');
+  const run = replay(q.k, seed, q.taps, mu);
   if (typeof run === 'string') return err('run: ' + run);
   if (run.score !== q.s) return err('score mismatch');   // the game and the server disagree: never store
   const h = await human(env, q.ts);
@@ -222,7 +230,7 @@ async function post(env, req) {
   let flag = (run.exact > Math.max(5, run.hits / 4) ? F_EXACT : 0) | (run.spread !== null && run.spread < SPREAD ? F_STEADY : 0);
   let t0 = null;
   if (q.k === 'endless') {
-    t0 = await issued(env, q.tok, seed);
+    t0 = await issued(env, q.tok, seed, mu);
     if (t0 === null || at - t0 > RUN_TTL) return err('token');
     if (at - t0 < run.dur * 1000 - SLACK) flag |= F_FAST;
   }

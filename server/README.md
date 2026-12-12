@@ -43,7 +43,9 @@ a script can still compute ideal tap times. What makes that harder:
   token that signs it with the time (`LB_KEY`). The game (only once the player has a name) asks
   ahead of its next Endless run, so the pair is usually there when the run starts; if not, the first
   shape waits for it up to 1.5 s, then the run goes on with a seed of its own and can't be posted.
-  Nobody can choose a seed or play the same one again to learn its shapes. The post must carry the
+  Nobody can choose a seed or play the same one again to learn its shapes. The token also signs the
+  run's mutators (`/start {m}`, bits; none = signed as before), and the post must carry the same `m`:
+  the replay plays them, and Blind or No shield can't be claimed after the run. The post must carry the
   token, may not arrive sooner than the run can have taken after the token was issued (tap times plus
   the pauses between shapes, minus 7 s) and not more than 6 h later; it counts for the week the
   token was issued in. A forged 3000-shape run takes about an hour to post, and very long runs can't be posted at all.

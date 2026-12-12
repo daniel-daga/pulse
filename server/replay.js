@@ -7,7 +7,11 @@
 // the least real time in seconds the run can have taken (tap times plus the pauses between shapes).
 // Endless scores with step() (multiplier and shield, as in the game); a Decoy (type 'no', or index no
 // of a Salvo) is a Miss when tapped and a Perfect when it slipped past (null), and has no ideal time.
-import { GR, mulberry, spec, sr, rad, step } from './rules.js';
+// m: an Endless run's mutators (bits, see MB in index.html): they change spec() and step(); 0 = none.
+import { GR, MB, mulberry, spec, sr, rad, step } from './rules.js';
+
+export const MUTS = (1 << MB.length) - 1;   // every mutator bit
+export const mutOk = m => Number.isInteger(m) && m >= 0 && m <= MUTS;
 
 export const EPOCH = Date.UTC(2026, 11, 9);   // Daily #1
 export function seedOf(day) { const d = new Date(EPOCH + (day - 1) * 864e5); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); }
@@ -37,9 +41,10 @@ function ideal(f, rt) {
   return (a + b) / 2;
 }
 
-export function replay(kind, seed, taps) {
+export function replay(kind, seed, taps, m = 0) {
   if (!Array.isArray(taps)) return 'taps';
   const daily = kind === 'daily';
+  if (!mutOk(m) || daily && m) return 'mutators';
   if (daily ? taps.length !== 10 : taps.length < 1 || taps.length > 3000) return 'length';
   const rng = mulberry(seed), res = [], P = { s: 0, c: 0, q: 0, sh: 0 };
   let end = false, score = 0, shapes = 0, hits = 0, exact = 0, dur = GAP * (taps.length - 1);
@@ -47,7 +52,7 @@ export function replay(kind, seed, taps) {
   const look = (f, rt, t) => { if (t === null) return; hits++; const e = t - ideal(f, rt); err.push(e); if (Math.abs(e) < EXACT_S) exact++; };
   for (let n = 0; n < taps.length; n++) {
     if (end) return 'after miss';
-    const R = spec(n, rng, kind), tp = taps[n];
+    const R = spec(n, rng, kind, m), tp = taps[n];
     let g;
     if (R.type === 'salvo') {
       if (!Array.isArray(tp) || tp.length !== R.n || !tp.every(ok)) return 'salvo';
@@ -62,7 +67,7 @@ export function replay(kind, seed, taps) {
       else { look(u => rad(R, u), R.rt, tp); g = tp === null ? 3 : grade(R, rad(R, tp)); }
     }
     res.push(g);
-    if (daily) score += GR[g][2]; else { end = step(P, g) === 'end'; score = P.s; }
+    if (daily) score += GR[g][2]; else { end = step(P, g, m) === 'end'; score = P.s; }
     if (!daily && g < 3) shapes++;
   }
   return { score, res, shapes, hits, exact, spread: spreadOf(err), dur };

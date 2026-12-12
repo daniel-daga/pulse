@@ -141,6 +141,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .duo b{display:flex;align-items:center;gap:6px;font:600 13px/1 Unbounded,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .duo svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px var(--neon))}
 .duo .dot{width:7px;height:7px;margin-left:1px}
+.duo:has(#bMutM:not(.hide)) button{padding:9px 4px;font-size:13px}   /* three tiles once a mutator is unlocked */
 #menu .duo span{font:inherit}
 .row .b3{padding:10px 10px;flex-direction:row;gap:6px;white-space:nowrap}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px var(--soft),0 0 10px var(--neon)}
@@ -151,7 +152,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
   <div class="btns">
     <button class="b1" id="bDaily"><span id="dT">Daily Challenge</span><small id="dS">10 shapes · same for everyone</small><div class="mini" id="dM"></div></button>
     <button class="b2" id="bEndless"><span>Endless</span><small id="bestTxt">Best 0</small></button>
-    <div class="duo"><button class="lbo" id="bLbM"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5"/></svg><span id="lbM"></span></b>Leaderboard</button><button id="bAch"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span id="aN"></span></b>Achievements</button></div>
+    <div class="duo"><button class="lbo" id="bLbM"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5"/></svg><span id="lbM"></span></b>Leaderboard</button><button id="bAch"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span id="aN"></span></b>Achievements</button><button id="bMutM" class="hide"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5 5 13.5h6l-1.5 8 8.5-11h-6z"/></svg><span id="mN"></span></b>Mutators</button></div>
   </div>
   <a class="bmc" href="https://buymeacoffee.com/danielfraisl" target="_blank" rel="noopener"><span aria-hidden="true">☕</span>Buy me a coffee</a>
   <a class="legal" href="privacy.html">Privacy · Imprint</a>
@@ -180,12 +181,12 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 #pause{justify-content:center;gap:32px}
 /* every screen above the field (pause, end, achievements, leaderboard) sits on the same frosted
    glass: the field (or the frozen run) shows through blurred; only the menu shows it sharp */
-#pause,#end,#ach,#lb{background:color-mix(in srgb,var(--bg) 80%,transparent)}
+#pause,#end,#ach,#lb,#mut{background:color-mix(in srgb,var(--bg) 80%,transparent)}
 @supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){
-  #pause,#end,#ach,#lb{background:color-mix(in srgb,var(--bg) 52%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}}
+  #pause,#end,#ach,#lb,#mut{background:color-mix(in srgb,var(--bg) 52%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}}
 /* scrolling sheets: a strip under the corner buttons, so the list fades out instead of running
    under them (sticky inside the scroller, in place of the top padding) */
-#ach::before,#lb::before{content:'';position:sticky;top:0;z-index:3;flex:none;align-self:stretch;height:calc(env(safe-area-inset-top) + 72px);margin:0 -20px;background:linear-gradient(color-mix(in srgb,var(--bg) 92%,transparent) 62%,transparent);pointer-events:none}
+#ach::before,#lb::before,#mut::before{content:'';position:sticky;top:0;z-index:3;flex:none;align-self:stretch;height:calc(env(safe-area-inset-top) + 72px);margin:0 -20px;background:linear-gradient(color-mix(in srgb,var(--bg) 92%,transparent) 62%,transparent);pointer-events:none}
 /* every screen change is a circle growing out of where it was triggered: go() in JS runs it as a
    View Transition and animates the new view's clip-path; the old view stays put underneath */
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
@@ -263,9 +264,9 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 #ach .pt{font-size:clamp(30px,9vw,44px)}
 #pkB{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 #ach h3{font:600 15px/1.2 Unbounded,system-ui,sans-serif;margin-top:16px;opacity:.92}
-#bBack,#bLbX,#bHow{position:fixed;top:calc(env(safe-area-inset-top) + 16px);left:20px;z-index:5;min-height:0;width:44px;height:44px;padding:0;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft)}
+#bBack,#bLbX,#bHow,#bMutX{position:fixed;top:calc(env(safe-area-inset-top) + 16px);left:20px;z-index:5;min-height:0;width:44px;height:44px;padding:0;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft)}
 #bHow circle{fill:var(--ink);stroke:none}
-#bBack svg,#bLbX svg,#bHow svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#bBack svg,#bLbX svg,#bHow svg,#bMutX svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .pk{min-height:0;padding:10px 4px 8px;border-radius:16px;background:var(--panel);gap:6px;font-size:12px;font-weight:600;line-height:1.2}
 .pk .sw{position:relative;display:block;width:44px;height:44px;border-radius:50%;box-shadow:0 0 14px var(--soft)}
@@ -327,6 +328,37 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
     <div class="btns"><button class="b2" id="bAchBack"><span>Back</span></button></div>
   </div>
 </section>
+<style>
+/* mutators: risks for Endless, each a switch row; the total bonus sits on the Play button */
+#mut{justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;padding-top:0}
+#mut .in{width:min(440px,100%);display:flex;flex-direction:column;gap:10px;text-align:left}
+#mut .pt{font-size:clamp(30px,9vw,44px);text-align:center}
+#mSub{text-align:center;margin:0 0 6px;font-size:15px}
+.mlist{list-style:none;display:flex;flex-direction:column;gap:8px}
+.mlist button{width:100%;min-height:0;padding:11px 14px 11px 10px;border-radius:16px;background:rgba(255,255,255,.04);flex-direction:row;justify-content:flex-start;gap:12px;text-align:left}
+.mlist button[aria-checked="true"]{background:var(--panel);box-shadow:inset 0 0 0 2px var(--neon),0 0 16px var(--soft)}
+.mlist .ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:19px;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ink) 40%,transparent)}
+.mlist [aria-checked="true"] .ic{box-shadow:0 0 0 2px var(--neon),0 0 14px var(--neon)}
+.mlist .tx{flex:1}
+.mlist b{display:block;font:600 15px/1.25 Unbounded,system-ui,sans-serif}
+.mlist .tx{font:400 13px/1.35 "DM Sans",system-ui,sans-serif}
+.mlist small{display:block;font-size:13px;opacity:.85;line-height:1.35;margin:0}
+.mlist .pc{flex:none;font:700 14px/1 Unbounded,system-ui,sans-serif;opacity:.6}
+.mlist [aria-checked="true"] .pc{opacity:1;text-shadow:0 0 10px var(--neon)}
+.mlist .lock{opacity:.55}
+.mlist .lock .ic svg{width:18px;height:18px;fill:var(--ink)}
+.mlist b .dot{margin-left:8px;vertical-align:2px;background:currentColor;box-shadow:none;width:8px;height:8px}
+#mut .btns{margin:18px auto 0}
+</style>
+<section class="ov hide" id="mut">
+  <button id="bMutX" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div class="in">
+    <h2 class="pt">Mutators</h2>
+    <p class="sub" id="mSub">Harder Endless runs, more points</p>
+    <ul class="mlist" id="mList"></ul>
+    <div class="btns"><button class="b1" id="bMutGo"><span>Play endless</span><small id="mBon"></small></button><button class="b3" id="bMutB">Back</button></div>
+  </div>
+</section>
 <div id="ts" class="hide"><div id="tsW"></div><small>Quick check before your score is posted</small></div>
 <div class="toast hide" id="toast" role="status"><span class="ic" aria-hidden="true">★</span><span><b id="toT"></b><small id="toS"></small></span></div>
 <button id="bMus" class="hide" aria-label="Music" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V5.5l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/><line class="x" x1="3" y1="3" x2="21" y2="21"/></svg></button>
@@ -361,6 +393,12 @@ const $=id=>document.getElementById(id);
 const cv=$('c'),x=cv.getContext('2d'),root=document.documentElement;
 const PAL=[['#ff5b35','#5e1606'],['#2a52e0','#0c1a57'],['#0f9d8a','#04392f'],['#e8305f','#550a20'],['#ec7410','#572700'],['#5b3fd6','#1c0f5a'],['#12a150','#043a1b'],['#1e2536','#05070c']];
 const GR=[[.008,'Perfect',100,'#8af5a8','🟩'],[.02,'Great',60,'#ffe066','🟨'],[.04,'Okay',30,'#ffa94d','🟧'],[9,'Miss',0,'#ff6b6b','🟥']];
+// Mutators (Endless only): risks picked before a run for more points; bits of G.m and of a post's m.
+// 1 Blind: every shape fades out on the way in (look only), 2 Fast: 20 % faster (spec()), 4 Decoys:
+// from shape 5 and twice as often (spec()), 8 No shield: shields never fill (step()). MB: bonus in %
+// per bit, summed (mbon()); shared with the leaderboard server (rules.js) like GR. Without mutators
+// (m = 0) spec() and step() give exactly what they gave before, so no past run changes.
+const MB=[50,30,20,20];
 const NAMES={out:'Reverse',wob:'Wobble',ghost:'Blind',salvo:'Salvo',no:"Don't tap",lock:'Lock'};
 const INK='#fff8ee';
 // Tutorial: five slow practice rings: normal, a shape (so players see there are others), then one
@@ -377,6 +415,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.
 const now0=new Date(),t1=new Date(now0.getFullYear(),now0.getMonth(),now0.getDate());
 const DAY=Math.max(1,Math.round((t1-new Date(2026,11,9))/864e5)+1);
 const SEED=t1.getFullYear()*10000+(t1.getMonth()+1)*100+t1.getDate();
+function mbon(m){return 100+MB.reduce((a,b,i)=>a+(m>>i&1?b:0),0)}
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
 let W=0,H=0,S=0,DPR=1,pi=0,pal=PAL[0],ac=null;
@@ -399,6 +438,13 @@ const THEMES=[
 const BURSTS=[{id:'dots',n:'Dots'},{id:'stars',n:'Stars',need:'nomiss'},{id:'sparks',n:'Sparks',need:'combo5'},{id:'confetti',n:'Confetti',need:'e50'},{id:'hearts',n:'Hearts',need:'share'}];
 // Bonus songs (keys in SONG): in the run playlist and the jukebox only once unlocked.
 const BONUS=[{id:'club',need:'shapes'},{id:'revenge',need:'zero'}];
+// Mutators (bits and bonus: MB above): [emoji, name, what it does, achievement that unlocks it]. Index = bit.
+// Picked in the Mutators screen (mutScreen()), stored as pulse_mut (bits); only unlocked ones count.
+const MUT=[['🙈','Blind','Every shape fades out on the way in','blind3'],['⏩','Fast','Everything moves 20 % faster','x4'],['🚫','Decoys','Decoys from shape 5, twice as often','dodge5'],['💀','No shield','Shields never fill','shield']];
+const MALL=(1<<MUT.length)-1;
+function mutOn(){const m=store.get('pulse_mut',0)|0;return MUT.reduce((a,q,i)=>a|(m>>i&1&&got(q[3])?1<<i:0),0)}
+const mutN=()=>MUT.filter(q=>got(q[3])).length;
+const mutTag=m=>m?MUT.filter((q,i)=>m>>i&1).map(q=>q[0]).join('')+' +'+(mbon(m)-100)+' %':'';   // '🙈⏩ +80 %'
 const SHP=[0,3,4,5,6];   // shape sides for the Shape collector: circle, then 3-6 sides
 const REP=[220,330,440,550,660,770,880];   // repdigit Daily scores that can happen (scores are sums of 100/60/30/0)
 // [id, name, how to get it, goal, progress()] — goal/progress only for the counted ones
@@ -428,6 +474,7 @@ const ACH=[
   ['dodge5','Steady hand','Let 5 Decoys pass in one Endless run'],
   ['x4','Full power','Reach the ×4 multiplier in Endless'],
   ['shield','Close call','Survive a Miss with a shield'],
+  ['dare','Daredevil','Hit 25 shapes in one Endless run with every mutator on'],
   ['shapes','Shape collector','A Perfect on a circle and on 3, 4, 5 and 6 sides',5,()=>shapeN()],
   ['finish3','Strong finish','End a Daily Challenge with 3 Perfects'],
   ['rainbow','Rainbow','A Daily Challenge with all four grades'],
@@ -458,7 +505,7 @@ const songOk=k=>{const b=BONUS.find(q=>q.id===k);return!b||got(b.need)};
 function jbox(){const m=store.get('pulse_look',{}).m;return m&&SONG[m]&&songOk(m)?m:null}   // jukebox pick for runs, null = shuffle
 function best(){return Math.max(store.get('pulse_best',0),G.kind==='endless'&&G.mode==='play'?G.rings:0)}   // Endless: most shapes hit in one run
 function look(){const l=store.get('pulse_look',{}),t=THEMES.find(q=>q.id===l.t),b=BURSTS.find(q=>q.id===l.b);return{t:t&&got(t.need)?t:THEMES[0],b:b&&got(b.need)?b:BURSTS[0]}}
-function reward(id){const t=THEMES.find(q=>q.need===id);if(t)return['theme',t.n];const b=BURSTS.find(q=>q.need===id);if(b)return['Perfect burst',b.n];const m=BONUS.find(q=>q.need===id);return m?['song',SONG[m.id][0]]:null}
+function reward(id){const t=THEMES.find(q=>q.need===id);if(t)return['theme',t.n];const b=BURSTS.find(q=>q.need===id);if(b)return['Perfect burst',b.n];const m=BONUS.find(q=>q.need===id);if(m)return['song',SONG[m.id][0]];const u=MUT.find(q=>q[3]===id);return u?['mutator',u[1]]:null}
 function ach(id,quiet){if(A[id])return;A[id]=Date.now();store.set('pulse_ach',A);if(!quiet)toast(id)}
 function milestones(quiet){   // the counted ones; cheap enough to run after every scored ring
   const s=streak(),b=best();
@@ -700,12 +747,12 @@ function musToggle(){const k=MW;store.set('pulse_mute',store.get('pulse_mute',0)
 function buzz(g){try{navigator.vibrate&&navigator.vibrate(g===3?[40,30,80]:g===0?18:8)}catch(e){}}
 
 /* ---------- rings ---------- */
-function spec(n,rnd,kind){
+function spec(n,rnd,kind,m){
   // Endless runs in levels of 10 shapes: the speed climbs through a level and drops back at the start
   // of the next (each level starts a bit faster than the last, up to level 3), Salvos come more often
   // towards the end of a level and its last shape is always one (from level 2)
   const L=Math.floor(n/10),p=n%10;
-  const v=kind==='daily'?.32+n*.045:Math.min(.6,.24+.18*L)+.035*p;
+  const v=(kind==='daily'?.32+n*.045:Math.min(.6,.24+.18*L)+.035*p)*(m&2?1.2:1);   // Fast: x1.2
   let type='in';
   if(kind==='daily'){if(n===2)type='out';else if(n>=3){const pool=n>=6?['in','out','wob','ghost']:['in','out','wob'];type=pool[Math.floor(rnd()*pool.length)]}}
   else if(n>=4){const q=rnd();type=q<.45?'in':q<.65?'out':q<.85?'wob':(n>=8?'ghost':'in')}
@@ -720,7 +767,8 @@ function spec(n,rnd,kind){
     for(let i=1;i<cnt;i++)at.push(at[i-1]+gap*(odd?(i===1?1.5:.75):1));
     // from level 3 a Salvo of 4 or more may hide one Decoy (no = its index, never the first or last);
     // it counts only until it crosses the target, every tap after that is for the next shape
-    const no=!sp&&L>=2&&cnt>=4&&rnd()<.35?1+Math.floor(rnd()*(cnt-2)):-1;
+    // (Decoys mutator: from level 2, twice as likely)
+    const no=!sp&&L>=(m&4?1:2)&&cnt>=4&&rnd()<(m&4?.7:.35)?1+Math.floor(rnd()*(cnt-2)):-1;
     return sp?{type:'salvo',sp:1,rt:.06+rnd()*.04,r0:.24,v:v*.35,n:cnt,at,k:0,sub:[]}:{type:'salvo',rt:.12+rnd()*.08,r0:.62,v:v*.8,n:cnt,at,no,k:0,sub:[]};
   }
   const rt=.1+rnd()*.1;
@@ -732,9 +780,10 @@ function spec(n,rnd,kind){
   // so grading, auto-miss, timing() and the server replay work as for a shrinking shape. sd = sides
   // (3-4, from level 4 also 5), the turn takes T s, a little less each level; a Lock is larger than
   // other targets (lr), so its corners move about as fast as a shrinking shape's outline.
-  if(kind==='endless'&&L>=1){const s=rnd();
-    if(s<.09)return{type:'no',rt,r0:.62,v};
-    if(s<.18){const sd=3+Math.floor(rnd()*(L<3?2:3)),A=2*Math.PI/sd*(.8+rnd()*.15),T=Math.max(.7,1.2-.08*L),lr=.17+(rt-.1)*.6;return{type:'lock',sd,rt:lr,r0:lr*(1+A),v:lr*A/T}}
+  // Decoys mutator (m&4): Decoys from shape 5 on and twice as often (dc); Fast (m&2): Locks turn faster.
+  if(kind==='endless'&&(L>=1||m&4&&n>=4)){const s=rnd(),dc=m&4?.18:.09;
+    if(s<dc)return{type:'no',rt,r0:.62,v};
+    if(L>=1&&s<dc+.09){const sd=3+Math.floor(rnd()*(L<3?2:3)),A=2*Math.PI/sd*(.8+rnd()*.15),T=Math.max(.7,1.2-.08*L)/(m&2?1.2:1),lr=.17+(rt-.1)*.6;return{type:'lock',sd,rt:lr,r0:lr*(1+A),v:lr*A/T}}
   }
   return{type,rt,r0:.62,v:type==='out'?v*.55:v};
 }
@@ -756,6 +805,14 @@ function tint(R,r){   // tint shift: from a at the start to b at the target
   const sh=R.sh;if(!sh)return INK;if(sh.a===sh.b)return sh.a;
   const st=R.type==='out'?0:R.r0;return mix(sh.a,sh.b,Math.max(0,Math.min(1,1-Math.abs(r-R.rt)/Math.abs(st-R.rt))));
 }
+// Blind (a Blind shape, or any shape but a Decoy or Lock with the Blind mutator): 1 while far from
+// the target, fading to 0 before it gets there. Growing shapes start close to the target, so they
+// fade later and faster. Look only.
+function blind(R,r,dc){
+  if(R.type!=='ghost'&&!(G.m&1&&!dc&&R.type!=='no'&&R.type!=='lock'))return 1;
+  const k=R.sp?(R.r0-R.rt)/.45:1;   // Scatter: small shapes, a shorter way in
+  return R.type==='out'?Math.max(0,Math.min(1,(R.rt-r-.03)/.05)):Math.max(0,Math.min(1,(r-R.rt-.07*k)/(.1*k)));
+}
 // radius of ring i of a Salvo; the later rings start further out, beyond r0
 function sr(R,i,t){return R.r0-R.v*(t-R.at[i])}
 // Scatter: a spot per shape, offsets from the centre in px; inside the screen with room for the
@@ -776,13 +833,15 @@ function pose(R,r){return R.type==='lock'?[R.rt,R.sh.rot-(r-R.rt)/R.rt]:[r,ang(R
 // times a multiplier: x1, +1 for every 5 shapes in a row graded Great or better, up to x4 (an Okay or a
 // Miss starts it over). Shield: every 10 Perfect shapes fill one (one at a time, the next fills only
 // once it is used); a Miss with a shield breaks the shield instead of ending the run.
+// m: the run's mutators: their bonus (mbon(), points stay whole numbers: GR and MB are multiples of
+// 10) and No shield (m&8: no shield ever fills).
 // P = {s: score, c: shapes in a row, q: shield charge, sh: shield held}. Returns 'end' (run over),
 // 'save' (the shield took the Miss), 'shield' (a new shield) or ''.
 function mult(c){return Math.min(4,1+Math.floor(c/5))}
-function step(P,g){
-  P.s+=GR[g][2]*mult(P.c);P.c=g<2?P.c+1:0;
+function step(P,g,m){
+  P.s+=GR[g][2]*mult(P.c)*mbon(m)/100;P.c=g<2?P.c+1:0;
   if(g===3){if(!P.sh)return'end';P.sh=0;return'save'}
-  if(g===0&&!P.sh&&++P.q>=10){P.q=0;P.sh=1;return'shield'}
+  if(g===0&&!P.sh&&!(m&8)&&++P.q>=10){P.q=0;P.sh=1;return'shield'}
   return'';
 }
 
@@ -796,14 +855,14 @@ function hud(){
   sc.textContent=k==='tut'?'':G.score;if(k!=='tut'&&G.score>(G.hsc||0))up(sc,'bump');G.hsc=G.score;
   const L=String(G.score).length;   // long scores shrink to keep clear of the pause button and leave room for the badge (#hm)
   sc.style.fontSize=k==='tut'?'':`min(64px,14vw,calc((100vw - 170px) / ${(.84*L).toFixed(2)}))`;
-  const P=G.P,e=k==='endless'&&P;$('hx').classList.toggle('hide',!e);$('hsw').classList.toggle('hide',!e);
+  const P=G.P,e=k==='endless'&&P;$('hx').classList.toggle('hide',!e);$('hsw').classList.toggle('hide',!e||!!(G.m&8));
   if(e){const m=mult(P.c),hm=$('hm'),hs=$('hs'),f=m>=4?5:P.c%5;
     hm.textContent='×'+m;hm.classList.toggle('hide',m<2);if(m>(G.hm||1))up(hm);G.hm=m;
     [...$('hx').children].forEach((d,i)=>d.classList.toggle('on',i<f));
     $('hsr').setAttribute('y',22-22*(P.sh?1:P.q/10));hs.classList.toggle('on',!!P.sh);if(P.sh&&!G.hsh)up(hs);G.hsh=P.sh;
     $('hq').textContent=P.sh?'':P.q+'/10';
     hs.setAttribute('aria-label',P.sh?'Shield ready':'Shield '+P.q+' / 10')}
-  $('hr').textContent=k==='daily'?'Daily #'+DAY+' · '+Math.min(G.res.length+1,10)+' / 10':k==='tut'?'Warm-up · '+Math.min(G.step+1,TUT.length)+' / '+TUT.length:rings(G.rings)+' · '+(G.hi0>0&&G.score>G.hi0?'New best':'Best '+store.get('pulse_hi',0));
+  $('hr').textContent=k==='daily'?'Daily #'+DAY+' · '+Math.min(G.res.length+1,10)+' / 10':k==='tut'?'Warm-up · '+Math.min(G.step+1,TUT.length)+' / '+TUT.length:rings(G.rings)+(G.m?' · '+mutTag(G.m):'')+' · '+(G.hi0>0&&G.score>G.hi0?'New best':'Best '+store.get('pulse_hi',0));
 }
 // Endless: score = points per grade as in the Daily (GR), plus the count of rings hit (G.rings).
 // Bests: pulse_hi (points), pulse_best (rings; was the only Endless best before points existed).
@@ -813,11 +872,11 @@ function saveBest(){
   G.newBest=G.score>store.get('pulse_hi',0);if(G.newBest)store.set('pulse_hi',G.score);
   if(G.rings>store.get('pulse_best',0))store.set('pulse_best',G.rings);
 }
-function show(id){for(const s of ['menu','end','pause','ach','lb'])$(s).classList.toggle('hide',id!==s);$('bMus').classList.toggle('hide',!id)}
+function show(id){for(const s of ['menu','end','pause','ach','lb','mut'])$(s).classList.toggle('hide',id!==s);$('bMus').classList.toggle('hide',!id)}
 function hint(txt){$('hint').textContent=txt;$('hint').classList.toggle('hide',!txt)}
 
 function start(kind){
-  music(kind==='tut'?'menu':kind,kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.shat=false;G.run={wob:0,out:0,bp:0,no:0};G.combo=0;G.P={s:0,c:0,q:0,sh:0};G.note=null;G.hm=1;G.hsh=0;G.hsc=0;G.hi0=store.get('pulse_hi',0);G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;
+  music(kind==='tut'?'menu':kind,kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.shat=false;G.run={wob:0,out:0,bp:0,no:0};G.combo=0;G.P={s:0,c:0,q:0,sh:0};G.note=null;G.hm=1;G.hsh=0;G.hsc=0;G.hi0=store.get('pulse_hi',0);G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;G.m=kind==='endless'?mutOn():0;
   // Endless: a fresh seed per run, so the leaderboard server can replay it (G.seed, G.taps); for a
   // player with a name the server's (lbTake(), before the first shape), else a local one
   G.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;G.taps=kind==='tut'?null:[];G.tt=null;G.tok=null;G.lbp=false;
@@ -838,7 +897,7 @@ function tutorial(after){
   start('tut');
 }
 function next(first){
-  const R=G.kind==='tut'?{...TUT[G.step]}:spec(G.res.length,G.rng,G.kind);R.sh=G.kind==='tut'?R.sh||null:shape(G.res.length,G.kind);if(R.sp)R.pos=spots(R);
+  const R=G.kind==='tut'?{...TUT[G.step]}:spec(G.res.length,G.rng,G.kind,G.m);R.sh=G.kind==='tut'?R.sh||null:shape(G.res.length,G.kind);if(R.sp)R.pos=spots(R);
   if(R.type==='lock')R.sh={...R.sh,n:R.sd,rot:-Math.PI/2+(R.sd%2?0:Math.PI/R.sd),spin:0};   // its sides come from spec()
   const v=vt(performance.now()),old=G.ring;
   // the target morphs from the last ring's shape and size into the new one before the ring starts
@@ -884,7 +943,7 @@ function judge(r){
   if(G.kind!=='tut'){   // per-run counts (G.run, reset in start())
     const c=G.run;if(R.type==='wob'&&g<3&&++c.wob>=3)ach('wob3');if(R.type==='out'&&g<3&&++c.out>=5)ach('out5');if(R.type==='ghost'&&g===0&&++c.bp>=3)ach('blind3')}
   // Endless: multiplier and shield (step()); the Daily stays a plain sum, at most 1000
-  let st='';if(G.kind==='daily')G.score+=GR[g][2];else if(G.kind==='endless'){st=step(G.P,g);G.score=G.P.s;if(g<3){G.rings++;milestones()}
+  let st='';if(G.kind==='daily')G.score+=GR[g][2];else if(G.kind==='endless'){st=step(G.P,g,G.m);G.score=G.P.s;if(g<3){G.rings++;milestones();if(G.m===MALL&&G.rings>=25)ach('dare')}
     if(mult(G.P.c)>=4)ach('x4');
     if(st==='save'){ach('shield');G.note={txt:'Shield saved you',t:v,c:'#7cc8ff'}}else if(st==='shield')G.note={txt:'Shield ready',t:v,c:'#7cc8ff'}}
   if(G.kind==='tut'){
@@ -924,7 +983,7 @@ function pause(){
   const n=performance.now();G.vfrz=vt(n);G.pauseReal=n;G.paused=true;music(null);
   const k=G.kind;
   $('pLab').textContent=k==='daily'?'Daily Challenge #'+DAY:k==='tut'?'Warm-up':'Endless';
-  $('pSub').textContent=k==='daily'?'Progress is saved. Come back any time today.':k==='tut'?'':G.score+' points · '+rings(G.rings)+' so far';
+  $('pSub').textContent=k==='daily'?'Progress is saved. Come back any time today.':k==='tut'?'':G.score+' points · '+rings(G.rings)+' so far'+(G.m?' · '+mutTag(G.m):'');
   $('bRestart').classList.toggle('hide',k==='daily');
   $('rT').textContent=k==='tut'?'Skip warm-up':'Restart';
   go(()=>show('pause'),centre($('bPause')));
@@ -983,10 +1042,10 @@ function shatter(X,Y,r,sh,an,now){
    Wildcard (both ways). Needs 5 scored taps. */
 const TYPES={sniper:['🎯','Sniper'],rush:['⚡','Rusher'],late:['🐢','Lingerer'],wild:['🎲','Wildcard']};
 function idealT(f,rt){let a=0,b=60;const up=f(1)>f(0);for(let i=0;i<50;i++){const m=(a+b)/2;if((f(m)<rt)===up)a=m;else b=m}return(a+b)/2}
-function timing(kind,seed,taps){
+function timing(kind,seed,taps,mu){
   if(!Array.isArray(taps)||!taps.length)return null;
   const rng=mulberry(seed),e=[],add=(f,rt,t)=>{if(typeof t==='number'&&Math.abs(f(t)-rt)<GR[2][0])e.push(t-idealT(f,rt))};
-  taps.forEach((tp,n)=>{const R=spec(n,rng,kind);if(R.type==='no')return;   // a Decoy has no right moment
+  taps.forEach((tp,n)=>{const R=spec(n,rng,kind,mu);if(R.type==='no')return;   // a Decoy has no right moment
     if(R.type==='salvo'){if(Array.isArray(tp))tp.forEach((t,i)=>{if(i!==R.no)add(u=>sr(R,i,u),R.rt,t)})}else add(u=>rad(R,u),R.rt,tp)});
   if(e.length<5)return null;
   const a=e.reduce((s,x)=>s+Math.abs(x),0)/e.length*1e3,m=e.reduce((s,x)=>s+x,0)/e.length*1e3;
@@ -1006,12 +1065,12 @@ function result(kind,score,res){
   G.mode='over';G.kind=kind;
   const em=res.map(g=>GR[g][4]),perf=res.filter(g=>g===0).length;
   const best=store.get('pulse_hi',0),n=res.filter(g=>g<3).length,shown=kind==='daily'?res:res.slice(-10);
-  const ty=kind==='daily'?timing('daily',SEED,(store.get('pulse_d'+DAY,null)||{}).t):timing('endless',G.seed,G.taps);
-  G.share=kind==='daily'?`PULSE #${DAY}  ${score}/1000 · can you beat it?\n${em.slice(0,5).join('')}\n${em.slice(5).join('')}`:`PULSE ∞  ${score} · ${rings(n)} · ${perf} perfect · can you beat it?\n${em.slice(-10).join('')}`;
+  const ty=kind==='daily'?timing('daily',SEED,(store.get('pulse_d'+DAY,null)||{}).t):timing('endless',G.seed,G.taps,G.m);
+  G.share=kind==='daily'?`PULSE #${DAY}  ${score}/1000 · can you beat it?\n${em.slice(0,5).join('')}\n${em.slice(5).join('')}`:`PULSE ∞  ${score} · ${rings(n)} · ${perf} perfect${G.m?' · '+mutTag(G.m):''} · can you beat it?\n${em.slice(-10).join('')}`;
   if(ty)G.share+='\n'+ty.txt;
   G.share+='\n'+URL_;G.card={kind,score,res:shown,cs:[0,1,2,3].map(i=>res.filter(g=>g===i).length),perf,sub:kind==='daily'?'out of 1000':rings(n),ty};
   $('eType').textContent=ty?ty.txt:'';$('eType').classList.toggle('hide',!ty);
-  $('eLab').textContent=kind==='daily'?'Daily Challenge #'+DAY:'Endless';
+  const lab=kind==='daily'?'Daily Challenge #'+DAY:'Endless'+(G.m?' · '+mutTag(G.m):'');G.card.lab=lab;$('eLab').textContent=lab;
   $('eScore').textContent=score;
   $('eSub').innerHTML=kind==='daily'?'out of 1000':rings(n)+(G.newBest&&score>0?' · <b class="nb">New best</b>':' · best '+best);
   $('eGrid').innerHTML=shown.map(g=>`<i style="background:${GR[g][3]};color:${GR[g][3]}" title="${GR[g][1]}"></i>`).join('');
@@ -1043,10 +1102,14 @@ function menu(){
   $('dT').textContent=done?'✓ Daily #'+DAY+' · '+d.s:'Daily Challenge #'+DAY;
   $('dM').innerHTML=done?d.r.map(g=>`<i style="background:${GR[g][3]};color:${GR[g][3]}"></i>`).join(''):'';
   $('dS').textContent=done?'Played today':d?'Continue · '+d.r.length+' / 10':store.get('pulse_tut',0)?'10 shapes · same for everyone':'Short warm-up, then 10 shapes';
-  $('bestTxt').textContent=store.get('pulse_tut',0)?'Best '+store.get('pulse_hi',0):'Short warm-up first';
+  const mo=mutOn();$('bestTxt').textContent=store.get('pulse_tut',0)?'Best '+store.get('pulse_hi',0)+(mo?' · '+mutTag(mo):''):'Short warm-up first';
   const nw=news(seen()),n=ACH.filter(a=>A[a[0]]).length;
   $('aN').innerHTML=`${n}/${ACH.length}`+(nw.a||nw.l||nw.m?'<i class="dot" title="New"></i>':'');
   $('bAch').setAttribute('aria-label',`Achievements, ${n} of ${ACH.length}`+(nw.a||nw.l||nw.m?', new':''));
+  // Mutators tile: only once one is unlocked; the bonus picked, else how many are unlocked
+  const mu=mutN();$('bMutM').classList.toggle('hide',!mu);
+  $('mN').innerHTML=(mo?'+'+(mbon(mo)-100)+' %':mu+'/'+MUT.length)+(nw.x?'<i class="dot" title="New"></i>':'');
+  $('bMutM').setAttribute('aria-label',`Mutators, `+(mo?`+${mbon(mo)-100} % points`:`${mu} of ${MUT.length} unlocked`)+(nw.x?', new':''));
   lbMenu();
   tick();
 }
@@ -1057,9 +1120,9 @@ const achOf=id=>ACH.find(a=>a[0]===id);
 const DOT='<i class="dot" title="New"></i>';
 // "seen": per tab (a achievements, l looks, m music), when it was last opened; anything unlocked
 // later gets a dot there, on its tab and on the menu link. Older saves stored one number for all.
-function seen(){const v=store.get('pulse_achv',0);return typeof v==='number'?{a:v,l:v,m:v}:v}
+function seen(){const v=store.get('pulse_achv',0);return typeof v==='number'?{a:v,l:v,m:v,x:0}:{x:0,...v}}   // x: Mutators screen (new since then)
 const fresh=(need,t)=>!!need&&A[need]>t;
-function news(sn){return{a:ACH.some(q=>fresh(q[0],sn.a)),l:THEMES.concat(BURSTS).some(q=>fresh(q.need,sn.l)),m:BONUS.some(q=>fresh(q.need,sn.m))}}
+function news(sn){return{a:ACH.some(q=>fresh(q[0],sn.a)),l:THEMES.concat(BURSTS).some(q=>fresh(q.need,sn.l)),m:BONUS.some(q=>fresh(q.need,sn.m)),x:MUT.some(q=>fresh(q[3],sn.x))}}
 let TAB='a',SEEN0={a:0,l:0,m:0};   // SEEN0: seen at the start of this visit, so dots stay while the screen is open
 function picks(){
   const l=look(),pk=(it,k,on,sw)=>`<button class="pk${on?' on':''}${got(it.need)?'':' lock'}" data-k="${k}" data-id="${it.id}" aria-pressed="${on}" aria-label="${it.n}${got(it.need)?'':' (locked)'}">${sw}${it.n}${fresh(it.need,SEEN0.l)?DOT:''}</button>`;
@@ -1108,6 +1171,23 @@ $('ach').addEventListener('click',e=>{
   if(k==='t')setPal(DAY);
   if(k==='m'){music(id||'menu');if(PL&&id)PL.cur=id}   // preview: the picked song plays right here; a paused run resumes with it
   picks();
+});
+
+/* ---------- mutators screen ----------
+   One switch per mutator (MUT); locked ones say which achievement unlocks them. The choice is kept
+   (pulse_mut) and plays in every Endless run until changed; the menu's Endless button shows it. */
+function mutScreen(){G.mode='mut';G.ring=null;SEEN0=seen();const sn=seen();sn.x=Date.now();store.set('pulse_achv',sn);show('mut');$('mut').scrollTop=0;mutList()}
+function mutList(){
+  const m=mutOn();
+  $('mList').innerHTML=MUT.map(([em,name,how,need],i)=>{
+    const ok=got(need),on=!!(m>>i&1),a=achOf(need),dot=fresh(need,SEEN0.x)?DOT:'';
+    return`<li><button type="button" role="switch" data-i="${i}" aria-checked="${on}" class="${ok?'':'lock'}"${ok?'':' aria-disabled="true"'}><span class="ic" aria-hidden="true">${ok?em:LOCK.replace('class="lk"','')}</span><span class="tx"><b>${name}${dot}</b><small>${ok?how:`Unlock: ${a[2]} (“${a[1]}”)`}</small></span><span class="pc">+${MB[i]} %</span></button></li>`}).join('');
+  $('mBon').textContent=m?mutTag(m)+' points':'No mutators · normal points';
+}
+$('mList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;
+  if(!got(MUT[i][3])){buzz(2);return}
+  store.set('pulse_mut',mutOn()^1<<i);tone(mutOn()>>i&1?880:440,.1,'triangle',.1);mutList();lbSeed();   // a token for the new choice
 });
 
 /* ---------- drawing ---------- */
@@ -1268,14 +1348,14 @@ function frame(now){
     if(G.phase==='play'&&t>=0&&R.type==='salvo'){
       const r=sr(R,R.k,t);if(r<R.rt-(R.k===R.no?0:.04)){G.tt=null;judge(r)}   // a Decoy is passed as soon as it crosses the target
       // the shape to tap next is bright, the ones behind it dim, so the order stays readable
-      if(G.phase==='play'){const a0=Math.min(1,t/.15);for(let i=R.k;i<R.n;i++){const q=sr(R,i,t),c=P(i),a=R.pos||i===R.k?a0:a0*.4;
-        if(R.pos){if(q>R.r0+.05)continue;ring(c[0],c[1],q*S,Math.min(1,(R.r0+.05-q)/.07),tint(R,q),0,R.sh,ang(R,q))}   // comes in at its own spot when its turn nears
+      if(G.phase==='play'){const a0=Math.min(1,t/.15);for(let i=R.k;i<R.n;i++){const q=sr(R,i,t),c=P(i),a=(R.pos||i===R.k?a0:a0*.4)*blind(R,q,i===R.no);
+        if(R.pos){if(q>R.r0+.05)continue;ring(c[0],c[1],q*S,Math.min(1,(R.r0+.05-q)/.07)*blind(R,q),tint(R,q),0,R.sh,ang(R,q))}   // comes in at its own spot when its turn nears
         else if(i===R.no)decoy(X,Y,q*S,a,R.sh,ang(R,q));else ring(X,Y,q*S,a,tint(R,q),0,R.sh,ang(R,q))}}
     }
     else if(G.phase==='play'&&t>=0){
       const r=rad(R,t);
       if(R.type==='out'?r>R.rt+.04:r<R.rt-(R.type==='no'?0:.04)){G.tt=null;judge(r)}
-      else{let a=Math.min(1,t/.15),lw=0;if(R.type==='ghost')a*=Math.max(0,Math.min(1,(r-R.rt-.07)/.1));
+      else{let a=Math.min(1,t/.15)*blind(R,r),lw=0;
         if(R.type==='wob'){   // Wobble shows its speed (rad(): 0.3x-1.7x): thin and dim when slow, thick, bright and trailing when it surges
           const f=(.7-.7*Math.cos(5*t))/1.4,c=tint(R,r);lw=Math.max(3,S*.016)*(.7+.7*f);a*=.55+.45*f;
           for(let k=3;k>=1;k--){const tk=t-k*.04;if(tk>0){const q=rad(R,tk);ring(X,Y,q*S,a*.32*f*f/k,c,lw*.8,R.sh,ang(R,q))}}}
@@ -1312,6 +1392,7 @@ addEventListener('pointerdown',e=>{audio();if(G.mode==='play'&&!G.paused&&!e.tar
 addEventListener('keydown',e=>{
   if((G.mode==='ach'||JBP)&&e.code==='Escape'){go(achBack,centre($('bBack')));return}
   if(LBF&&e.code==='Escape'){go(lbBack,centre($('bLbX')));return}
+  if(G.mode==='mut'&&e.code==='Escape'){go(menu,centre($('bMutX')));return}
   if(JBP)return;   // jukebox over a paused run: no pause keys
   if(G.mode!=='play')return;
   if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();G.paused?resume():pause();return}   // both from the pause button
@@ -1325,6 +1406,10 @@ act('bDaily',()=>{const d=store.get('pulse_d'+DAY,null);if(d&&d.r.length>=10){G.
 act('bEndless',()=>tutDone()?start('endless'):tutorial('endless'));
 act('bHow',()=>tutorial(null));
 act('bAch',()=>achScreen('a'));
+act('bMutM',mutScreen);
+act('bMutX',menu);
+act('bMutB',menu);
+act('bMutGo',()=>tutDone()?start('endless'):tutorial('endless'));
 act('np',()=>achScreen('m'));
 act('bBack',achBack);
 act('bAchBack',achBack);
@@ -1352,7 +1437,7 @@ async function card(){
   let gr=x.createRadialGradient(540,y+200,0,540,y+200,900);gr.addColorStop(0,css(f.glow,.7));gr.addColorStop(1,css(f.glow,0));x.fillStyle=gr;x.fillRect(0,0,1080,1350);
   gr=x.createRadialGradient(540,675,400,540,675,980);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=gr;x.fillRect(0,0,1080,1350);
   x.textAlign='center';x.fillStyle=ink;
-  x.font='600 48px "DM Sans",system-ui,sans-serif';x.fillText(d.kind==='daily'?'Daily Challenge #'+DAY:'Endless',540,y+40);
+  x.font='600 48px "DM Sans",system-ui,sans-serif';x.fillText(d.lab,540,y+40);
   x.font='800 250px Unbounded,system-ui,sans-serif';glow(70);x.fillText(d.score,540,y+78+220);glow(18);x.fillText(d.score,540,y+78+220);x.shadowBlur=0;
   x.globalAlpha=.92;x.font='400 51px "DM Sans",system-ui,sans-serif';x.fillText(d.sub,540,y+338+42);x.globalAlpha=1;
   const gy=y+443,gx=540-pw/2;
@@ -1465,22 +1550,26 @@ function tsToken(){
     ts.execute(TSW);
   }));
 }
-// Endless seed and token from the server (see above). LBS: the pair for the next run ({seed,tok,at,w}),
-// used only while fresh (30 min, same week); LBSP: the request fetching one
+// Endless seed and token from the server (see above). LBS: the pair for the next run ({seed,tok,at,w,m}),
+// used only while fresh (30 min, same week) and for the mutators it was asked for (m: the token signs
+// them too, so a run can't be posted with mutators it didn't have); LBSP: the request fetching one
 let LBS=null,LBSP=null;
-const lbFresh=()=>LBS&&LBS.w===WEEK&&Date.now()-LBS.at<18e5;
+const lbFresh=m=>LBS&&LBS.w===WEEK&&Date.now()-LBS.at<18e5&&LBS.m===(m??mutOn());
 function lbSeed(){
   if(!LBON||!lbs().n||LBSP||lbFresh())return;
-  LBSP=lbReq('/start',{}).then(j=>{if(Number.isInteger(j.seed)&&j.seed>0&&typeof j.tok==='string')LBS={seed:j.seed,tok:j.tok,at:Date.now(),w:WEEK}})
+  const m=mutOn();
+  LBSP=lbReq('/start',m?{m}:{}).then(j=>{if(Number.isInteger(j.seed)&&j.seed>0&&typeof j.tok==='string')LBS={seed:j.seed,tok:j.tok,at:Date.now(),w:WEEK,m}})
     .catch(()=>{}).finally(()=>{LBSP=null});
 }
 // first shape of an Endless run: take a fresh pair, or wait for one up to 1.5 s of game time (paused
-// time doesn't count), then go on with the run's own seed; then fetch the pair for the next run
+// time doesn't count), then go on with the run's own seed; then fetch the pair for the next run.
+// A pair asked for other mutators (picked just before) is not used; one more is asked for, once.
 function lbTake(){
-  const v0=vt(performance.now());G.phase='wait';G.ring=null;lbSeed();
+  const v0=vt(performance.now());G.phase='wait';G.ring=null;lbSeed();let ask=1;
   const go1=()=>{
-    if(!lbFresh()&&LBSP&&vt(performance.now())-v0<1500){G.pend={at:vt(performance.now())+50,fn:go1};return}
-    if(lbFresh()){G.seed=LBS.seed;G.tok=LBS.tok;LBS=null}
+    if(!lbFresh(G.m)&&!LBSP&&ask){ask=0;lbSeed()}
+    if(!lbFresh(G.m)&&LBSP&&vt(performance.now())-v0<1500){G.pend={at:vt(performance.now())+50,fn:go1};return}
+    if(lbFresh(G.m)){G.seed=LBS.seed;G.tok=LBS.tok;LBS=null}
     G.rng=mulberry(G.seed);next(true);lbSeed();
   };
   go1();
@@ -1489,7 +1578,7 @@ function lbTake(){
 // (only a run on the server's seed, with its token), then post
 function lbKeep(){
   if(!LB_||G.kind!=='endless'||!G.taps||!G.taps.length||G.score<=0){lbFlush();return}
-  const run={seed:G.seed,taps:G.taps.slice(),s:G.score,w:WEEK},keep=tok=>{
+  const run={seed:G.seed,taps:G.taps.slice(),s:G.score,w:WEEK,m:G.m},keep=tok=>{
     if(!tok)return;
     const L=lbs(),w=store.get('pulse_lbr',null);
     if((run.s>wkBest(L)||run.s>(L.e||0))&&(!w||w.w!==WEEK||run.s>w.s))store.set('pulse_lbr',{...run,tok});
@@ -1531,7 +1620,7 @@ function lbFlush(){   // post whatever is waiting; resolves to true if something
       try{const j=await post({k:'daily',d:DAY,taps:d.t,s:d.s});L.d=DAY;L.rd=[j.rank,j.total,j.pct];lbAch(j.rank,j.total,j.pct);sent=true}catch(e){if(gone(e))L.d=DAY;named(e)}
     }
     if(wE(L,w)){
-      try{const j=await post({k:'endless',seed:w.seed,tok:w.tok,taps:w.taps,s:w.s});
+      try{const j=await post({k:'endless',seed:w.seed,tok:w.tok,taps:w.taps,s:w.s,...(w.m?{m:w.m}:{})});
         L.e=Math.max(L.e||0,j.s);L.wk=[j.week,j.ws];L.re=[j.wrank,j.wtotal,j.wpct];lbAch(j.rank,j.total,j.pct);lbAch(j.wrank,j.wtotal,j.wpct);store.set('pulse_lbr',null);if(w.seed===G.seed)G.lbp=true;sent=true}
       catch(e){if(gone(e))store.set('pulse_lbr',null);named(e)}
     }

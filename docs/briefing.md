@@ -238,7 +238,7 @@ Alle unten gelten als machbar: ein Tap, Wertung bleibt nach `GR`, neue Typen zue
 (nie ohne `DAY >= N` in den Daily-Pool). Bewusst verworfen: Stall (Form hält kurz an), Rush/Drift
 (nicht lineares Tempo), Ghost des eigenen Bestlaufs.
 
-Gebaut 2026-12-12: **Decoy**, **Lock**, **Combo-Multiplikator**, **Shield** (siehe `CLAUDE.md`).
+Gebaut 2026-12-12: **Decoy**, **Lock**, **Combo-Multiplikator**, **Shield**, **Mutators** (siehe `CLAUDE.md`).
 
 ### Formtypen
 
@@ -258,7 +258,7 @@ Gebaut 2026-12-12: **Decoy**, **Lock**, **Combo-Multiplikator**, **Shield** (sie
 | --- | --- | --- |
 | **Combo-Multiplikator** | ×1 bis ×4, +1 je 5 Formen in Folge mit Great oder besser | gebaut |
 | **Shield** | 10 Perfect-Formen laden einen Schild, der einen Miss abfängt | gebaut |
-| **Mutators** | Vor dem Endless-Lauf Risiken wählen (alles Blind, +20 % Tempo, Decoys überall) gegen Punktemultiplikator; Freischalten über Achievements. Rangliste: eigene Boards oder Mutator im Post, Server muss mitrechnen | machbar, größter Hebel |
+| **Mutators** | Vor dem Endless-Lauf Risiken wählen gegen Punktebonus: Blind +50 %, Fast (+20 % Tempo) +30 %, Decoys (ab Form 5, doppelt so oft) +20 %, No shield +20 %; Boni addieren sich. Je ein Achievement schaltet sie frei (Night vision, Full power, Steady hand, Close call). Rangliste: dieselben Boards, `m` im Post und im Token, der Server rechnet mit | gebaut 2026-12-12 |
 | **Profil pro Typ** | Mittlere Abweichung pro Formtyp („auf Reverse 14 ms zu früh“) aus den Tippzeiten, dazu ein Trainingsmodus für den schwächsten Typ | machbar, baut auf `timing()` auf |
 | **Biome** | Alle 5 Level wechseln Palette, Song und Staub (nur Optik) | machbar |
 | **Daily Twist** | Jeder Daily stellt einen Typ oder Mutator in den Mittelpunkt | machbar, nur mit Stichtag |

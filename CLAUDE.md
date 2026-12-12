@@ -99,8 +99,23 @@ the code.
   is restored by replaying `spec()` for the shapes already played), `pulse_tut` (tutorial done),
   `pulse_ach` (achievement id -> unlock time), `pulse_achv` (`{a,l,m}`: when each tab of the Achievements screen was
   last opened; newer unlocks get a dot there, on the tab and on the menu link; old saves: one number), `pulse_stat` (`{p,c}`: Perfects in total, longest Perfect run),
-  `pulse_look` (`{t,b,m}`: chosen theme, Perfect burst, jukebox song; no `m` = shuffle).
-- Achievements + unlocks: `ACH` (41, earned only by playing, sharing or placing on the leaderboard; no real money, ever; ids in
+  `pulse_look` (`{t,b,m}`: chosen theme, Perfect burst, jukebox song; no `m` = shuffle), `pulse_mut`
+  (mutator bits picked for Endless; only unlocked ones count, `mutOn()`).
+- Mutators (Endless only, `G.m`, bits): risks picked before a run for more points. 1 Blind (every
+  shape but Decoys and Locks fades out on the way in, `blind()`, look only), 2 Fast (×1.2 speed in
+  `spec()`, Locks turn faster), 4 Decoys (from shape 5, twice as often, also inside Salvos from level
+  2: `spec()`), 8 No shield (no shield fills: `step()`; the HUD shield hides). Bonus per bit in `MB`
+  (%, summed by `mbon()`, multiplies every point in `step()`; GR and MB are multiples of 10, so points
+  stay whole). With `m` = 0 `spec()` and `step()` are exactly as before (keep it so: past runs and
+  the Daily). Never in the Daily. UI table `MUT` (`[emoji, name, what, need]`, index = bit): each is
+  unlocked by an achievement (Night vision, Full power, Steady hand, Close call); `Daredevil` for 25
+  shapes with all on. Screen `mutScreen()` (mode `mut`, switch rows, "Play endless"), reached from a
+  third menu tile (`#bMutM`, shown once one is unlocked: picked bonus or k/4, new-dot via
+  `pulse_achv.x`). Shown as `mutTag()` (`🙈⏩ +80 %`) on the Endless button, HUD sub line, pause,
+  end label, card and share text. Leaderboard: same boards; the post carries `m`, the server replays
+  with it, and `/start {m}` signs it into the token (`'r|seed|t|m'`; `m` = 0 signs as before), so a
+  run can't be posted with mutators it didn't have (Blind and No shield would be free points).
+- Achievements + unlocks: `ACH` (42, earned only by playing, sharing or placing on the leaderboard; no real money, ever; ids in
   `SECRET` show as ??? until unlocked; per-run counts in `G.run`, Perfect per shape in `ST.sh`).
   Leaderboard ones (`LBA`, dropped from `ACH` when `LB_` is empty) come from `lbAch()`, fed by
   every rank the server reports (post answers, own row in `lbTab()`); minimum player counts keep
@@ -212,7 +227,7 @@ their player still sees them at their place, so scripts get nothing to tune agai
 (`spread`, `spreadOf()` in `server/replay.js`, stored for review), an Endless post sooner than the
 run can have taken, players in the `ban` table. Endless runs of a player with a name use a seed the server
 picks: `/start` answers `{seed, tok}` (tok signed with the secret `LB_KEY`), fetched ahead by
-`lbSeed()` (`LBS`, fresh 30 min, same week) and taken by `lbTake()` before the first shape, which
+`lbSeed()` (`LBS`, fresh 30 min, same week, same mutators) and taken by `lbTake()` before the first shape, which
 waits for it up to 1.5 s of game time; without one the run plays its own seed and can't post. Never
 let the game pick the seed of a postable run (that let players choose or replay seeds). No token
 after 6 h; the run counts for the week the token was issued in. Runs from before the name don't
@@ -231,7 +246,7 @@ not stop a person who posts computed taps from their own browser, only unattende
 game then asks for another name, `nb`). Names: letters with marks (NFC), digits, space `_.-`,
 2–14, at most 2 marks in a row (`LBN` in the game, `NAME` in the worker). Server tests:
 `cd server && npm test` (Node 22.5+, in-memory SQLite). `server/rules.js` is generated from
-`index.html` (`node tools/gen_rules.mjs`, `--check`): re-run and redeploy after changing `GR`,
+`index.html` (`node tools/gen_rules.mjs`, `--check`): re-run and redeploy after changing `GR`, `MB`, `mbon()`,
 `spec()`, `sr()`, `rad()` or `mulberry()`. Storage: `pulse_lb` (`{p,n,d,e,wk,rd,re,nb}`: player id,
 name, Daily posted, best Endless posted, `[week, best that week]`, last ranks, name refused),
 `pulse_lbr` (best Endless run not posted yet, with its token `tok` and week `w`).
