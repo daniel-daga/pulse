@@ -1320,9 +1320,10 @@ function quit(){
 // Perfect burst in the chosen style; o = {x,y,st} for a preview at a point (achievements screen)
 const CONF=['#8af5a8','#ffe066','#ffa94d','#ff6b6b','#7cc8ff',INK];
 function burst(rt,now,o){
-  const st=o&&o.st||look().b.id,n=st==='sparks'?18:st==='confetti'?32:26;
+  const st=o&&o.st||look().b.id,n=st==='sparks'?18:st==='confetti'?32:st==='hearts'?16:26,h=st==='hearts';
+  // life L (ms): hearts drift slower and live longer, so their shape can be seen (playtest)
   for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2;
-    parts.push({a,d:o?6:rt*S,sp:140+Math.random()*260,t:now,s:2+Math.random()*4,st,r:Math.random()*6,
+    parts.push({a,d:o?6:rt*S,sp:h?70+Math.random()*120:110+Math.random()*200,t:now,L:h?1300:900,s:h?3.5+Math.random()*3:2+Math.random()*4,st,r:Math.random()*6,
       c:st==='hearts'?(i%3?'#ff8fab':INK):CONF[i%CONF.length],ox:o&&o.x,oy:o&&o.y})}
 }
 function star(c,X,Y,R,rot){c.beginPath();for(let i=0;i<10;i++){const a=rot+i*Math.PI/5,q=i%2?R*.45:R;c.lineTo(X+Math.cos(a)*q,Y+Math.sin(a)*q)}c.closePath();c.fill()}
@@ -1335,7 +1336,7 @@ function pdraw(c,p,X,Y,k){
   if(p.st==='stars')star(c,px,py,sz*1.9,p.r+k*4);
   else if(p.st==='sparks'){const L=4+p.sp*.1*(1-k);c.lineWidth=Math.max(1,sz*.75);c.lineCap='round';c.beginPath();c.moveTo(px-ca*L,py-sa*L);c.lineTo(px,py);c.stroke()}
   else if(p.st==='confetti'){py+=k*k*p.sp*.35;c.translate(px,py);c.rotate(p.r+k*9);c.fillStyle=p.c;c.fillRect(-sz*1.3,-sz*.7,sz*2.6,sz*1.4)}
-  else if(p.st==='hearts'){c.fillStyle=p.c;heart(c,px,py,sz*1.5)}
+  else if(p.st==='hearts'){py-=k*k*40;c.globalAlpha=1-k*k*k;c.fillStyle=p.c;heart(c,px+Math.sin(p.r+k*6)*4,py,(p.s*(1-k*.5)+.5)*1.5)}
   else{c.beginPath();c.arc(px,py,sz,0,7);c.fill()}
   c.restore();
 }
@@ -1801,7 +1802,7 @@ function frame(now){
     const e=1-(1-k)**2,cx=d.cx+d.dx*e,cy=d.cy+d.dy*e,q=d.w*e,c=Math.cos(q),s=Math.sin(q);
     tube(()=>{x.beginPath();for(const[px,py]of d.p)x.lineTo(cx+px*c-py*s,cy+px*s+py*c)},glowOf(GR[3][3],.6),GR[3][3],Math.max(3,S*.016)*(1-.4*k),1-k*k)}
   x.globalCompositeOperation='lighter';   // particles glow on the dark field
-  for(let i=parts.length-1;i>=0;i--){const p=parts[i],k=(now-p.t)/650;if(k>=1){parts.splice(i,1);continue}
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i],k=(now-p.t)/(p.L||650);if(k>=1){parts.splice(i,1);continue}
     pdraw(x,p,p.ox??X,p.oy??Y,k)}
   x.globalCompositeOperation='source-over';
 
