@@ -1242,7 +1242,7 @@ function judge(r){
   if(G.run.nt){G.note={txt:'Red = let it pass',t:v,c:GR[3][3]};G.run.nt=0}   // a tapped Decoy: say why
   if(G.kind==='tut'){
     G.retry=g===3;if(g<3)G.step++;hud();
-    if(G.step>=TUT.length){store.set('pulse_tut',1);ach('warm');hint('');$('banT').textContent="You're ready";$('banS').textContent=G.after==='daily'?'Here comes Daily Challenge #'+DAY:G.after==='endless'?'Here comes Endless':'Pick a mode in the menu';G.pend={at:v+1200,fn:endTutorial}}
+    if(G.step>=TUT.length){store.set('pulse_tut',1);ach('warm',1);hint('');$('banT').textContent="You're ready";$('banS').textContent=G.after==='daily'?'Here comes Daily Challenge #'+DAY:G.after==='endless'?'Here comes Endless':'Pick a mode in the menu';G.pend={at:v+1200,fn:endTutorial}}
     else G.pend={at:v+(g===3?950:700),fn:next};
     return;
   }
