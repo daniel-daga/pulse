@@ -1269,7 +1269,7 @@ function go(fn,o){
   t.finished.finally(()=>root.classList.remove('vt'));
   t.ready.then(()=>document.documentElement.animate(
     {clipPath:[`circle(0px at ${o.x}px ${o.y}px)`,`circle(${r}px at ${o.x}px ${o.y}px)`]},
-    {duration:380,easing:'cubic-bezier(.3,.7,.3,1)',pseudoElement:'::view-transition-new(root)'})).catch(()=>{});
+    {duration:620,easing:'cubic-bezier(.45,.05,.25,1)',pseudoElement:'::view-transition-new(root)'})).catch(()=>{});
 }
 
 /* ---------- pause ---------- */
@@ -1566,7 +1566,7 @@ $('prList').addEventListener('click',e=>{
 /* ---------- drawing ---------- */
 // path of a ring: circle, or a polygon with circumradius r, first corner at angle an
 function path(X,Y,r,sh,an){
-  x.beginPath();if(!sh||!sh.n){x.arc(X,Y,r,0,7);return}
+  x.beginPath();if(!sh||!sh.n){x.arc(X,Y,r,0,2*Math.PI);x.closePath();return}
   for(let i=0;i<sh.n;i++){const q=an+i*Math.PI*2/sh.n;x.lineTo(X+Math.cos(q)*r,Y+Math.sin(q)*r)}x.closePath();
 }
 // radius of a shape at angle q, as a share of its circumradius (1 at the corners)
@@ -1590,7 +1590,10 @@ function ring(X,Y,r,a,col,lw,sh,an){
   tube(()=>path(X,Y,r,sh,an||0),col===INK?F.neon:glowOf(col,.6),col,lw||Math.max(3,S*.016),Math.min(1,a));
 }
 // a Decoy: the same tube, dashed and in the Miss colour
-function decoy(X,Y,r,a,sh,an){const d=Math.max(6,S*.028);x.save();x.setLineDash([d,d*.75]);x.lineDashOffset=-performance.now()*S/9000;ring(X,Y,r,a,GR[3][3],0,sh,an);x.restore()}
+// A fixed number of dashes per outline (per side on a polygon), so the pattern shrinks with the shape
+// instead of sliding along it, and closes without a seam; it marches by a share of one period.
+function decoy(X,Y,r,a,sh,an){const n=sh&&sh.n,c=n?n*Math.round(18/n):18,P=n?2*n*r*Math.sin(Math.PI/n):2*Math.PI*r,d=P/c;
+  x.save();x.setLineDash([d*4/7,d*3/7]);x.lineDashOffset=-(performance.now()/450%1)*d;ring(X,Y,r,a,GR[3][3],0,sh,an);x.restore()}
 function text(s,X,Y,size,a,scale){
   x.save();x.globalAlpha=Math.max(0,Math.min(1,a));x.translate(X,Y);x.scale(scale||1,scale||1);
   x.font=`800 ${Math.round(size)}px Unbounded, system-ui, sans-serif`;x.textAlign='center';x.textBaseline='middle';
