@@ -206,7 +206,7 @@ the code.
 - Onboarding (`menu()`, `OB` = `pulse_ob`): first visit (no `pulse_tut`) shows only the logo and "Play"
   (plus Privacy); after the warm-up Daily, Endless, the `?` and the coffee link, and once a label under
   the `?` ("Warm-up & practice", `#coach`, gone at the next tap, `OB.h`); Leaderboard and Achievements
-  tiles (`.duo`) after the first finished Daily or Endless round (`finish()`, `OB.r`); Mutators as
+  tiles (`.duo`) after the first finished Daily or Endless round (`finish()`, `OB.r`); the warm-up's achievement unlocks without a toast (its dot waits on the tile); Mutators as
   before, once one is unlocked. Saves from before it with play in them start with both set.
 - Practice (kind `prac`, `G.pt`): one kind of shape (`PT`: Reverse, Tick, Blind, Salvo, Scatter, Decoy,
   Lock, Bounce, Breath, Converge) for 10 shapes, not scored. Sheet `prScreen()` (mode `pr`, `#prac`)
