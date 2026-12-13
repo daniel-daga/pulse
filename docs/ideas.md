@@ -10,7 +10,7 @@ Priorität ist ein Vorschlag (P1 = als Nächstes, P2 = lohnt sich, P3 = vielleic
 
 Regeln für jede neue Formart oder Regeländerung: ein Tap, Wertung über den Radius (`GR`); zuerst nur
 in Endless; in den Daily nur mit Stichtag (`DAY >= N`); Endless-Regeländerungen hinter einem
-Rules-Bit in `m` (wie `RV`, `RTK`, `RSR`), damit alte Seeds, Tokens und Challenges gleich bleiben.
+Rules-Bit in `m` (wie `RV`, `RTK`, `RSR`, `RBG`), damit alte Seeds, Tokens und Challenges gleich bleiben.
 
 ## Offen
 
@@ -83,6 +83,7 @@ Kurz, mit Datum (2026); Details in `CLAUDE.md` und im Code.
 | Mutators-Kachel ohne k/4 (*Playtest*) | „4/4“ las sich wie „4 aktiv“; jetzt nur Icon + „Mutators“, Bonus nur wenn welche gewählt | 12-13 |
 | Training Mode (*Playtest*) | Practice hinter dem `?` | 12-12 |
 | Wobble balancen (*Playtest*) | erst 1,25 Perioden, dann ersetzt durch Tick (Endless `RTK`, Daily ab #5) | 12-12 |
+| Breath einfacher (Owner) | Ziel atmet nicht mehr, sondern wächst einmal der Form entgegen (wie Converge, nur eine Form von außen); Endless `RBG`, Daily ab #8 und Practice immer | 12-13 |
 | Salven aufbauen (*Playtest*) | erste Salve 2er, jede weitere höchstens +1 (`RSR`); auf Branch `claude/salvo-ramp`, noch nicht in `main` | 12-12 |
 | Hosting | GitHub Pages (Repo öffentlich) | 12-10 |
 | Weltweiter Live-Wert | Leaderboard mit „top N %“ deckt das ab (Vorschlag: erledigt) | 12-11 |
@@ -96,6 +97,7 @@ Kurz, mit Datum (2026); Details in `CLAUDE.md` und im Code.
 | Ghost des eigenen Bestlaufs / Geist-Duell | durch Challenges ersetzt | 12-12 |
 | Stall (Form hält kurz an), Rush/Drift (nicht lineares Tempo) | verworfen beim Design der neuen Formarten | 12-12 |
 | Brake (schnell rein, bremst ab) | Playtest: zu fad | 12-12 |
+| Atmendes Ziel (Breath alt) | Owner: zu schwer; ersetzt durch einmal wachsendes Ziel (alte Runs ohne `RBG` behalten es) | 12-13 |
 | Wobble | Playtest: zu schwer, durch Tick ersetzt (alte Dailies/Runs behalten ihn) | 12-12 |
 | Spielfeldrand pulsiert im Beat | gebaut und entfernt: schwindelerregend | 12-11 |
 | Tunnel aus Formechos im Hintergrund | Playtest: verwirrend; nichts im Feld darf die Kontur der Form haben | – |

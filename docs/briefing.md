@@ -75,7 +75,7 @@ Bewertet wird immer der Radius; Form, Farbe, Drehung sind reine Optik.
 | Decoy | rot, gestrichelt: nicht tippen | Endless ab Level 2, Daily ab #8 |
 | Lock | sitzt in Zielgröße, dreht sich ein | Endless ab Level 2, Daily ab #8 |
 | Bounce | kommt gedimmt herein, schießt übers Ziel, leuchtet an der Umkehr auf; erst der Rückweg zählt | Endless ab Level 2, Daily ab #8 |
-| Breath | das Ziel atmet | Endless ab Level 2, Daily ab #8 |
+| Breath | das Ziel wächst einmal der Form entgegen | Endless ab Level 2, Daily ab #8 |
 | Converge | eine Form von außen, eine von innen | Endless ab Level 2, Daily ab #8 |
 
 Ab Endless-Level 5 steht kein Name mehr über der Form: die Art zeigt sich nur an der Bewegung.
