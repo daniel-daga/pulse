@@ -288,7 +288,7 @@ Leaderboard screen (`lbScreen()`, mode `lb`, tabs Daily/Endless, chips This week
 World/country; links in menu and end screen); then `lbFlush()` posts finished Dailies and new
 Endless bests (of the week or of all time) on its own. A post that fails (no Turnstile token,
 offline, busy) waits and is tried again at load, on `online`, when the page is shown again and when
-the leaderboard opens (`lbRetry()`, `lbWait()`); meanwhile the board says "Posting your score…". Built for D1 Free (5 million rows read a
+the leaderboard opens (`lbRetry()`, `lbWait()`); meanwhile the board says "Posting your score…". Loading never shifts the layout (`lbLoad()`, `#lbB`): no "Loading…" text but a small pulse (`.ld`, `LDR`: a circle shrinking onto its target, flash, ripple; still with reduced motion), shown after .15 s; an empty list holds 300 px, a list being swapped stays dimmed, the chips' row is kept (`#lbF.rsv`); a challenge link shows its head at once (`#lbC.wait`, the pulse in place of the score). Built for D1 Free (5 million rows read a
 day): no query reads a whole board. A `hist` table (score buckets per board and country) gives
 totals and "top N %", exact ranks are counted only up to 100 (beyond: `rank` null, `pct`;
 `place()` in the game), top lists are cached 20 s per isolate, every route is rate-limited per IP

@@ -58,6 +58,7 @@ Kurz, mit Datum (2026); Details in `CLAUDE.md` und im Code.
 
 | Idee | Gebaut als | Wann |
 | --- | --- | --- |
+| Leaderboard lädt ohne Layout-Shift | Statt „Loading…“ ein kleiner Pulse (Kreis schrumpft aufs Ziel, Blitz, Welle); Liste hält beim ersten Laden ihre Höhe, beim Wechsel bleiben die alten Zeilen gedimmt; Platz der Chips reserviert; Challenge-Link zeigt den Kopf sofort, Pulse statt Score | Owner 12-13 |
 | Onboarding | Erstbesuch: nur „Play“ → Warm-up → Menü (Owner: dort selbst wählen, nicht direkt in den Daily); einmal Hinweis am `?`; Leaderboard und Achievements nach der ersten fertigen Runde; ausblenden statt ausgrauen. Challenge-Link: Warm-up, dann die Challenge | Owner 12-13 |
 | Salve | Salvo in Endless, zählt als eine Form | 12-10 |
 | Daily Twist → Daily aus 10 Passagen | ab Daily #8: komponiert aus Bewegungen × Operator (`plan()`, `pas()`), erst beibringen, dann prüfen; max 1000 und 2×5-Raster bleiben. Dazu ausgeschlossen: Lock × Täuschen (Locks einer Finte lägen übereinander); Bounce und Breath in Reihen auf einem Ziel (Owner: zu verrückt), nur allein und im Scatter; Verdichten nur mit Reverse und Tick (Owner: kein Converge, kein bewegtes Ziel in der Salve); Converge nur als Einzelform (Owner). Playtest offen: Schwierigkeit, Ghost-Finale (nur 2–3 Formen) evtl. zu klein | 12-12 |
