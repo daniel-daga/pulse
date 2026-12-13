@@ -1430,10 +1430,11 @@ function menu(){
   const nw=news(seen()),n=ACH.filter(a=>A[a[0]]).length;
   $('aN').innerHTML=`${n}/${ACH.length}`+(nw.a||nw.l||nw.m?'<i class="dot" title="New"></i>':'');
   $('bAch').setAttribute('aria-label',`Achievements, ${n} of ${ACH.length}`+(nw.a||nw.l||nw.m?', new':''));
-  // Mutators tile: only once one is unlocked; the bonus picked, else how many are unlocked
+  // Mutators tile: only once one is unlocked; shows the bonus only while some are picked (playtest: a
+  // k/4 count read as "4 active")
   const mu=mutN();$('bMutM').classList.toggle('hide',!mu);
-  $('mN').innerHTML=(mo?'+'+(mbon(mo)-100)+' %':mu+'/'+MUT.length)+(nw.x?'<i class="dot" title="New"></i>':'');
-  $('bMutM').setAttribute('aria-label',`Mutators, `+(mo?`+${mbon(mo)-100} % points`:`${mu} of ${MUT.length} unlocked`)+(nw.x?', new':''));
+  $('mN').innerHTML=(mo?'+'+(mbon(mo)-100)+' %':'')+(nw.x?'<i class="dot" title="New"></i>':'');
+  $('bMutM').setAttribute('aria-label',`Mutators`+(mo?`, +${mbon(mo)-100} % points`:'')+(nw.x?', new':''));
   const pn=seenB()&~SEEN.v;$('bHow').innerHTML=$('bHow').innerHTML.replace(/<i class="dot"[^>]*><\/i>/,'')+(pn?DOT:'');$('bHow').setAttribute('aria-label','Practice'+(pn?', new':''));
   lbMenu();
   tick();

@@ -160,7 +160,7 @@ the code.
   the Daily). Never in the Daily. UI table `MUT` (`[emoji, name, what, need]`, index = bit): each is
   unlocked by an achievement (Night vision, Full power, Steady hand, Close call); `Daredevil` for 25
   shapes with all on. Screen `mutScreen()` (mode `mut`, switch rows, "Play endless"), reached from a
-  third menu tile (`#bMutM`, shown once one is unlocked: picked bonus or k/4, new-dot via
+  third menu tile (`#bMutM`, shown once one is unlocked: the picked bonus, else just the icon, new-dot via
   `pulse_achv.x`). Shown as `mutTag()` (`🙈⏩ +80 %`) on the Endless button, HUD sub line, pause,
   end label, card and share text. Leaderboard: same boards; the post carries `m`, the server replays
   with it, and `/start {m}` signs it into the token (`'r|seed|t|m'`; `m` = 0 signs as before), so a
