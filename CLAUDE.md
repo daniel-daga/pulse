@@ -145,7 +145,7 @@ the code.
   accepts it (and `RTK`, `RSR`); they come into `rules.js` via `gen_rules.mjs`.
 - Storage: `localStorage` keys `pulse_hi` (Endless best points), `pulse_best` (Endless best shapes), `pulse_d<N>` (`{s,r}`; written after every shape, so
   fewer than 10 entries in `r` = a Daily left halfway, which the menu offers to continue — the RNG
-  is restored by replaying `spec()` for the shapes already played), `pulse_tut` (tutorial done),
+  is restored by replaying `spec()` for the shapes already played), `pulse_tut` (tutorial done), `pulse_ob` (`{r,h}`: onboarding, see there),
   `pulse_ach` (achievement id -> unlock time), `pulse_achv` (`{a,l,m}`: when each tab of the Achievements screen was
   last opened; newer unlocks get a dot there, on the tab and on the menu link; old saves: one number), `pulse_stat` (`{p,c,sh,v,k,r,eh}`: Perfects in total, longest Perfect run, shapes with a Perfect, `k` per kind of shape (`kOf()`: PT keys plus `in` plain and `wob`) `[taps, Perfect, Great, Okay, Miss, timed taps, sum ms off signed, sum ms off]` written by `rec()` in `judge()` for real runs, `r` Endless runs, `eh` last 30 Endless runs `[points, shapes]`; `v` = `k` was rebuilt once from the Dailies' tap times in `retro()`),
   `pulse_look` (`{t,b,m}`: chosen theme, Perfect burst, jukebox song; no `m` = shuffle), `pulse_mut`
@@ -200,8 +200,14 @@ the code.
 - Pause: button top-left, Esc/P, and automatically when the page is hidden. Daily has no Restart
   (that would allow rerolling the shared score), only Resume and Menu (progress kept).
 - Tutorial (`TUT`): five slow shapes (normal, triangle, Reverse, Tick, Blind); a miss repeats the step. Runs
-  before the first Daily/Endless, or from "How to play" in the menu; skippable in the pause menu.
+  from the first-visit "Play" (`#bGo`) and ends in the menu, or from "How to play" in Practice; skippable
+  in the pause menu. Only a challenge (Play on a `?c=` link) goes on into its run after it (`G.after`).
   Shown to players as "Warm-up" with a banner (`#ban`) saying it is not scored and what follows.
+- Onboarding (`menu()`, `OB` = `pulse_ob`): first visit (no `pulse_tut`) shows only the logo and "Play"
+  (plus Privacy); after the warm-up Daily, Endless, the `?` and the coffee link, and once a label under
+  the `?` ("Warm-up & practice", `#coach`, gone at the next tap, `OB.h`); Leaderboard and Achievements
+  tiles (`.duo`) after the first finished Daily or Endless round (`finish()`, `OB.r`); Mutators as
+  before, once one is unlocked. Saves from before it with play in them start with both set.
 - Practice (kind `prac`, `G.pt`): one kind of shape (`PT`: Reverse, Tick, Blind, Salvo, Scatter, Decoy,
   Lock, Bounce, Breath, Converge) for 10 shapes, not scored. Sheet `prScreen()` (mode `pr`, `#prac`)
   behind the `?` in the menu: Warm-up first, then one row per kind. A kind opens when the player first

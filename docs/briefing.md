@@ -51,7 +51,10 @@ Bewertet wird immer der Radius; Form, Farbe, Drehung sind reine Optik.
 - **Endless:** bis zum ersten Miss. Level à 10 Formen, Tempo als Sägezahn (steigt im Level, fällt
   zum nächsten). Punkte × Multiplikator (bis ×4 für Serien ab Great), Shield aus 10 Perfects fängt
   einen Miss ab. Mutators: freiwillige Risiken gegen Punktebonus. Neues kommt immer zuerst hier.
-- **Warm-up:** 5 langsame Formen vor dem ersten Lauf, nicht gewertet.
+- **Warm-up:** 5 langsame Formen, nicht gewertet. Beim ersten Besuch zeigt das Menü nur „Play“,
+  das startet das Warm-up; danach Menü mit Daily, Endless und einmal ein Hinweis auf das `?`
+  (Warm-up & Practice). Leaderboard und Achievements erscheinen nach der ersten fertigen Runde,
+  Mutators sobald einer freigeschaltet ist.
 - **Practice:** eine Formart, 10 Formen, nicht gewertet; eine Art öffnet sich, sobald man ihr im
   Spiel begegnet ist.
 - **Leaderboard** (opt-in mit Namen): Daily, Endless pro Woche und gesamt, Welt oder Land. Der
