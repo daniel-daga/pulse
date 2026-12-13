@@ -74,7 +74,7 @@ Bewertet wird immer der Radius; Form, Farbe, Drehung sind reine Optik.
 | Scatter | Salvo aus kleinen Formen an eigenen Stellen | Endless ab Level 3, Daily ab #8 |
 | Decoy | rot, gestrichelt: nicht tippen | Endless ab Level 2, Daily ab #8 |
 | Lock | sitzt in Zielgröße, dreht sich ein | Endless ab Level 2, Daily ab #8 |
-| Bounce | schießt übers Ziel, erst der Rückweg zählt | Endless ab Level 2, Daily ab #8 |
+| Bounce | kommt gedimmt herein, schießt übers Ziel, leuchtet an der Umkehr auf; erst der Rückweg zählt | Endless ab Level 2, Daily ab #8 |
 | Breath | das Ziel atmet | Endless ab Level 2, Daily ab #8 |
 | Converge | eine Form von außen, eine von innen | Endless ab Level 2, Daily ab #8 |
 

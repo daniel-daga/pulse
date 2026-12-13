@@ -134,7 +134,9 @@ the code.
   `m`): `rad()` stays one falling curve per shape, so grading, auto-miss, `timing()` and the server
   replay are unchanged; `pose(R,r,t,i)` turns it into what is drawn. Bounce (`bnc`): overshoots the
   target by `d`, bounces and comes back out; only the way back counts (`r0` is 2d further out, so the
-  first crossing is a Miss). Breath (`br`): the target breathes (`tgt(R,t)`), `rad()` = `rt` plus the
+  first crossing is a Miss). On the way in it is drawn dim and thin like a Salvo shape not yet next,
+  so it reads as not to tap without its label; at the turn a click and a short flash light it up (`bnc()`,
+  look only, also for Daily Scatter members). Breath (`br`): the target breathes (`tgt(R,t)`), `rad()` = `rt` plus the
   gap between shape and target (amplitude capped so it keeps falling). Converge (`cv`): one shape
   from outside, one growing from the middle (`inner()`, mirrored, look only); together one tap,
   apart a Salvo of 2 with `cv` and `up` (index of the inner one), label "Converge", no Salvo

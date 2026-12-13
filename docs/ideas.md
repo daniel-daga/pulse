@@ -78,6 +78,7 @@ Kurz, mit Datum (2026); Details in `CLAUDE.md` und im Code.
 | Lock, Bounce, Breath | Endless ab Level 2 | 12-12 |
 | Combo-Multiplikator, Shield | ×1–×4; Shield aus 10 Perfects | 12-12 |
 | Mutators | Blind, Fast, Decoys, No shield gegen Bonus; eine Ladder | 12-12 |
+| Bounce lesbar ohne Text (Owner) | Hinweg gedimmt und dünn (wie in der Salve die Formen, die noch nicht dran sind), an der Umkehr Klick und Aufblitzen, dann hell (`bnc()`, nur Optik) | 12-13 |
 | Mutators-Kachel ohne k/4 (*Playtest*) | „4/4“ las sich wie „4 aktiv“; jetzt nur Icon + „Mutators“, Bonus nur wenn welche gewählt | 12-13 |
 | Training Mode (*Playtest*) | Practice hinter dem `?` | 12-12 |
 | Wobble balancen (*Playtest*) | erst 1,25 Perioden, dann ersetzt durch Tick (Endless `RTK`, Daily ab #5) | 12-12 |
