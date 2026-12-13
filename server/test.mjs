@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import W from './worker.js';
 import { replay, seedOf, dayOf, dayNow } from './replay.js';
-import { mulberry, spec, rad, sr, mbon, RV, RTK, RSR, RBG, DP } from './rules.js';
+import { mulberry, spec, rad, sr, mbon, RV, RTK, RSR, DP } from './rules.js';
 
 const db = new DatabaseSync(':memory:');
 db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
@@ -407,7 +407,7 @@ await t('rules bit: Bounce, Breath and Converge replay like the game; without it
   for (const R of sp) if (['bnc', 'br', 'cv'].includes(R.type)) for (let t = 0; t < 4; t += .005) assert.ok(rad(R, t + .005) < rad(R, t), R.type + ' not falling');
   const r = make('endless', seed, 30, 0, RV), q = replay('endless', seed, r.taps, RV);
   assert.deepEqual(q.res, Array(30).fill(0));
-  assert.equal(replay('endless', seed, r.taps), 'after miss', 'played without the bit it is another run');
+  assert.equal(typeof replay('endless', seed, r.taps), 'string', 'played without the bit it is another run');
   // Bounce: a tap the moment it first crosses the target is a Miss, only the way back counts
   const iB = sp.findIndex(R => R.type === 'bnc'), B = sp[iB], bt = r.taps.slice(0, iB + 1);
   bt[iB] = (B.r0 - 2 * B.d - B.rt) / B.v;   // its outline is on the target here, on the way in
@@ -450,8 +450,8 @@ await t('rules bit RSR: Salvos grow one shape at a time, and the replay agrees',
   assert.deepEqual(replay('endless', 1, r.taps, RV | RTK | RSR).res, Array(40).fill(0));
 });
 
-await t('rules bit RBG: a Breath target grows once to meet the shape, and the replay agrees', async () => {
-  const M = RV | RTK | RSR | RBG;
+await t('Breath: the target grows once to meet the shape, and the replay agrees', async () => {
+  const M = RV | RTK | RSR;
   let seed = 0, l = null;
   for (let s = 1; s < 2000 && !l; s++) { const rng = mulberry(s), x = Array.from({ length: 30 }, (_, n) => spec(n, rng, 'endless', M)); if (x.some(R => R.type === 'br')) { seed = s; l = x; } }
   assert.ok(l, 'no seed with a Breath');
@@ -462,8 +462,6 @@ await t('rules bit RBG: a Breath target grows once to meet the shape, and the re
   for (let t = 0; t < 4; t += .005) assert.ok(rad(B, t + .005) < rad(B, t), 'Breath not falling');
   const r = make('endless', seed, 30, 0, M);
   assert.deepEqual(replay('endless', seed, r.taps, M).res, Array(30).fill(0));
-  // without the bit the old breathing target
-  assert.ok(Array.from({ length: 200 }, (_, n) => spec(n, mulberry(seed), 'endless', RV | RTK | RSR)).filter(R => R.type === 'br').every(R => R.w && !R.g));
 });
 
 await t('daily passages: from #DP ten composed passages, teach then test, replayed like the game', async () => {

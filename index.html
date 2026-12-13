@@ -501,9 +501,6 @@ const RV=1024;
 const RTK=2048;
 // Rules bit RSR (every Endless run since 2026-12-13, runM()): Salvos grow one shape at a time (spec()).
 const RSR=4096;
-// Rules bit RBG (every Endless run since 2026-12-13, runM()): a Breath's target grows once to meet the
-// shape (spec(), tgt()) instead of breathing; without it the old breathing target, for older seeds.
-const RBG=8192;
 // Daily from #DP on: 10 passages composed like a level (plan(), pas()) instead of a pool of shapes.
 const DP=8;
 const NAMES={out:'Reverse',wob:'Wobble',tick:'Tick',ghost:'Blind',salvo:'Salvo',no:"Don't tap",lock:'Lock',bnc:'Bounce',br:'Breath',cv:'Converge'};
@@ -559,7 +556,7 @@ const MUT=[['🙈','Blind','Every shape fades out on the way in','blind3'],['⏩
 const MALL=(1<<MUT.length)-1;
 function mutOn(){const m=store.get('pulse_mut',0)|0;return MUT.reduce((a,q,i)=>a|(m>>i&1&&got(q[3])?1<<i:0),0)}
 const mutN=()=>MUT.filter(q=>got(q[3])).length;
-const runM=()=>mutOn()|RV|RTK|RSR|RBG;   // m of a new Endless run: the picked mutators and the rules bits
+const runM=()=>mutOn()|RV|RTK|RSR;   // m of a new Endless run: the picked mutators and the rules bits
 const mutTag=m=>(m&=MALL)?MUT.filter((q,i)=>m>>i&1).map(q=>q[0]).join('')+' +'+(mbon(m)-100)+' %':'';   // '🙈⏩ +80 %'
 const SHP=[0,3,4,5,6];   // shape sides for the Shape collector: circle, then 3-6 sides
 const REP=[220,330,440,550,660,770,880];   // repdigit Daily scores that can happen (scores are sums of 100/60/30/0)
@@ -947,14 +944,13 @@ function spec(n,rnd,kind,m,d){
     // Breath (br): the target grows once, from rt*(1-A) to rt over the shape's way in (g s), to meet
     // the shape (owner, 12-13: the breathing was too hard); like Converge, but the target is the one
     // from inside. rad() is rt plus the gap between shape and target, so a tap is graded against the
-    // target as it is at that moment, and it keeps falling. Without the rules bit RBG the old Breath:
-    // the target breathes (rt times 1 +- A, period 2pi/w); A keeps the gap shrinking (rt*A*w < v).
+    // target as it is at that moment, and it keeps falling.
     // Converge (cv): one shape from outside and one growing from the middle. Together: one tap (the
     // inner one mirrors the outer, look only). Apart: a Salvo of 2 (cv), shape up grows from inside;
     // its sr() is that of a shrinking shape, drawn mirrored (inner()), so it is graded by time like one.
     if(m&RV&&L>=1&&s<dc+.27){
       if(s<dc+.15){const d=.05+(rt-.1)*.3;return{type:'bnc',rt,d,r0:.62+2*d,v}}
-      if(s<dc+.21){const br=.13+(rt-.1)*.5;if(m&RBG)return{type:'br',rt:br,A:.5,g:(.62-br)/v,r0:.62,v};const w=2*Math.PI/(1+rnd()*.3);return{type:'br',rt:br,A:Math.min(.3,.6*v/(br*w)),w,ph:rnd()*2*Math.PI,r0:.62,v}}
+      if(s<dc+.21){const br=.13+(rt-.1)*.5;return{type:'br',rt:br,A:.5,g:(.62-br)/v,r0:.62,v}}
       if(rnd()<.5)return{type:'cv',rt,r0:.62,v};
       const up=rnd()<.5?0:1;return{type:'salvo',cv:1,up,rt,r0:.62,v:v*.8,n:2,at:[0,.3+rnd()*.15],no:-1,k:0,sub:[]};
     }
@@ -1114,7 +1110,7 @@ function spots(R){const m=(R.r0+.05)*S,ax=Math.max(0,W/2-m-12),ay=Math.max(0,H/2
       if(sc>bs){bs=sc;b=c}}
     out.push(b)}
   return out}
-function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.type==='br')return R.g?R.r0-R.v*t+R.rt*R.A*Math.max(0,1-t/R.g):R.r0-R.v*t-R.rt*R.A*Math.sin(R.w*t+R.ph);if(R.type==='wob'){const w=R.w||5;return R.r0-R.v*(t-.7*Math.sin(w*t)/w)}return R.r0-R.v*t}
+function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.type==='br')return R.r0-R.v*t+R.rt*R.A*Math.max(0,1-t/R.g);if(R.type==='wob'){const w=R.w||5;return R.r0-R.v*(t-.7*Math.sin(w*t)/w)}return R.r0-R.v*t}
 // [radius, angle] a shape is drawn at, from rad() (or sr() for shape i of a Salvo) at time t (see spec()):
 // Lock: the target's size, turned by the angle still left. Bounce: past the target and back. Breath:
 // the target's radius now plus the gap. Converge apart: the inner shape mirrored. Tick: stands still and
@@ -1127,9 +1123,9 @@ function pose(R,r,t,i){
   if(R.cv&&i===R.up)return[inner(R,r),ang(R,r)];
   return[r,ang(R,r)];
 }
-// Breath: the target's radius at time t (s), growing once over g s (old Breath without g: breathing);
-// bt: a Breath member's target (Daily Scatter); others: rt
-function tgt(R,t){return R.g?R.rt*(1-R.A*Math.max(0,1-Math.max(0,t)/R.g)):R.type==='br'?R.rt*(1+R.A*Math.sin(R.w*t+R.ph)):R.rt}
+// Breath: the target's radius at time t (s), growing once over g s; bt: a Breath member's target
+// (Daily Scatter); others: rt
+function tgt(R,t){return R.type==='br'||R.bt?R.rt*(1-R.A*Math.max(0,1-Math.max(0,t)/R.g)):R.rt}
 // Look only: how shape i of passage R is drawn t s into it: [radius, angle, inner radius (Converge) or 0,
 // shape]. r: the graded radius, if known (single shapes and old Salvos). A Daily passage's member moves
 // as its own movement (pose() on mb()); before its start a Tick comes in plain, the others as they move.
@@ -1190,7 +1186,7 @@ function show(id){for(const s of ['menu','end','pause','ach','lb','mut','prac'])
 function hint(txt){$('hint').textContent=txt;$('hint').classList.toggle('hide',!txt)}
 
 function start(kind){
-  music(musK(kind),kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.shat=false;G.run={wob:0,out:0,bp:0,no:0};G.combo=0;G.P={s:0,c:0,q:0,sh:0};G.note=null;G.hm=1;G.hsh=0;G.hsc=0;G.hi0=store.get('pulse_hi',0);G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;G.m=kind==='endless'?G.ch?G.ch.m&(MALL|RV|RTK|RSR|RBG):runM():0;
+  music(musK(kind),kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.shat=false;G.run={wob:0,out:0,bp:0,no:0};G.combo=0;G.P={s:0,c:0,q:0,sh:0};G.note=null;G.hm=1;G.hsh=0;G.hsc=0;G.hi0=store.get('pulse_hi',0);G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;G.m=kind==='endless'?G.ch?G.ch.m&(MALL|RV|RTK|RSR):runM():0;
   // Endless: a fresh seed per run, so the leaderboard server can replay it (G.seed, G.taps); for a
   // player with a name the server's (lbTake(), before the first shape), else a local one
   G.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;G.taps=kind==='tut'?null:[];G.prs=[];G.tt=null;G.tok=null;G.lbp=false;G.chr=null;

@@ -4,7 +4,6 @@ const MB=[50,30,20,20];
 const RV=1024;
 const RTK=2048;
 const RSR=4096;
-const RBG=8192;
 const DP=8;
 function mbon(m){return 100+MB.reduce((a,b,i)=>a+(m>>i&1?b:0),0)}
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -61,14 +60,13 @@ function spec(n,rnd,kind,m,d){
     // Breath (br): the target grows once, from rt*(1-A) to rt over the shape's way in (g s), to meet
     // the shape (owner, 12-13: the breathing was too hard); like Converge, but the target is the one
     // from inside. rad() is rt plus the gap between shape and target, so a tap is graded against the
-    // target as it is at that moment, and it keeps falling. Without the rules bit RBG the old Breath:
-    // the target breathes (rt times 1 +- A, period 2pi/w); A keeps the gap shrinking (rt*A*w < v).
+    // target as it is at that moment, and it keeps falling.
     // Converge (cv): one shape from outside and one growing from the middle. Together: one tap (the
     // inner one mirrors the outer, look only). Apart: a Salvo of 2 (cv), shape up grows from inside;
     // its sr() is that of a shrinking shape, drawn mirrored (inner()), so it is graded by time like one.
     if(m&RV&&L>=1&&s<dc+.27){
       if(s<dc+.15){const d=.05+(rt-.1)*.3;return{type:'bnc',rt,d,r0:.62+2*d,v}}
-      if(s<dc+.21){const br=.13+(rt-.1)*.5;if(m&RBG)return{type:'br',rt:br,A:.5,g:(.62-br)/v,r0:.62,v};const w=2*Math.PI/(1+rnd()*.3);return{type:'br',rt:br,A:Math.min(.3,.6*v/(br*w)),w,ph:rnd()*2*Math.PI,r0:.62,v}}
+      if(s<dc+.21){const br=.13+(rt-.1)*.5;return{type:'br',rt:br,A:.5,g:(.62-br)/v,r0:.62,v}}
       if(rnd()<.5)return{type:'cv',rt,r0:.62,v};
       const up=rnd()<.5?0:1;return{type:'salvo',cv:1,up,rt,r0:.62,v:v*.8,n:2,at:[0,.3+rnd()*.15],no:-1,k:0,sub:[]};
     }
@@ -142,7 +140,7 @@ function pas(n,rnd){
 function mb(M,u){return M.type==='out'?M.v*u:M.r0-M.v*u}
 function mr(M,u){return mb(M,u)+(M.bt?M.rt*M.A*Math.max(0,1-Math.max(0,u)/M.g):0)}
 function sr(R,i,t){if(R.ms){const M=R.ms[i];return mr(M,t-R.at[i])-M.rt+R.rt}return R.r0-R.v*(t-R.at[i])}
-function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.type==='br')return R.g?R.r0-R.v*t+R.rt*R.A*Math.max(0,1-t/R.g):R.r0-R.v*t-R.rt*R.A*Math.sin(R.w*t+R.ph);if(R.type==='wob'){const w=R.w||5;return R.r0-R.v*(t-.7*Math.sin(w*t)/w)}return R.r0-R.v*t}
+function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.type==='br')return R.r0-R.v*t+R.rt*R.A*Math.max(0,1-t/R.g);if(R.type==='wob'){const w=R.w||5;return R.r0-R.v*(t-.7*Math.sin(w*t)/w)}return R.r0-R.v*t}
 function mult(c){return Math.min(4,1+Math.floor(c/5))}
 function step(P,g,m){
   P.s+=GR[g][2]*mult(P.c)*mbon(m)/100;P.c=g<2?P.c+1:0;
@@ -150,4 +148,4 @@ function step(P,g,m){
   if(g===0&&!P.sh&&!(m&8)&&++P.q>=10){P.q=0;P.sh=1;return'shield'}
   return'';
 }
-export { GR, MB, RV, RTK, RSR, RBG, DP, mbon, mulberry, spec, sr, rad, mult, step };
+export { GR, MB, RV, RTK, RSR, DP, mbon, mulberry, spec, sr, rad, mult, step };

@@ -23,6 +23,11 @@ the code.
 - Web game by link first; App Store / Google Play (via Capacitor) only once it works.
 - Game UI in English with minimal text. Talk to the owner in German, direct and short.
 - Test every idea for virality: understood in one second? Do people want to share it?
+- Prototype, not launched yet (owner, 2026-12-13): no backward compatibility needed. A rules change
+  may change past Dailies, old seeds, tokens, challenges and pending posts; no new rules bit or Daily
+  gate for it (the existing ones `RV`, `RTK`, `RSR` and the `d >=` gates stay until someone clears
+  them out). Still regenerate `server/rules.js` and redeploy the worker with the game, or posts with the
+  changed shapes are refused. This ends with the soft launch: from then on gate every change again.
 
 ## Layout
 
@@ -139,15 +144,14 @@ the code.
   look only, also for Daily Scatter members). Breath (`br`): the target grows once (`tgt(R,t)`), from `rt*(1-A)` (`A` = .5) to `rt`
   over the shape's way in (`g` s), and meets the shape there, like Converge with the target as the inner
   one (owner, 12-13: the old breathing target was too hard); `rad()` = `rt` plus the gap between shape
-  and target, falling throughout. Only with the rules bit `RBG` = 8192 (every Endless run since 12-13);
-  without it the old breathing target (`w`, `ph`, no `g`). Daily (from #8) and Practice always grow. Converge (`cv`): one shape
+  and target, falling throughout. No rules bit (prototype, see Hard constraints). Converge (`cv`): one shape
   from outside, one growing from the middle (`inner()`, mirrored, look only); together one tap,
   apart a Salvo of 2 with `cv` and `up` (index of the inner one), label "Converge", no Salvo
   achievements. `RV` is no mutator: `runM()` = picked mutators | `RV` for every new Endless run, it
   is signed into the token and stored with the run (`scores.mut`, `chal.mut`) like one, never shown
-  (`mutTag()` masks it, display checks use `G.m&MALL`). `RTK` (Tick), `RSR` (Salvo ramp) and `RBG` (Breath grows once) work the same way. Without it `spec()` is as before, so older
+  (`mutTag()` masks it, display checks use `G.m&MALL`). `RTK` (Tick) and `RSR` (Salvo ramp) work the same way. Without it `spec()` is as before, so older
   seeds, tokens, pending posts and challenges keep their shapes. `mutOk()` in `server/replay.js`
-  accepts it (and `RTK`, `RSR`, `RBG`); they come into `rules.js` via `gen_rules.mjs`.
+  accepts it (and `RTK`, `RSR`); they come into `rules.js` via `gen_rules.mjs`.
 - Storage: `localStorage` keys `pulse_hi` (Endless best points), `pulse_best` (Endless best shapes), `pulse_d<N>` (`{s,r}`; written after every shape, so
   fewer than 10 entries in `r` = a Daily left halfway, which the menu offers to continue — the RNG
   is restored by replaying `spec()` for the shapes already played), `pulse_tut` (tutorial done), `pulse_ob` (`{r,h}`: onboarding, see there),
