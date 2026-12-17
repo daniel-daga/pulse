@@ -23,6 +23,11 @@ the code.
 - Web game by link first; App Store / Google Play (via Capacitor) only once it works.
 - Game UI in English with minimal text. Talk to the owner in German, direct and short.
 - Test every idea for virality: understood in one second? Do people want to share it?
+- Prototype, not launched yet (owner, 2026-12-13): no backward compatibility needed. A rules change
+  may change past Dailies, old seeds, tokens, challenges and pending posts; no new rules bit or Daily
+  gate for it (the existing ones `RV`, `RTK`, `RSR` and the `d >=` gates stay until someone clears
+  them out). Still regenerate `server/rules.js` and redeploy the worker with the game, or posts with the
+  changed shapes are refused. This ends with the soft launch: from then on gate every change again.
 
 ## Layout
 
@@ -62,7 +67,7 @@ the code.
   `out`, `tick`, `lock`, `bnc`, `br`, `cv`), acts warm-up / movements alone / operator on a plain shape
   / twist / breather / finale, lengths from the RNG. Each passage is one square (max 1000 stays). Rows
   are Salvos whose members carry their own movement (`R.ms`, field `mv`; `gh` Blind, `sp` Scatter, `bt`
-  breathing target): `sr()` reads `mr()` (`mb()` minus the Breath) shifted onto `R.rt`, so grading,
+  Breath target, growing once): `sr()` reads `mr()` (`mb()` plus what the Breath target has left to grow) shifted onto `R.rt`, so grading,
   `timing()`, `rec()` and `server/replay.js` stay as for any Salvo; `at` is set from when members
   arrive, not start. One Decoy per row (`no`). Drawing: `mpose()` (member pose, inner Converge),
   `ttg()` (Scatter member targets), `G.hq` (pose at the hit); `mlab()` labels ("Salvo · Tick").
@@ -151,8 +156,10 @@ the code.
   target by `d`, bounces and comes back out; only the way back counts (`r0` is 2d further out, so the
   first crossing is a Miss). On the way in it is drawn dim and thin like a Salvo shape not yet next,
   so it reads as not to tap without its label; at the turn a click and a short flash light it up (`bnc()`,
-  look only, also for Daily Scatter members). Breath (`br`): the target breathes (`tgt(R,t)`), `rad()` = `rt` plus the
-  gap between shape and target (amplitude capped so it keeps falling). Converge (`cv`): one shape
+  look only, also for Daily Scatter members). Breath (`br`): the target grows once (`tgt(R,t)`), from `rt*(1-A)` (`A` = .5) to `rt`
+  over the shape's way in (`g` s), and meets the shape there, like Converge with the target as the inner
+  one (owner, 12-13: the old breathing target was too hard); `rad()` = `rt` plus the gap between shape
+  and target, falling throughout. No rules bit (prototype, see Hard constraints). Converge (`cv`): one shape
   from outside, one growing from the middle (`inner()`, mirrored, look only); together one tap,
   apart a Salvo of 2 with `cv` and `up` (index of the inner one), label "Converge", no Salvo
   achievements. `RV` is no mutator: `runM()` = picked mutators | `RV` for every new Endless run, it

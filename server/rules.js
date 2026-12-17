@@ -61,9 +61,10 @@ function spec(n,rnd,kind,m,d){
     // Bounce (bnc): the shape shoots past the target, bounces off d inside it and comes back out; only
     // the way back counts. rad() runs as for a plain shape that starts 2d further out (r0), so the
     // first crossing is 2d (more than a Miss) away from the target.
-    // Breath (br): the target breathes (tgt(): rt times 1 +- A, period 2pi/w), the shape runs straight;
-    // rad() is rt plus the gap between shape and target, so a tap is graded against the target as it
-    // is at that moment. A keeps the gap shrinking all the time (rt*A*w < v).
+    // Breath (br): the target grows once, from rt*(1-A) to rt over the shape's way in (g s), to meet
+    // the shape (owner, 12-13: the breathing was too hard); like Converge, but the target is the one
+    // from inside. rad() is rt plus the gap between shape and target, so a tap is graded against the
+    // target as it is at that moment, and it keeps falling.
     // Converge (cv): one shape from outside and one growing from the middle. Together: one tap (the
     // inner one mirrors the outer, look only). Apart: a Salvo of 2 (cv), shape up grows from inside;
     // its sr() is that of a shrinking shape, drawn mirrored (inner()), so it is graded by time like one.
@@ -71,7 +72,7 @@ function spec(n,rnd,kind,m,d){
       // With RBL the way back runs at vb (60 %, rad()), so the window to tap lasts longer, and the first
       // Bounce of a run keeps its label all the way (ex, rnd.bc on the run's RNG like rnd.dc).
       if(s<dc+.15){const d=.05+(rt-.1)*.3,B={type:'bnc',rt,d,r0:.62+2*d,v};if(m&RBL){B.vb=v*.6;if(!rnd.bc){rnd.bc=1;B.ex=1}}return B}
-      if(s<dc+.21){const br=.13+(rt-.1)*.5,w=2*Math.PI/(1+rnd()*.3);return{type:'br',rt:br,A:Math.min(.3,.6*v/(br*w)),w,ph:rnd()*2*Math.PI,r0:.62,v}}
+      if(s<dc+.21){const br=.13+(rt-.1)*.5;return{type:'br',rt:br,A:.5,g:(.62-br)/v,r0:.62,v}}
       if(rnd()<.5)return{type:'cv',rt,r0:.62,v};
       const up=rnd()<.5?0:1;return{type:'salvo',cv:1,up,rt,r0:.62,v:v*.8,n:2,at:[0,.3+rnd()*.15],no:-1,k:0,sub:[]};
     }
@@ -107,7 +108,7 @@ function solo(t,rt,v,rnd){
   if(t==='tick'){const P=Math.min(.5,Math.max(.32,(.62-rt)/(4*v)));return{type:'tick',rt,r0:.62,v:(.62-rt)/(4*P),P,N:4}}
   if(t==='lock'){const sd=3+Math.floor(rnd()*2),A=2*Math.PI/sd*(.8+rnd()*.15),T=Math.max(.75,1.3-.6*v),lr=.17+(rt-.1)*.6;return{type:'lock',sd,rt:lr,r0:lr*(1+A),v:lr*A/T}}
   if(t==='bnc'){const d=.05+(rt-.1)*.3;return{type:'bnc',rt,d,r0:.62+2*d,v}}
-  if(t==='br'){const br=.13+(rt-.1)*.5,w=2*Math.PI/(1+rnd()*.3);return{type:'br',rt:br,A:Math.min(.3,.6*v/(br*w)),w,ph:rnd()*2*Math.PI,r0:.62,v}}
+  if(t==='br'){const br=.13+(rt-.1)*.5;return{type:'br',rt:br,A:.5,g:(.62-br)/v,r0:.62,v}}
   return{type:'cv',rt,r0:.62,v};
 }
 function pas(n,rnd){
@@ -132,23 +133,22 @@ function pas(n,rnd){
     else if(t==='bnc'){const d=sp?q*.5:.05+(q-.1)*.3;M={type:'bnc',rt:q,d,r0:r0+2*d,v:vv}}
     else M={type:t==='cv'?'cv':'in',rt:q,r0,v:vv};
     M.mv=t;if(sp)M.sp=1;if(k==='ghost')M.gh=1;ms.push(M)}
-  // Breath (Scatter only): each Breath shape's own target breathes; A keeps its graded curve falling
-  const w=2*Math.PI/(1+rnd()*.3),ph=rnd()*2*Math.PI,B=ms.filter(M=>M.mv==='br');
-  B.forEach(M=>{M.bt=1;M.A=Math.min(.3,.6*M.v/(M.rt*w));M.w=w});
+  // Breath (Scatter only): each Breath shape's own target grows once to meet it (as tgt()), so it
+  // arrives as a plain shape would
+  ms.forEach(M=>{if(M.mv==='br'){M.bt=1;M.A=.5;M.g=(M.r0-M.rt)/M.v}});
   const ticks=ms.every(M=>M.type==='tick'),g=k==='no'&&c===2?.3+rnd()*.15:sp?.55:ticks?Math.max(.42,1.5*ms[0].P):c<5?.42:.36;
   // shape i arrives (meets its target) at T0+i*g: it starts its way in (to the target as it is then) before
-  const T=(M,a)=>M.rt*(1+(M.bt?M.A*Math.sin(w*a+ph):0)),way=(M,a)=>M.type==='out'?T(M,a)/M.v:(M.r0-T(M,a))/M.v;
-  const T0=Math.max(...ms.map((M,i)=>(M.type==='out'?M.rt*(1+(M.A||0)):M.r0-M.rt*(1-(M.A||0)))/M.v-i*g)),at=ms.map((M,i)=>Math.max(0,T0+i*g-way(M,T0+i*g)));
-  ms.forEach((M,i)=>{if(M.bt)M.ph=ph+w*at[i]});
+  const way=M=>M.type==='out'?M.rt/M.v:(M.r0-M.rt)/M.v;
+  const T0=Math.max(...ms.map((M,i)=>(M.type==='out'?M.rt:M.r0-M.rt*(1-(M.bt?0:M.A||0)))/M.v-i*g)),at=ms.map((M,i)=>Math.max(0,T0+i*g-way(M)));
   const R={type:'salvo',rt:sp?Math.max(...ms.map(M=>M.rt)):rt,r0,v:vv,n:c,at,no:-1,ms,k:0,sub:[]};
   if(sp)R.sp=1;
   if(k==='no'){if(c===2){R.fe=1;R.no=0}else R.no=1+Math.floor(rnd()*(c-2))}
   return R;
 }
 function mb(M,u){return M.type==='out'?M.v*u:M.r0-M.v*u}
-function mr(M,u){return mb(M,u)-(M.bt?M.rt*M.A*Math.sin(M.w*u+M.ph):0)}
+function mr(M,u){return mb(M,u)+(M.bt?M.rt*M.A*Math.max(0,1-Math.max(0,u)/M.g):0)}
 function sr(R,i,t){if(R.ms){const M=R.ms[i];return mr(M,t-R.at[i])-M.rt+R.rt}return R.r0-R.v*(t-R.at[i])}
-function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.vb){const c=(R.r0-R.rt-R.d)/R.v;return t<c?R.r0-R.v*t:R.rt+R.d-R.vb*(t-c)}if(R.type==='br')return R.r0-R.v*t-R.rt*R.A*Math.sin(R.w*t+R.ph);if(R.type==='wob'){const w=R.w||5;return R.r0-R.v*(t-.7*Math.sin(w*t)/w)}return R.r0-R.v*t}
+function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.vb){const c=(R.r0-R.rt-R.d)/R.v;return t<c?R.r0-R.v*t:R.rt+R.d-R.vb*(t-c)}if(R.type==='br')return R.r0-R.v*t+R.rt*R.A*Math.max(0,1-t/R.g);if(R.type==='wob'){const w=R.w||5;return R.r0-R.v*(t-.7*Math.sin(w*t)/w)}return R.r0-R.v*t}
 function mult(c){return Math.min(4,1+Math.floor(c/5))}
 function step(P,g,m){
   P.s+=GR[g][2]*mult(P.c)*mbon(m)/100;P.c=g<2?P.c+1:0;
