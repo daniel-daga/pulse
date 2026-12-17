@@ -57,7 +57,9 @@ einem Satz, was sie tut.
   zum nächsten). Punkte × Multiplikator (bis ×4 für Serien ab Great), Shield aus 10 Perfects fängt
   einen Miss ab (gehalten: blaues Leuchten ums Ziel, zerspringt beim Retten). Der Multiplikator steht
   farbig neben dem Score, jeder Aufstieg groß im Ziel. Mutators: freiwillige Risiken gegen
-  Punktebonus. Neues kommt immer zuerst hier.
+  Punktebonus, freigeschaltet durch Können, nicht durch Glück mit den Formen eines Laufs (Blind: eine
+  Blind-Practice-Runde ohne Miss; Fast: ×4 erreicht; Decoys: insgesamt 10 Decoys durchgelassen; No
+  shield: einen Shield gefüllt). Neues kommt immer zuerst hier.
 - **Warm-up:** 5 langsame Formen, nicht gewertet. Beim ersten Besuch zeigt das Menü nur „Play“,
   das startet das Warm-up; danach Menü mit Daily, Endless und einmal ein Hinweis auf das `?`
   (Warm-up & Practice). Leaderboard und Achievements erscheinen nach der ersten fertigen Runde,
@@ -77,6 +79,8 @@ einem Satz, was sie tut.
 | Reverse | wächst aus der Mitte | überall |
 | Tick | springt in 4 Schritten im Takt, der 4. landet; die ersten eines Endless-Laufs langsam | Daily ab #5, Endless |
 | Blind | blendet auf dem Weg aus | Daily (bis #7 ab Form 7), Endless |
+| Strobe | Blind-Variante: erst ganz zu sehen, dann nur drei kurze Blitze im Takt, der Tap fällt auf den nächsten | Endless ab Level 3, Blind-Practice |
+| Shapeshift | normale Form, die im Flug ihre Gestalt wechselt (z. B. Kreis → Dreieck) und als Form des Ziels ankommt; reine Optik | Endless ab Level 2 |
 | Salvo | mehrere Formen im Takt, je ein Tipp, zählt als eine Form; weit draußen gestaucht gezeichnet, damit die ganze Reihe zu sehen ist | Endless ab Level 2, Daily ab #8 |
 | Scatter | Salvo aus kleinen Formen an eigenen Stellen | Endless ab Level 3, Daily ab #8 |
 | Decoy | rot, gestrichelt: nicht tippen | Endless ab Level 2, Daily ab #8 |

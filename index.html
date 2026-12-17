@@ -568,7 +568,8 @@ const BURSTS=[{id:'dots',n:'Dots'},{id:'stars',n:'Stars',need:'nomiss'},{id:'spa
 const BONUS=[{id:'club',need:'shapes'},{id:'revenge',need:'zero'}];
 // Mutators (bits and bonus: MB above): [emoji, name, what it does, achievement that unlocks it]. Index = bit.
 // Picked in the Mutators screen (mutScreen()), stored as pulse_mut (bits); only unlocked ones count.
-const MUT=[['🙈','Blind','Every shape fades out on the way in','blind3'],['⏩','Fast','Everything moves 20 % faster','x4'],['🚫','Decoys','Decoys from shape 5, twice as often','dodge5'],['💀','No shield','Shields never fill','shield']];
+// Each unlock asks for skill any run can offer, never luck with the run's shapes (playtest 12-17).
+const MUT=[['🙈','Blind','Every shape fades out on the way in','blind3'],['⏩','Fast','Everything moves 20 % faster','x4'],['🚫','Decoys','Decoys from shape 5, twice as often','dodge5'],['💀','No shield','Shields never fill','shield1']];
 const MALL=(1<<MUT.length)-1;
 function mutOn(){const m=store.get('pulse_mut',0)|0;return MUT.reduce((a,q,i)=>a|(m>>i&1&&got(q[3])?1<<i:0),0)}
 const mutN=()=>MUT.filter(q=>got(q[3])).length;
@@ -597,11 +598,12 @@ const ACH=[
   ['share','Spread the pulse','Share a result'],
   ['wob3','On the beat','Survive 3 Ticks in one run'],
   ['out5','Reverse gear','Survive 5 Reverses in one run'],
-  ['blind3','Night vision','3 Perfects on Blind shapes in one run'],
+  ['blind3','Night vision','A Blind practice round without a Miss'],
   ['salvoP','Salvo master','A whole Salvo in Perfects'],
   ['lockP','Locksmith','A Perfect on a Lock'],
-  ['dodge5','Steady hand','Let 5 Decoys pass in one Endless run'],
+  ['dodge5','Steady hand','Let 10 Decoys pass',10,()=>ST.dg||0],
   ['x4','Full power','Reach the ×4 multiplier in Endless'],
+  ['shield1','Shield up','Fill a shield in Endless'],
   ['shield','Close call','Survive a Miss with a shield'],
   ['dare','Daredevil','Hit 25 shapes in one Endless run with every mutator on'],
   ['guide','Field guide','Unlock everything in Practice',PT.length,()=>ptN()],
@@ -625,7 +627,7 @@ const ACH=[
   ['last','Lanterne rouge','Last place on a leaderboard of 10+ players']];
 const SECRET=new Set(['zero','okay','mirror','last']);   // shown as ??? until unlocked
 
-const ST=store.get('pulse_stat',null)||{p:0,c:0};   // p: Perfects in total, c: longest Perfect run (Daily + Endless), sh: bit per SHP shape with a Perfect
+const ST=store.get('pulse_stat',null)||{p:0,c:0};   // p: Perfects in total, c: longest Perfect run (Daily + Endless), sh: bit per SHP shape with a Perfect, dg: Decoys let pass in total
 const A=store.get('pulse_ach',{});                   // achievement id -> time unlocked
 const got=id=>!id||!!A[id];
 const dayDone=d=>{const v=store.get('pulse_d'+d,null);return v&&v.r.length>=10};
@@ -665,7 +667,7 @@ function milestones(quiet){   // the counted ones; cheap enough to run after eve
   if(s>=3)ach('streak3',quiet);if(s>=7)ach('streak7',quiet);
   if(b>=10)ach('e10',quiet);if(b>=25)ach('e25',quiet);if(b>=50)ach('e50',quiet);
   if(ST.c>=5)ach('combo5',quiet);if(ST.c>=10)ach('combo10',quiet);if(ST.p>=100)ach('p100',quiet);
-  if(shapeN()>=SHP.length)ach('shapes',quiet);if(daysN()>=30)ach('d30',quiet);
+  if(shapeN()>=SHP.length)ach('shapes',quiet);if((ST.dg||0)>=10)ach('dodge5',quiet);if(daysN()>=30)ach('d30',quiet);
 }
 function dailyAch(s,r,quiet){
   ach('daily1',quiet);if(s>=800)ach('d800',quiet);if(s>=1000)ach('d1000',quiet);if(!r.includes(3))ach('nomiss',quiet);
@@ -677,6 +679,7 @@ function dailyAch(s,r,quiet){
 function retro(){
   const fresh=!store.get('pulse_stat',null);
   if(store.get('pulse_tut',0))ach('warm',1);
+  if(A.shield)ach('shield1',1);   // surviving a Miss with a shield needed one
   for(let d=1;d<=DAY;d++){const v=store.get('pulse_d'+d,null);if(!v)continue;
     if(v.r.includes(0))ach('perf1',1);
     if(fresh){let run=0;for(const g of v.r){if(g===0){ST.p++;run++;ST.c=Math.max(ST.c,run)}else run=0}}
@@ -1110,6 +1113,8 @@ function shape(n,kind,R){
   const still=R&&(R.type==='out'||R.type==='ghost'||R.gh||R.ms&&R.ms.some(M=>M.type==='out'||M.gh)||G.m&1);
   return{n:sides,rot:-Math.PI/2+(sides%2?0:Math.PI/(sides||1)),spin:still?0:spin,a:TINT[ia],b:TINT[ib]};
 }
+// the shape of R at radius r: a Shapeshift (R.mu) changes from 30 % to 70 % of its way in, the target's from then on
+function fsh(R,r){if(!R.mu)return R.sh;const u=(R.r0-r)/(R.r0-R.rt),k=Math.max(0,Math.min(1,(u-.3)/.4));return k>=1?R.sh:{...R.sh,f:R.mu,k:k*k*(3-2*k)}}
 function ang(R,r){return R.sh?R.sh.rot+R.sh.spin*(r-R.rt):0}   // spin: aligned exactly at rt
 function tint(R,r){   // tint shift: from a at the start to b at the target
   const sh=R.sh;if(!sh)return INK;if(sh.a===sh.b)return sh.a;
@@ -1119,10 +1124,17 @@ function tint(R,r){   // tint shift: from a at the start to b at the target
 // the target, fading to 0 before it gets there. Growing shapes start close to the target, so they
 // fade later and faster. Look only.
 function blind(R,r,dc){
+  if(R.st)return strobe(R,r);
   if(R.type!=='ghost'&&!R.gh&&!(G.m&1&&!dc&&R.type!=='no'&&R.type!=='lock'))return 1;
   const k=R.sp?(R.r0-R.rt)/.45:1;   // Scatter: small shapes, a shorter way in
   return R.type==='out'?Math.max(0,Math.min(1,(R.rt-r-.03)/.05)):Math.max(0,Math.min(1,(r-R.rt-.07*k)/(.1*k)));
 }
+// Strobe (st, a Blind shape in Endless from level 3, half of them, and in Blind practice; set in next(),
+// look only, so spec() and the replay never see it): seen whole for the first fifth of its way in, then
+// only in short flashes at 2/5, 3/5 and 4/5 of it, evenly in time, and the tap falls on the next one.
+const STB=[.4,.6,.8];
+const stU=(R,r)=>(R.r0-r)/(R.r0-R.rt);   // share of the way in
+function strobe(R,r){const u=stU(R,r);if(u<.2)return 1;if(u<.24)return(.24-u)/.04;return Math.max(0,...STB.map(c=>Math.min(1,(.05-Math.abs(u-c))/.025)))}
 // radius of ring i of a Salvo; the later rings start further out, beyond r0
 // (a Daily passage's members: their own movement, mr(), shifted so that R.rt stays the target, so grading,
 // timing() and the server replay read every member against R.rt)
@@ -1219,7 +1231,7 @@ function show(id){for(const s of ['menu','end','pause','ach','lb','mut','prac'])
 function hint(txt){$('hint').textContent=txt;$('hint').classList.toggle('hide',!txt)}
 
 function start(kind){
-  music(musK(kind),kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.shat=false;G.run={wob:0,out:0,bp:0,no:0};G.combo=0;G.P={s:0,c:0,q:0,sh:0};G.note=null;G.intro=null;G.mup=null;G.shf=null;G.hm=1;G.hsh=0;G.hsc=0;G.hi0=store.get('pulse_hi',0);G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;G.m=kind==='endless'?G.ch?G.ch.m&(MALL|RV|RTK|RSR|RBL):runM():0;
+  music(musK(kind),kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.shat=false;G.run={wob:0,out:0};G.combo=0;G.P={s:0,c:0,q:0,sh:0};G.note=null;G.intro=null;G.mup=null;G.shf=null;G.hm=1;G.hsh=0;G.hsc=0;G.hi0=store.get('pulse_hi',0);G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;G.m=kind==='endless'?G.ch?G.ch.m&(MALL|RV|RTK|RSR|RBL):runM():0;
   // Endless: a fresh seed per run, so the leaderboard server can replay it (G.seed, G.taps); for a
   // player with a name the server's (lbTake(), before the first shape), else a local one
   G.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;G.taps=kind==='tut'?null:[];G.prs=[];G.tt=null;G.tok=null;G.lbp=false;G.chr=null;
@@ -1246,6 +1258,10 @@ function tutorial(after){
 function next(first){
   const R=G.kind==='tut'?{...TUT[G.step]}:G.kind==='prac'?pspec(G.pt,G.res.length,(([,o,c])=>Math.max(o,o+c*G.res.length-2*G.res.filter(g=>g===3).length))(PD[pdOf()])):spec(G.res.length,G.rng,G.kind,G.m,DAY);if(G.kind==='prac')G.prs.push(R);R.sh=G.kind==='tut'?R.sh||null:shape(G.res.length,G.kind,R);if(R.sp)R.pos=spots(R);
   const lk=(sh,sd)=>({...sh,n:sd,rot:-Math.PI/2+(sd%2?0:Math.PI/sd),spin:0});   // a Lock's sides come from spec()
+  if(R.type==='ghost'&&(G.kind==='endless'&&G.res.length>=20||G.kind==='prac'&&G.res.length>=4)&&Math.random()<.5)R.st=1;   // Strobe: look only
+  // Shapeshift (mu, Endless from level 2, a quarter of the plain shapes that don't spin): starts as
+  // another shape and turns into the target's on its way in (fsh()). Look only, like the shape itself.
+  if(G.kind==='endless'&&R.type==='in'&&G.res.length>=10&&R.sh&&!R.sh.spin&&Math.random()<.25){const o=SHP.filter(q=>q!==R.sh.n),k=o[Math.floor(Math.random()*o.length)];R.mu={n:k,rot:-Math.PI/2+(k%2?0:Math.PI/(k||1))}}
   if(R.type==='lock')R.sh=lk(R.sh,R.sd);if(R.ms)R.ms.forEach(M=>M.sh=M.type==='lock'?lk(R.sh,M.sd):R.sh);
   const v=vt(performance.now()),old=G.ring;
   // the target morphs from the last ring's shape and size into the new one before the ring starts
@@ -1263,7 +1279,7 @@ function next(first){
   if(lv&&!CALM.matches){const now=performance.now();FL.flash=now;FL.wv.push({t:now,g:0,r:0,X:W/2,Y:H*.5},{t:now,g:0,r:S*.25,X:W/2,Y:H*.5})}
   if(G.kind==='tut')hint((G.retry?'Try again · ':'')+R.cap);
   // from level 5 in Endless the type is no longer named: it shows only in how the shape moves
-  G.label=R.f1?NAMES.no:R.ex?'Tap on the way back':G.kind==='endless'&&n>=40?'':R.ms?mlab(R):R.gh?'Blind '+NAMES[R.type]:R.sp?'Scatter':R.fe?NAMES.no:R.cv?NAMES.cv:NAMES[R.type]||'';G.labelT=G.lv||G.intro?G.t0:v;hud();
+  G.label=R.f1?NAMES.no:R.ex?'Tap on the way back':G.kind==='endless'&&n>=40?'':R.ms?mlab(R):R.gh?'Blind '+NAMES[R.type]:R.st?'Strobe':R.sp?'Scatter':R.fe?NAMES.no:R.cv?NAMES.cv:NAMES[R.type]||'';G.labelT=G.lv||G.intro?G.t0:v;hud();
 }
 // First-meeting demo (G.intro): the ideal time (s) of every shape of R; a Decoy's is when it crosses the
 // target. GK: the ghost moves at this share of the real speed.
@@ -1304,7 +1320,7 @@ function judge(r){
   G.hitR=r;G.hitT=v;G.grade=g;G.dodge=dodge;G.combo=dodge?G.combo:g===0?G.combo+1:0;
   G.hi=R.type==='salvo'?R.k:0;G.hq=mpose(R,G.hi,G.ht,R.ms?undefined:r);G.hp=R.pos?R.pos[G.hi]:[0,0];const hx=W/2+G.hp[0],hy=H*.5+G.hp[1];   // where it was hit (Scatter: its spot)
   if(no&&!dodge)G.run.nt=1;
-  if(dodge){if(real()&&++G.run.no>=5)ach('dodge5')}
+  if(dodge&&real()){ST.dg=(ST.dg||0)+1;store.set('pulse_stat',ST);milestones()}
   else if(R.pos)rip.push({t:now,px:rT*S,X:hx,Y:hy,sp:S*.25,sh:G.hq[3]});else rip.push({t:now,r:rT,sh:R.sh});
   if(g<3&&!dodge&&!CALM.matches)FL.wv.push({t:now,g,r:rT*S,X:hx,Y:hy});
   if(g===0&&!dodge){const k0=parts.length;burst(rT,now);if(R.pos)for(let j=k0;j<parts.length;j++){parts[j].ox=hx;parts[j].oy=hy}FL.flash=now}if(g===3){G.shakeT=now;FL.miss=now}
@@ -1324,11 +1340,11 @@ function judge(r){
   G.phase='hit';G.res.push(g);if(G.taps)G.taps.push(R.type==='salvo'?R.ts:tt);
   if(real()){   // per-run counts (G.run, reset in start())
     see(ptKeys(R));   // Practice: a kind of shape met for the first time opens there
-    const c=G.run;if((R.type==='wob'||R.type==='tick')&&g<3&&++c.wob>=3)ach('wob3');if(R.type==='out'&&g<3&&++c.out>=5)ach('out5');if(R.type==='ghost'&&g===0&&++c.bp>=3)ach('blind3')}
+    const c=G.run;if((R.type==='wob'||R.type==='tick')&&g<3&&++c.wob>=3)ach('wob3');if(R.type==='out'&&g<3&&++c.out>=5)ach('out5');}
   // Endless: multiplier and shield (step()); the Daily stays a plain sum, at most 1000
   let st='';if(G.kind==='daily')G.score+=GR[g][2];else if(G.kind==='endless'){const m0=mult(G.P.c);st=step(G.P,g,G.m);if(mult(G.P.c)>m0)G.mup={m:mult(G.P.c),t:v};G.score=G.P.s;if(g<3){G.rings++;milestones();if((G.m&MALL)===MALL&&G.rings>=25)ach('dare')}
     if(mult(G.P.c)>=4)ach('x4');
-    if(st==='save'){ach('shield');G.note={txt:'Shield saved you',t:v,c:SHC};G.shf={t:now,b:1}}else if(st==='shield'){G.note={txt:'Shield ready',t:v,c:SHC};G.shf={t:now,b:0}}}
+    if(st==='save'){ach('shield');G.note={txt:'Shield saved you',t:v,c:SHC};G.shf={t:now,b:1}}else if(st==='shield'){ach('shield1');G.note={txt:'Shield ready',t:v,c:SHC};G.shf={t:now,b:0}}}
   if(G.run.nt){G.note={txt:'Red = let it pass',t:v,c:GR[3][3]};G.run.nt=0}   // a tapped Decoy: say why
   if(G.kind==='tut'){
     G.retry=g===3;if(g<3)G.step++;hud();
@@ -1445,6 +1461,7 @@ function finish(){
   if(G.kind==='daily'){store.set('pulse_d'+DAY,{s:G.score,r:G.res,t:G.taps});lbFlush();dailyAch(G.score,G.res);const h=new Date().getHours();if(h<7)ach('early');if(h>=23)ach('owl')}
   else if(G.kind==='endless'){saveBest();ST.r=(ST.r||0)+1;(ST.eh=ST.eh||[]).push([G.score,G.rings]);if(ST.eh.length>30)ST.eh.shift();store.set('pulse_stat',ST)}
   if(G.kind==='prac'&&G.res.every(g=>g<2))ach('drill');
+  if(G.kind==='prac'&&G.pt==='ghost'&&G.res.length>=10&&!G.res.includes(3))ach('blind3');   // unlocks the Blind mutator
   if((G.kind==='daily'||G.kind==='endless')&&!OB.r){OB.r=1;store.set('pulse_ob',OB)}   // onboarding: Leaderboard and Achievements show from now on
   milestones();
   go(()=>{$('hud').classList.add('hide');hint('');result(G.kind,G.score,G.res)});   // grows out of the disc
@@ -1661,6 +1678,7 @@ $('prList').addEventListener('click',e=>{
 /* ---------- drawing ---------- */
 // path of a ring: circle, or a polygon with circumradius r, first corner at angle an
 function path(X,Y,r,sh,an){
+  if(sh&&sh.f){morphPath(X,Y,r,sh.f,r,sh,sh.k);return}   // a shape changing shape in flight (fsh())
   x.beginPath();if(!sh||!sh.n){x.arc(X,Y,r,0,2*Math.PI);x.closePath();return}
   for(let i=0;i<sh.n;i++){const q=an+i*Math.PI*2/sh.n;x.lineTo(X+Math.cos(q)*r,Y+Math.sin(q)*r)}x.closePath();
 }
@@ -1883,8 +1901,9 @@ function frame(now){
           const k=Math.min(R.N,Math.floor(t/R.P));if(k>(R.tk||0)){R.tk=k;tone(k<R.N?1046:1568,.06,'square',.05)}
           const g=Math.max(0,1-(t-Math.min(R.N,Math.floor(t/R.P))*R.P)/.18);if(t>=R.P){a=Math.min(1,a*(1+.6*g));lw=Math.max(3,S*.012)*(1+.8*g)}}
         if(R.f1){const k=R.rt*S*.32;x.save();x.globalAlpha=.85*Math.min(1,t/.15);x.strokeStyle=GR[3][3];x.lineWidth=Math.max(3,S*.012);x.lineCap='round';x.beginPath();x.moveTo(X-k,Y-k);x.lineTo(X+k,Y+k);x.moveTo(X+k,Y-k);x.lineTo(X-k,Y+k);x.stroke();x.restore()}   // first Decoy: an X in the target
+        if(R.st){const j=STB.filter(c=>stU(R,r)>=c-.02).length;if(j>(R.tk||0)){R.tk=j;tone(784,.05,'triangle',.06)}if(a>0)lw=Math.max(3,S*.014)}   // Strobe: a soft click on every flash
         const bq=bnc(R,r,1);if(bq){a*=bq[0];lw=bq[1]}   // Bounce: dim on its way in, lights up at the turn
-        if(R.type==='no')decoy(X,Y,r*S,a,R.sh,ang(R,r));else{const q=pose(R,r,t);ring(X,Y,q[0]*S,a,tint(R,r),lw,R.sh,q[1]);if(R.type==='cv')ring(X,Y,inner(R,r)*S,a,tint(R,r),lw,R.sh,q[1])}}
+        if(R.type==='no')decoy(X,Y,r*S,a,R.sh,ang(R,r));else{const q=pose(R,r,t);ring(X,Y,q[0]*S,a,tint(R,r),lw,fsh(R,r),q[1]);if(R.type==='cv')ring(X,Y,inner(R,r)*S,a,tint(R,r),lw,R.sh,q[1])}}
     }
     if(G.phase==='hit'||sub){
       const k=(v-G.hitT)/560,q=G.hq;if(!G.shat&&!G.dodge){ring(hp[0],hp[1],q[0]*S,1-k*.6,GR[G.grade][3],0,q[3],q[1]);if(q[2]>0)ring(hp[0],hp[1],q[2]*S,1-k*.6,GR[G.grade][3],0,q[3],q[1])}

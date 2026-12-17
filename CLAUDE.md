@@ -112,6 +112,12 @@ the code.
   into the new one, during the gap before the shape starts.
   The menu logo does the same: one shape per 3.4 s cycle (`msh()`, `G.msh`/`G.mnx`, never the same
   twice in a row), morphing after the pulse has faded so the next shape comes in with the new shape.
+- Strobe and Shapeshift (look only, set in `next()` on `Math.random`, never in `spec()`, so the replay
+  never sees them): Strobe (`R.st`) is a Blind shape (Endless from level 3, half of them; Blind practice
+  from shape 5) seen whole for the first fifth of its way in, then only in flashes at 2/5, 3/5, 4/5
+  (`STB`, `strobe()` inside `blind()`), with a soft click on each, label "Strobe". Shapeshift (`R.mu`,
+  the shape it starts as): a quarter of the plain Endless shapes from level 2 that don't spin morph into
+  the target's shape between 30 % and 70 % of the way in (`fsh()`, drawn by `path()` via `morphPath()`).
 - Grade windows (`GR`): radius error < 0.008 / 0.02 / 0.04 of the short screen side. Perfect is `PW`
   = 0.011 (playtest 12-17: too hard) with the rules bit `RBL` (Endless), in the Daily from #`DPF` (11)
   and in unscored runs: `grd(e,kind,m,d)`, shared with the server (`rules.js`); grade nothing else
@@ -171,7 +177,7 @@ the code.
   fewer than 10 entries in `r` = a Daily left halfway, which the menu offers to continue — the RNG
   is restored by replaying `spec()` for the shapes already played), `pulse_tut` (tutorial done), `pulse_ob` (`{r,h}`: onboarding, see there),
   `pulse_ach` (achievement id -> unlock time), `pulse_achv` (`{a,l,m}`: when each tab of the Achievements screen was
-  last opened; newer unlocks get a dot there, on the tab and on the menu link; old saves: one number), `pulse_stat` (`{p,c,sh,v,k,r,eh}`: Perfects in total, longest Perfect run, shapes with a Perfect, `k` per kind of shape (`kOf()`: PT keys plus `in` plain and `wob`) `[taps, Perfect, Great, Okay, Miss, timed taps, sum ms off signed, sum ms off]` written by `rec()` in `judge()` for real runs, `r` Endless runs, `eh` last 30 Endless runs `[points, shapes]`; `v` = `k` was rebuilt once from the Dailies' tap times in `retro()`),
+  last opened; newer unlocks get a dot there, on the tab and on the menu link; old saves: one number), `pulse_stat` (`{p,c,sh,v,k,r,eh,dg}`: Perfects in total, longest Perfect run, shapes with a Perfect, `dg` Decoys let pass, `k` per kind of shape (`kOf()`: PT keys plus `in` plain and `wob`) `[taps, Perfect, Great, Okay, Miss, timed taps, sum ms off signed, sum ms off]` written by `rec()` in `judge()` for real runs, `r` Endless runs, `eh` last 30 Endless runs `[points, shapes]`; `v` = `k` was rebuilt once from the Dailies' tap times in `retro()`),
   `pulse_look` (`{t,b,m}`: chosen theme, Perfect burst, jukebox song; no `m` = shuffle), `pulse_mut`
   (mutator bits picked for Endless; only unlocked ones count, `mutOn()`), `pulse_seen` (`{b,v}`: bits of
   `PT` met in a Daily/Endless run, bits already shown in the Practice sheet), `pulse_prd` (Practice difficulty, index into `PD`).
@@ -182,7 +188,9 @@ the code.
   (%, summed by `mbon()`, multiplies every point in `step()`; GR and MB are multiples of 10, so points
   stay whole). With `m` = 0 `spec()` and `step()` are exactly as before (keep it so: past runs and
   the Daily). Never in the Daily. UI table `MUT` (`[emoji, name, what, need]`, index = bit): each is
-  unlocked by an achievement (Night vision, Full power, Steady hand, Close call); `Daredevil` for 25
+  unlocked by an achievement that asks for skill any run can offer, never luck with its shapes
+  (playtest 12-17): Night vision (a Blind practice round without a Miss, the one practice unlock besides
+  `drill`), Full power (×4), Steady hand (10 Decoys let pass in total, `ST.dg`), Shield up (fill a shield); `Daredevil` for 25
   shapes with all on. Screen `mutScreen()` (mode `mut`, switch rows, "Play endless"), reached from a
   third menu tile (`#bMutM`, shown once one is unlocked: the picked bonus, else just the icon, new-dot via
   `pulse_achv.x`). Shown as `mutTag()` (`🙈⏩ +80 %`) on the Endless button, HUD sub line, pause,
@@ -192,7 +200,7 @@ the code.
   row keeps the mutators of its best run (`mut` column, `/top` answers `m`), shown as emoji under the
   name (`.mu`). One ladder on purpose (as osu! and Beat Saber: modifiers scale the score, icons show
   them): a small player base split in two leaves both boards empty; balance via `MB` instead.
-- Achievements + unlocks: `ACH` (44, earned only by playing, sharing or placing on the leaderboard; no real money, ever; ids in
+- Achievements + unlocks: `ACH` (45, earned only by playing, sharing or placing on the leaderboard; no real money, ever; ids in
   `SECRET` show as ??? until unlocked; per-run counts in `G.run`, Perfect per shape in `ST.sh`).
   Leaderboard ones (`LBA`, dropped from `ACH` when `LB_` is empty) come from `lbAch()`, fed by
   every rank the server reports (post answers, own row in `lbTab()`); minimum player counts keep
@@ -249,7 +257,7 @@ the code.
   chips Easy / Normal / Hard on the sheet (`#prD`, `PD` = [name, start `d`, gain per shape]: −2/.5, 0/1,
   4/1; stored as `pulse_prd`, shown after the kind as "Tick · Easy" unless Normal, `prT()`); Salvos grow 2 to 6, Decoys mixed
   with real shapes and Feints. No points, stats, achievements or unlocks from a practice run (`real()`),
-  except `drill` (a round with only Greats and Perfects); `guide` = everything in Practice unlocked. Player text never names the category (no "kinds", "tricks", "twists"): rows, toast and button only name the shape itself. End screen: hits
+  except `drill` (a round with only Greats and Perfects) and `blind3` (a Blind round without a Miss, unlocks the Blind mutator); `guide` = everything in Practice unlocked. Player text never names the category (no "kinds", "tricks", "twists"): rows, toast and button only name the shape itself. End screen: hits
   of 10, tally, timing chip (`timing('prac', G.prs, G.taps)`), Again / Pick another / Menu. Music: the
   Endless playlist (`musK()`).
 - Menu: logo, Daily, Endless, then two quiet tiles (`.duo`: Leaderboard with today's rank, Achievements
