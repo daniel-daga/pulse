@@ -1249,6 +1249,7 @@ function start(kind){
   setPal((kind==='daily'?DAY:0)+G.res.length);if(kind==='endless')lbTake();else next(true);
 }
 // label of a Daily passage row: what it is built as, and its movement if it has only one ("Salvo · Tick")
+function icons(R){return[...new Set(ptKeys(R))].map(k=>(PT.find(q=>q[0]===k)||[])[4]).filter(Boolean).join('')}
 function mlab(R){const m=[...new Set(R.ms.map(M=>M.mv))];return(R.no>=0?NAMES.no:R.sp?'Scatter':R.ms[0].gh?'Blind':'Salvo')+(m.length===1?' · '+NAMES[m[0]]:'')}
 function tutorial(after){
   G.after=after;
@@ -1280,7 +1281,11 @@ function next(first){
   if(lv&&!CALM.matches){const now=performance.now();FL.flash=now;FL.wv.push({t:now,g:0,r:0,X:W/2,Y:H*.5},{t:now,g:0,r:S*.25,X:W/2,Y:H*.5})}
   if(G.kind==='tut')hint((G.retry?'Try again · ':'')+R.cap);
   // from level 5 in Endless the type is no longer named: it shows only in how the shape moves
-  G.label=R.f1?NAMES.no:R.ex?'Tap on the way back':G.kind==='endless'&&n>=40?'':R.ms?mlab(R):R.gh?'Blind '+NAMES[R.type]:R.st?'Strobe':R.sp?'Scatter':R.fe?NAMES.no:R.cv?NAMES.cv:NAMES[R.type]||'';G.labelT=G.lv||G.intro?G.t0:v;hud();
+  G.label=R.f1?NAMES.no:R.ex?'Tap on the way back':G.kind==='endless'&&n>=40?'':R.ms?mlab(R):R.gh?'Blind '+NAMES[R.type]:R.st?'Strobe':R.sp?'Scatter':R.fe?NAMES.no:R.cv?NAMES.cv:NAMES[R.type]||'';G.labelT=G.lv||G.intro?G.t0:v;
+  // Icons instead of words (playtest 12-17: labels are hard to read in time): the kind's PT icons in the
+  // target; the first meeting, the warm-up and Practice teach which is which. Words stay where they
+  // explain (the first Decoy, the first Bounce, Strobe); the warm-up shows both.
+  G.icon=G.label&&!R.f1&&!R.ex&&!R.st?icons(R):'';if(G.icon&&G.kind!=='tut')G.label='';hud();
 }
 // First-meeting demo (G.intro): the ideal time (s) of every shape of R; a Decoy's is when it crosses the
 // target. GK: the ghost moves at this share of the real speed.
@@ -1934,6 +1939,8 @@ function frame(now){
       text(nm,X,y,Math.min(S*.07,W/(nm.length*.8)),a,1);
       x.save();x.globalAlpha=Math.max(0,a*.85);x.fillStyle=INK;x.font=`600 ${Math.round(Math.min(S*.04,W/(p[2].length*.55)))}px "DM Sans",system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(p[2],X,y+S*.075);x.restore()}
     else if(G.label&&lk>=0&&lk<1&&G.phase==='play')text(G.label,X,Y-R.rt*S-S*.14,S*.06,lk<.75?1:(1-lk)*4,1);
+    if(G.icon&&lk>=0&&lk<1&&G.phase==='play'&&!I&&!(G.lv&&v<G.lv.e)&&!(now<G.resumeAt)){   // in the target (Scatter: its spots spread out, so where the word was)
+      const n=[...G.icon].length,sz=Math.min(S*.13,(R.pos?S*.24:R.rt*S*1.5)/n);text(G.icon,X,R.pos?Y-R.rt*S-S*.14:Y,sz,lk<.75?1:(1-lk)*4,1)}
     if(G.note){const k=(v-G.note.t)/1400;if(k>=1)G.note=null;else{x.save();x.globalAlpha=Math.min(1,k*6,(1-k)*3);x.fillStyle=G.note.c;x.font=`700 ${Math.round(S*.042)}px Unbounded,system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(G.note.txt,X,Y+R.rt*S+S*.12);x.restore()}}
   }
 

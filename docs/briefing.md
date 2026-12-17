@@ -89,7 +89,7 @@ einem Satz, was sie tut.
 | Breath | das Ziel wächst einmal der Form entgegen | Endless ab Level 2, Daily ab #8 |
 | Converge | eine Form von außen, eine von innen | Endless ab Level 2, Daily ab #8 |
 
-Ab Endless-Level 5 steht kein Name mehr über der Form: die Art zeigt sich nur an der Bewegung.
+Statt des Namens steht kurz das Icon der Art im Ziel (↗ ♩ ◌ ⋯ ∴ ✕ ↻ ↩ ◎ ⇄, wie im Practice-Sheet); Worte nur, wo sie erklären (erster Decoy „Don't tap“, erster Bounce, Strobe) und im Warm-up. Ab Endless-Level 5 weder Icon noch Name: die Art zeigt sich nur an der Bewegung.
 
 ## Teilen
 

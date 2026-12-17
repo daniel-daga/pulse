@@ -119,6 +119,12 @@ the code.
   (`STB`, `strobe()` inside `blind()`), with a soft click on each, label "Strobe". Shapeshift (`R.mu`,
   the shape it starts as): a quarter of the plain Endless shapes from level 2 that don't spin morph into
   the target's shape between 30 % and 70 % of the way in (`fsh()`, drawn by `path()` via `morphPath()`).
+- Kind icons instead of words (playtest 12-17: labels too hard to read in time): `next()` sets `G.icon`
+  (`icons()`: the `PT` icons of `ptKeys(R)`, e.g. "⋯♩" for a Salvo of Ticks), drawn in the target for
+  the label's 1.1 s (Scatter: where the word was); the word then goes (`G.label` ''), except in the
+  warm-up (both). Words stay where they explain: the first Decoy ("Don't tap"), the first Bounce, Strobe,
+  plain shapes have none. First meeting, warm-up, Practice sheet and Stats teach icon and name together.
+  Endless level 5 on: neither.
 - Grade windows (`GR`): radius error < 0.008 / 0.02 / 0.04 of the short screen side. Perfect is `PW`
   = 0.011 (playtest 12-17: too hard) with the rules bit `RBL` (Endless), in the Daily from #`DPF` (11)
   and in unscored runs: `grd(e,kind,m,d)`, shared with the server (`rules.js`); grade nothing else
