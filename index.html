@@ -242,12 +242,12 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 #lbJ a,#lbW a{color:inherit;text-underline-offset:3px}
 #lbW button{display:inline;background:none;min-height:0;padding:0 2px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 #lb .btns{margin:22px auto 0}
-#lbF{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#lbF,#prD{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 #lbF:empty{display:none}
 #lbF.rsv:empty{display:block;height:38px}   /* the chips' place, kept while the first board loads */
-#lbF span{display:flex;gap:2px;padding:3px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--soft)}
-#lbF button{min-height:32px;padding:4px 12px;border-radius:999px;background:none;flex-direction:row;font-size:13px;font-weight:600;white-space:nowrap}
-#lbF button[aria-pressed="true"]{background:color-mix(in srgb,var(--neon) 22%,transparent);box-shadow:inset 0 0 0 1.5px var(--neon)}
+#lbF span,#prD span{display:flex;gap:2px;padding:3px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--soft)}
+#lbF button,#prD button{min-height:32px;padding:4px 12px;border-radius:999px;background:none;flex-direction:row;font-size:13px;font-weight:600;white-space:nowrap}
+#lbF button[aria-pressed="true"],#prD button[aria-pressed="true"]{background:color-mix(in srgb,var(--neon) 22%,transparent);box-shadow:inset 0 0 0 1.5px var(--neon)}
 .lbl .fl{margin-right:7px}
 .lbl .mu{display:block;font-size:11px;line-height:1.2;letter-spacing:.05em;opacity:1}   /* mutators of an Endless run, as emoji under the name */
 /* challenges: a swords button at the end of each Endless row that can be challenged, with the
@@ -433,6 +433,7 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 #prac .in{width:min(440px,100%);display:flex;flex-direction:column;gap:10px;text-align:left}
 #prac .pt{font-size:clamp(30px,9vw,44px);text-align:center}
 #prSub{text-align:center;margin:0 0 6px;font-size:15px}
+#prD{margin:0 0 8px}   /* Practice speed: chips like the leaderboard's */
 .mlist .go{flex:none;font:700 13px/1 Unbounded,system-ui,sans-serif;opacity:.7}
 .mlist .seen .ic{box-shadow:0 0 0 2px var(--neon),0 0 12px var(--soft);font-family:"DM Sans",system-ui,sans-serif;font-weight:700}
 #bHow{overflow:visible}
@@ -450,6 +451,7 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
   <div class="in">
     <h2 class="pt">Practice</h2>
     <p class="sub" id="prSub"></p>
+    <div id="prD" role="group" aria-label="Speed"></div>
     <ul class="mlist" id="prList"></ul>
     <div class="btns"><button class="b3" id="bPrB">Back</button></div>
   </div>
@@ -1066,14 +1068,14 @@ function mr(M,u){return mb(M,u)+(M.bt?M.rt*M.A*Math.max(0,1-Math.max(0,u)/M.g):0
 // Practice (kind 'prac'): shape n (0-9) of the kind k (a PT key), built like spec() builds it, but on
 // Math.random and apart from spec(), so no Daily, Endless seed or server replay ever changes with it.
 // d: how hard, from warm-up speed up to about Endless level 3-4; it climbs with every shape and drops
-// back 2 per Miss. Salvos grow 2 to 6, Scatters 2 to 5; Decoys come mixed with real shapes and Feints.
+// back 2 per Miss (PD: where it starts and how fast it climbs; Slow goes below 0, e: d for counts). Salvos grow 2 to 6, Scatters 2 to 5; Decoys come mixed with real shapes and Feints.
 function pspec(k,n,d){
-  const r=Math.random,v=.22+.045*d,rt=.1+r()*.1,P=Math.PI,row=(c,g)=>Array.from({length:c},(_,i)=>i*g);
+  const r=Math.random,v=.22+.045*d,e=Math.max(0,d),rt=.1+r()*.1,P=Math.PI,row=(c,g)=>Array.from({length:c},(_,i)=>i*g);
   if(k==='out')return{type:'out',rt,r0:.62,v:v*.55};
   if(k==='tick'){const p=Math.max(.32,.55-.025*d);return{type:'tick',rt,r0:.62,v:(.62-rt)/(4*p),P:p,N:4}}
   if(k==='ghost')return{type:'ghost',rt,r0:.62,v};
-  if(k==='salvo'){const c=Math.min(6,2+Math.floor(d/2));return{type:'salvo',rt:.12+r()*.08,r0:.62,v:v*.8,n:c,at:row(c,c<5?.42:c<6?.36:.32),no:-1,k:0,sub:[]}}
-  if(k==='sp'){const c=Math.min(5,2+Math.floor(d/3));return{type:'salvo',sp:1,rt:.06+r()*.04,r0:.24,v:v*.35,n:c,at:row(c,.55),k:0,sub:[]}}
+  if(k==='salvo'){const c=Math.min(6,2+Math.floor(e/2));return{type:'salvo',rt:.12+r()*.08,r0:.62,v:v*.8,n:c,at:row(c,c<5?.42:c<6?.36:.32),no:-1,k:0,sub:[]}}
+  if(k==='sp'){const c=Math.min(5,2+Math.floor(e/3));return{type:'salvo',sp:1,rt:.06+r()*.04,r0:.24,v:v*.35,n:c,at:row(c,.55),k:0,sub:[]}}
   if(k==='no'){const q=r();
     if(n===0)return{type:'no',rt,r0:.62,v,f1:1};   // the first one explained, as in Endless
     if(q<.35)return{type:'no',rt,r0:.62,v};
@@ -1087,6 +1089,10 @@ function pspec(k,n,d){
   return{type:'in',rt,r0:.62,v};
 }
 const ptName=k=>(PT.find(q=>q[0]===k)||[,''])[1];
+// Practice speed (pulse_prd, index into PD, chips on the sheet): [name, d of the first shape, d gained per
+// shape]. A Miss drops d by 2, never below the start. Normal is the Practice as it was.
+const PD=[['Slow',-2,.5],['Normal',0,1],['Fast',4,1]];
+const pdOf=()=>{const i=store.get('pulse_prd',1);return PD[i]?i:1},prT=()=>ptName(G.pt)+(pdOf()!==1?' · '+PD[pdOf()][0]:'');
 // Shape of a ring (look only, never the grading): circle or 3-6 sides, a light tint, optionally a
 // spin that lines up exactly at the target and a tint that shifts on the way in. Daily shapes come
 // from their own RNG per ring index (same for everyone, never touches the ring RNG, so spec() and
@@ -1198,7 +1204,7 @@ function hud(){
     $('hsr').setAttribute('y',22-22*(P.sh?1:P.q/10));hs.classList.toggle('on',!!P.sh);if(P.sh&&!G.hsh)up(hs);G.hsh=P.sh;
     $('hq').textContent=P.sh?'Shield on':'Shield '+P.q+'/10';
     hs.setAttribute('aria-label',P.sh?'Shield ready':'Shield '+P.q+' / 10')}
-  $('hr').textContent=k==='daily'?'Daily #'+DAY+' · '+Math.min(G.res.length+1,10)+' / 10':k==='prac'?'Practice · '+ptName(G.pt)+' · '+Math.min(G.res.length+1,10)+' / 10':k==='tut'?'Warm-up · '+Math.min(G.step+1,TUT.length)+' / '+TUT.length:rings(G.rings)+(G.m&MALL?' · '+mutTag(G.m):'')+' · '+(G.ch?(G.score>G.ch.s?G.ch.n+' beaten':G.ch.n+' '+G.ch.s):G.hi0>0&&G.score>G.hi0?'New best':'Best '+store.get('pulse_hi',0));
+  $('hr').textContent=k==='daily'?'Daily #'+DAY+' · '+Math.min(G.res.length+1,10)+' / 10':k==='prac'?'Practice · '+prT()+' · '+Math.min(G.res.length+1,10)+' / 10':k==='tut'?'Warm-up · '+Math.min(G.step+1,TUT.length)+' / '+TUT.length:rings(G.rings)+(G.m&MALL?' · '+mutTag(G.m):'')+' · '+(G.ch?(G.score>G.ch.s?G.ch.n+' beaten':G.ch.n+' '+G.ch.s):G.hi0>0&&G.score>G.hi0?'New best':'Best '+store.get('pulse_hi',0));
 }
 // Endless: score = points per grade as in the Daily (GR), plus the count of rings hit (G.rings).
 // Bests: pulse_hi (points), pulse_best (rings; was the only Endless best before points existed).
@@ -1238,7 +1244,7 @@ function tutorial(after){
   start('tut');
 }
 function next(first){
-  const R=G.kind==='tut'?{...TUT[G.step]}:G.kind==='prac'?pspec(G.pt,G.res.length,Math.max(0,G.res.length-2*G.res.filter(g=>g===3).length)):spec(G.res.length,G.rng,G.kind,G.m,DAY);if(G.kind==='prac')G.prs.push(R);R.sh=G.kind==='tut'?R.sh||null:shape(G.res.length,G.kind,R);if(R.sp)R.pos=spots(R);
+  const R=G.kind==='tut'?{...TUT[G.step]}:G.kind==='prac'?pspec(G.pt,G.res.length,(([,o,c])=>Math.max(o,o+c*G.res.length-2*G.res.filter(g=>g===3).length))(PD[pdOf()])):spec(G.res.length,G.rng,G.kind,G.m,DAY);if(G.kind==='prac')G.prs.push(R);R.sh=G.kind==='tut'?R.sh||null:shape(G.res.length,G.kind,R);if(R.sp)R.pos=spots(R);
   const lk=(sh,sd)=>({...sh,n:sd,rot:-Math.PI/2+(sd%2?0:Math.PI/sd),spin:0});   // a Lock's sides come from spec()
   if(R.type==='lock')R.sh=lk(R.sh,R.sd);if(R.ms)R.ms.forEach(M=>M.sh=M.type==='lock'?lk(R.sh,M.sd):R.sh);
   const v=vt(performance.now()),old=G.ring;
@@ -1361,7 +1367,7 @@ function pause(){
   if(G.mode!=='play'||G.paused)return;
   const n=performance.now();G.vfrz=vt(n);G.pauseReal=n;G.paused=true;music(null);
   const k=G.kind;
-  $('pLab').textContent=k==='daily'?'Daily Challenge #'+DAY:k==='tut'?'Warm-up':k==='prac'?'Practice · '+ptName(G.pt):G.ch?'Challenge · vs '+G.ch.n:'Endless';
+  $('pLab').textContent=k==='daily'?'Daily Challenge #'+DAY:k==='tut'?'Warm-up':k==='prac'?'Practice · '+prT():G.ch?'Challenge · vs '+G.ch.n:'Endless';
   $('pSub').textContent=k==='daily'?'Progress is saved. Come back any time today.':k==='tut'?'':k==='prac'?'Not scored':G.score+' points · '+rings(G.rings)+' so far'+(G.m?' · '+mutTag(G.m):'');
   $('bRestart').classList.toggle('hide',k==='daily'||!!G.ch&&k==='endless');   // no rerolls of a shared score
   $('rT').textContent=k==='tut'?'Skip warm-up':'Restart';
@@ -1449,7 +1455,7 @@ function result(kind,score,res){
   if(pr){   // Practice: shapes hit out of 10, the tally and the timing type; nothing to share or post
     const ty=timing('prac',G.prs,G.taps),c=[0,1,2,3].map(i=>res.filter(g=>g===i).length);
     $('eType').textContent=ty?ty.txt:'';$('eType').classList.toggle('hide',!ty);
-    $('eLab').textContent='Practice · '+ptName(G.pt);$('eScore').textContent=res.length-c[3];
+    $('eLab').textContent='Practice · '+prT();$('eScore').textContent=res.length-c[3];
     $('eSub').innerHTML='of 10 hit'+(c[3]?'':' · <b class="nb">'+(c[2]?'No Miss':'All Great or better')+'</b>');
     $('eGrid').innerHTML=res.map(g=>`<i style="background:${GR[g][3]};color:${GR[g][3]}" title="${GR[g][1]}"></i>`).join('');
     $('eStats').innerHTML=c.map((k,i)=>`<span${k?'':' class="z"'}><b style="color:${GR[i][3]}">${k}</b><small>${GR[i][1].toLowerCase()}</small></span>`).join('');
@@ -1637,10 +1643,14 @@ function prScreen(){G.mode='pr';G.ring=null;show('prac');$('prac').scrollTop=0;p
 function prList(){
   const b=seenB();
   $('prSub').textContent=`${ptN()} of ${PT.length} unlocked · 10 shapes each, not scored`;
+  $('prD').innerHTML='<span>'+PD.map(([n],i)=>`<button type="button" data-d="${i}" aria-pressed="${i===pdOf()}">${n}</button>`).join('')+'</span>';
   $('prList').innerHTML=`<li><button type="button" data-k="tut"><span class="ic" aria-hidden="true">?</span><span class="tx"><b>Warm-up</b><small>Five slow shapes: how it works</small></span><span class="go" aria-hidden="true">▶</span></button></li>`+
     PT.map(([k,name,how,where,ic],i)=>{const ok=b>>i&1,nw=ok&&!(SEEN.v>>i&1)?DOT:'';
       return`<li><button type="button" data-k="${k}" class="${ok?'seen':'lock'}"${ok?'':' aria-disabled="true"'}><span class="ic" aria-hidden="true">${ok?ic:LOCK.replace('class="lk"','')}</span><span class="tx"><b>${ok?name:'???'}${nw}</b><small>${ok?how:'Meet it first: '+where}</small></span>${ok?'<span class="go" aria-hidden="true">▶</span>':''}</button></li>`}).join('');
 }
+$('prD').addEventListener('click',e=>{
+  const b=e.target.closest('[data-d]');if(!b)return;store.set('pulse_prd',+b.dataset.d);tone(660,.08,'triangle',.08);prList();
+});
 $('prList').addEventListener('click',e=>{
   const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
   if(k==='tut'){go(()=>tutorial(null),centre(b));return}

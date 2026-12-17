@@ -36,7 +36,6 @@ kein Rules-Bit; nur `server/rules.js` neu erzeugen und den Worker mit deployen.
 | **Feste Levels als längeres Onboarding** | Owner 12-17: etwa 20 feste Level (fest gebaute Formfolgen, für alle gleich), Endless wird nach Level 3 freigeschaltet. Ersetzt bzw. verlängert den Warm-up, bringt jede Formart einzeln bei und deckt so auch das Mini-Tutorial ab. Owner 12-17: auch der Daily erst nach Level 3 (nicht ins kalte Wasser werfen, gängiges Muster bei Puzzle- und Arcade-Spielen); Sterne-Wertung pro Level. Geteilte Links (Owner 12-17, Mischform): wer über einen Link kommt, spielt nach dem Warm-up sofort den geteilten Lauf (Challenge `?c=`, Daily); danach das Menü mit den Leveln, Daily und Endless gesperrt bis Level 3. Der Daily-Share-Text verlinkt heute nur die Seite (`URL_`): braucht einen eigenen Marker (z. B. `?d`), sonst landet ein Neuer vor Level 1. Offen: Menü (noch zu erarbeiten), Schwellen für die Sterne. Alte Saves mit Endless-Spiel gleich freischalten. Level fest im Code, nicht aus `spec()` | Playtest 12-17, Owner 12-17 |
 | **Opt-in Datensammlung zur Spielverbesserung** | Owner 12-17: vertretbar, opt-in, über den bestehenden Worker. Nur Zusammenfassungen pro Formart (Treffer, Grade, Timing wie `ST.k`), keine Spieler-ID, kein Name; eigener Schalter, default aus, nicht an den Namen fürs Leaderboard gekoppelt. Neuer Endpunkt + Tabelle, Rate-Limit und Schreibbudget wie Posts. `privacy.html`, `processing.md` und README („no tracking“) mitändern | Playtest 12-17, Owner 12-17 |
 | **Icons statt Text für Formarten** | Labels schnell zu lesen ist für viele schwer. Icon in der Zielmitte (wie das ✕ beim ersten Decoy) statt Schriftzug; passt zu „minimaler Text“. Mit „Farbe pro Formart“ (P3) zusammen denken, farbenblind-tauglich | Playtest 12-17 |
-| **Practice: Schwierigkeit wählen** | Start-Schwierigkeit `d` in `pspec()` wählbar (z. B. Slow / Normal / Fast). Practice ist ungewertet, also kein Ladder-Problem (siehe „Schwierigkeitsgrade“ unten) | Playtest 12-17 |
 | **Mutators per Können freischalten** | Heute Glück: Night vision braucht Blind-Formen, Steady hand 5 Decoys, Close call einen Shield plus Miss, je nach RNG des Laufs. Vorschlag: Bedingungen, die jeder Lauf bieten kann (Endless-Level N erreichen, X Perfects) oder über Practice (10/10 Blind) | Playtest 12-17 |
 | **Converge überarbeiten** | Was genau stört, offen: beim Tester nachfragen | Playtest 12-17 |
 | **Strobe / Blind mehrfach** | Blind-Variante: Form blendet mehrmals im Flug ein und aus, ggf. auf dem Beat. Reine Optik, Endless | Playtest 12-12, Briefing 12-12 |
@@ -61,7 +60,7 @@ kein Rules-Bit; nur `server/rules.js` neu erzeugen und den Worker mit deployen.
 
 | Frage | Einordnung |
 | --- | --- |
-| **Schwierigkeitsgrade / eigene Ladders** (Playtest 12-12) | Widerspricht zwei Entscheidungen: Daily braucht gleiche Regeln für alle, und Mutators laufen bewusst auf einer Ladder (kleine Spielerbasis, zwei Boards wären leer). Mutators sind schon die freiwillige Schwierigkeit. Vorschlag: ablehnen, höchstens ein Einsteigertempo nur in Practice (12-17: als „Practice: Schwierigkeit wählen“ in P2) |
+| **Schwierigkeitsgrade / eigene Ladders** (Playtest 12-12) | Widerspricht zwei Entscheidungen: Daily braucht gleiche Regeln für alle, und Mutators laufen bewusst auf einer Ladder (kleine Spielerbasis, zwei Boards wären leer). Mutators sind schon die freiwillige Schwierigkeit. Vorschlag: ablehnen, höchstens ein Einsteigertempo nur in Practice (12-17: Practice-Tempo gebaut, siehe Archiv) |
 | **Zusätzlich Deutsch?** | Widerspricht „minimaler Text, Englisch“ nicht hart, aber jeder Text wird doppelt. Vorschlag: nein |
 
 ## Gebaut (Archiv)
@@ -70,6 +69,7 @@ Kurz, mit Datum (2026); Details in `CLAUDE.md` und im Code.
 
 | Idee | Gebaut als | Wann |
 | --- | --- | --- |
+| Playtest: Practice-Schwierigkeit wählen | Chips Slow / Normal / Fast im Practice-Sheet (`PD`, `pulse_prd`): Start-`d` −2 / 0 / 4, Slow steigt nur halb so schnell; ein Miss fällt nie unter den Start. Normal wie bisher | 17.12. (dev) |
 | Playtest: Erste Begegnung | Vor der ersten Form einer neuen Art (`pulse_seen`) zieht ein blasser Geist einmal über das Ziel, wie die Form sich bewegen wird, mit Icon, Name und Satz aus `PT`; nur Zeit vor dem Formstart | 17.12. (dev) |
 | Playtest: Shield und Multiplikator lesbar | Multiplikator größer, Farbe je Stufe, Aufstieg groß im Ziel; Shield gehalten = blaues Leuchten ums Ziel (keine Kontur, nicht gestrichelt), Bruch zerspringt in Bögen; Label „Shield k/10“ | 17.12. (dev) |
 | Salvo am Handy | Hintere Formen weit draußen zum Bildrand hin gestaucht gezeichnet (`farR()`, nur Optik), so ist die ganze Reihe auch bei Tempo und im Querformat zu sehen | 17.12. (dev) |
