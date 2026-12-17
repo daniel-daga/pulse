@@ -355,7 +355,13 @@ invisible unless Cloudflare wants a click (then `#ts` at the bottom, never durin
 not stop a person who posts computed taps from their own browser, only unattended scripts. Optional secret `LB_BLOCK` (words names may not contain; the
 game then asks for another name, `nb`). Names: letters with marks (NFC), digits, space `_.-`,
 2–14, at most 2 marks in a row (`LBN` in the game, `NAME` in the worker). Server tests:
-`cd server && npm test` (Node 22.5+, in-memory SQLite). `server/rules.js` is generated from
+`cd server && npm test` (Node 22.5+, in-memory SQLite). Deploying from a cloud session: only in the cloud environment
+"pulse" (owner's, personal), which holds a Cloudflare API token as a network secret for `api.cloudflare.com`
+(account-scoped: Workers Scripts and D1 edit, account settings read; no zone, the owner's other domain stays
+out of reach). The proxy injects it; wrangler only needs a placeholder: `cd server && npm ci &&
+CLOUDFLARE_API_TOKEN=proxy-injected WRANGLER_SEND_METRICS=false npx wrangler d1 execute pulse-lb --remote
+--file schema.sql && ... npx wrangler deploy`. Deploy only with the owner's OK, together with the push of
+the game to `main`. In any other environment (e.g. Default) there is no token: say so, don't work around it. `server/rules.js` is generated from
 `index.html` (`node tools/gen_rules.mjs`, `--check`): re-run and redeploy after changing `GR`, `MB`, `DP`, `mbon()`,
 `spec()`, `plan()`, `solo()`, `pas()`, `mb()`, `mr()`, `sr()`, `rad()` or `mulberry()`. Storage: `pulse_lb` (`{p,n,d,e,wk,rd,re,nb}`: player id,
 name, Daily posted, best Endless posted, `[week, best that week]`, last ranks, name refused),
