@@ -1,6 +1,6 @@
 # Pulse – Ideen, Feedback, offene Fragen
 
-Stand 2026-12-12. Einzige Liste für alles, was noch nicht (oder nicht mehr) Spiel ist. Was das Spiel
+Stand 2026-12-17. Einzige Liste für alles, was noch nicht (oder nicht mehr) Spiel ist. Was das Spiel
 heute ist: [`briefing.md`](briefing.md). Ersetzt die Ideen-Abschnitte des alten Briefings und
 `docs/feedback.md` (Playtest-Notizen, Quelle unten jeweils als *Playtest* markiert).
 
@@ -21,12 +21,22 @@ Rules-Bit in `m` (wie `RV`, `RTK`, `RSR`), damit alte Seeds, Tokens und Challeng
 | **Firefox-Hänger** | Bug. Endless, Level 10, Firefox am PC (neueste Version). Unklar: kurzes Ruckeln oder Einfrieren. Nachstellen, Profiler | Playtest 12-12 |
 | **Salvo am Handy prüfen** | Bei hohem Tempo oder im Querformat liegen die hinteren Formen anfangs außerhalb des Bildschirms, der Rhythmus ist nicht ganz zu sehen. Dazu bestätigen: Salvo-Note = gerundeter Durchschnitt, Miss bei mehr als der Hälfte Fehltipps | Briefing 12-10 |
 | **Soft-Launch im Freundeskreis** | Wird geteilt? Ohne Tracking nur durch Nachfragen messbar. Schwierigkeit (Fenster, Tempo) dabei justieren | Roadmap |
+| **Erste Begegnung: Mini-Tutorial** | Neue Formart im echten Lauf ist zu oft unverständlich. Beim ersten Treffen einer Art (Bits in `pulse_seen.b`) kurz anhalten (`vt()` steht), über dem Ziel eine Geister-Demo der Bewegung mit Name/Icon zeigen, dann startet die Form. Nur Optik und Zeit vor dem Formstart: `spec()`, RNG und Server-Replay (Tap-Zeiten ab Formstart) bleiben gleich. Überschneidet sich mit dem ersten Decoy (`f1`) und der Practice-Freischaltung | Playtest 12-17 |
+| **Perfect zu schwer** | `GR` Perfect = 0,008 der kurzen Seite, am Handy ~3 px. Vorschlag 0,010–0,012 testen. Ändert Punkte: Endless hinter neuem Rules-Bit, Daily erst ab Stichtag, `rules.js` neu + Deploy; Shield (10 Perfects) und Perfect-Achievements werden leichter | Playtest 12-17 |
+| **Tick zu schwer, Rampe** | Erster Tick eines Laufs langsamer (größeres `P`), dann schneller, wie die Salvo-Rampe (`RSR`): neues Rules-Bit. Alternativ erst ab Level 2 | Playtest 12-17 |
+| **Bounce zu schwer** | Trotz gedimmtem Hinweg (12-13). Optionen: kleinerer Overshoot `d`, langsamerer Rückweg, erster Bounce allein und erklärt (wie erster Decoy). Rules-Bit | Playtest 12-17 |
+| **Drehung entschärfen (Reverse, Blind)** | Reverse mit Drehung zu schwer; Blind + Drehung „zu viel Glück“ (Kontur verschwindet, während sie sich noch dreht). Vorschlag: keine Drehung auf Reverse und Blind. Nur Optik (Wertung über den Radius); prüfen, ob `shape()` in Endless den Lauf-RNG berührt, sonst Rules-Bit | Playtest 12-17 („blind spiral“ = Blind mit Drehung, angenommen) |
+| **HUD: Shield und Multiplikator lesbar** | Shield unten (`#hsw`) wird nicht verstanden, Multiplikator-Badge (`#hm`) zu unauffällig. Ideen: Multiplikator größer, Farbe je Stufe, Aufstieg als Note am Ziel („×3“); Shield voll = sichtbarer Ring um das Ziel, Bruch mit eigener Animation | Playtest 12-17 |
 
 ### P2
 
 | Was | Warum / Stand | Quelle |
 | --- | --- | --- |
 | **Endless-Verträge** | Arbeitsteilung: Daily = was alle teilen, Endless = worin man besser wird. Jeden Tag 3 Verträge, für alle gleich (aus dem Datum), über mehrere Läufe zu erfüllen, aber nur über Qualität, nicht Masse („5 Locks Perfect“, „3 Finten ohne Fehltipp“, „eine 4er-Salve nur Perfect“). Ein Vertrag kann Level verlangen (Lock erst ab Level 2): Grund, tiefer zu kommen. Kein drittes Fortschrittssystem: Fortschritt als Toast im Lauf, erfüllte Verträge zählen auf Achievements, ein nicht geschaffter Vertrag führt mit einem Tap in Practice zu genau dieser Art. Nur lokal (`pulse_q`), kein Server. Offen: Vertragskatalog, wo sie im Menü stehen (minimaler Text) | Playtest 12-12, Owner 12-12 |
+| **Icons statt Text für Formarten** | Labels schnell zu lesen ist für viele schwer. Icon in der Zielmitte (wie das ✕ beim ersten Decoy) statt Schriftzug; passt zu „minimaler Text“. Mit „Farbe pro Formart“ (P3) zusammen denken, farbenblind-tauglich | Playtest 12-17 |
+| **Practice: Schwierigkeit wählen** | Start-Schwierigkeit `d` in `pspec()` wählbar (z. B. Slow / Normal / Fast). Practice ist ungewertet, also kein Ladder-Problem (siehe „Schwierigkeitsgrade“ unten) | Playtest 12-17 |
+| **Mutators per Können freischalten** | Heute Glück: Night vision braucht Blind-Formen, Steady hand 5 Decoys, Close call einen Shield plus Miss, je nach RNG des Laufs. Vorschlag: Bedingungen, die jeder Lauf bieten kann (Endless-Level N erreichen, X Perfects) oder über Practice (10/10 Blind) | Playtest 12-17 |
+| **Converge überarbeiten** | Was genau stört, offen: beim Tester nachfragen | Playtest 12-17 |
 | **Strobe / Blind mehrfach** | Blind-Variante: Form blendet mehrmals im Flug ein und aus, ggf. auf dem Beat. Reine Optik, Endless | Playtest 12-12, Briefing 12-12 |
 | **Mutierende Form** | Form wechselt im Flug ihre Gestalt (Kreis → Dreieck). Reine Optik, Morph gibt es schon (`morphPath()`) | Playtest 12-12 |
 | **Eigene Domain** | Nötig für Auto-Clip und App-Store; og-Tags, `TS_HOSTS` und Turnstile-Hostname ziehen mit. `entscheiden`: bleibt der Name Pulse? | Roadmap, offene Frage |
@@ -49,7 +59,9 @@ Rules-Bit in `m` (wie `RV`, `RTK`, `RSR`), damit alte Seeds, Tokens und Challeng
 
 | Frage | Einordnung |
 | --- | --- |
-| **Schwierigkeitsgrade / eigene Ladders** (Playtest 12-12) | Widerspricht zwei Entscheidungen: Daily braucht gleiche Regeln für alle, und Mutators laufen bewusst auf einer Ladder (kleine Spielerbasis, zwei Boards wären leer). Mutators sind schon die freiwillige Schwierigkeit. Vorschlag: ablehnen, höchstens ein Einsteigertempo nur in Practice |
+| **Schwierigkeitsgrade / eigene Ladders** (Playtest 12-12) | Widerspricht zwei Entscheidungen: Daily braucht gleiche Regeln für alle, und Mutators laufen bewusst auf einer Ladder (kleine Spielerbasis, zwei Boards wären leer). Mutators sind schon die freiwillige Schwierigkeit. Vorschlag: ablehnen, höchstens ein Einsteigertempo nur in Practice (12-17: als „Practice: Schwierigkeit wählen“ in P2) |
+| **Preset-Levels, Endless erst danach freischalten** (Playtest 12-17) | Widerspricht dem Onboarding (nach dem Warm-up selbst wählen) und „Schwierigkeit als Kurve in Endless“. Die Endless-Level sind schon die Rampe. Vorschlag: Endless nicht sperren; das Mini-Tutorial bei erster Begegnung deckt den Wunsch ab |
+| **Opt-in Datensammlung zur Spielverbesserung** (Playtest 12-17) | Widerspricht „kein Tracking“ und braucht einen Server-Endpunkt (Owner-OK, `privacy.html`, `processing.md`). Vorschlag ohne Server: Button „Send feedback“ im Stats-Tab teilt die lokalen Zahlen pro Formart (`ST.k`) per Share-Sheet/Mail; nur wenn das nicht reicht, ein Opt-in-Post an den Worker |
 | **Zusätzlich Deutsch?** | Widerspricht „minimaler Text, Englisch“ nicht hart, aber jeder Text wird doppelt. Vorschlag: nein |
 
 ## Gebaut (Archiv)
