@@ -95,25 +95,40 @@ the code.
   shatter at the spot (`G.hi`, `G.hp`). Shrinking shapes in a row, offsets
   in `at` (s), radius via `sr()`, `k` = next shape to tap, `sub` = its grades. Counts as one shape in
   `res`/score: Miss if more than half its taps missed, else the rounded mean. Never in the Daily
-  pool without a `DAY >= N` gate.
+  pool without a `DAY >= N` gate. Shapes of a row still far out are drawn squeezed toward the screen
+  edge (`farR()`, look only, identity up to the knee near `r0`), so a whole row shows at speed and in
+  landscape.
 - Shapes (`shape()`, `R.sh`): circle or 3–6 sides, tint from `TINT`, optional spin that lines up
-  exactly at the target (`ang()`), optional tint shift (`tint()`). Look only: grading stays on the
+  exactly at the target (`ang()`; never on Reverse, Blind or with the Blind mutator, playtest 12-17:
+  the spin is still drawn, then zeroed in `shape(n,kind,R)`), optional tint shift (`tint()`). Look only: grading stays on the
   radius (circumradius). Daily shapes use their own RNG per shape index (`mulberry(SEED*64+n+7)`),
   never the RNG of `spec()`. Warm-up shapes are fixed in `TUT` (one triangle); first shapes (Daily 2, Endless 4) are plain circles.
   Between shapes the target morphs (300 ms, `G.morph`, `morphPath()`) from the old shape and size
   into the new one, during the gap before the shape starts.
   The menu logo does the same: one shape per 3.4 s cycle (`msh()`, `G.msh`/`G.mnx`, never the same
   twice in a row), morphing after the pulse has faded so the next shape comes in with the new shape.
-- Grade windows (`GR`): radius error < 0.008 / 0.02 / 0.04 of the short screen side.
+- Grade windows (`GR`): radius error < 0.008 / 0.02 / 0.04 of the short screen side. Perfect is `PW`
+  = 0.011 (playtest 12-17: too hard) with the rules bit `RBL` (Endless), in the Daily from #`DPF` (11)
+  and in unscored runs: `grd(e,kind,m,d)`, shared with the server (`rules.js`); grade nothing else
+  with `GR` directly.
+- Rules bit `RBL` = 8192 (every Endless run since 2026-12-17, `runM()`, like `RV`): `PW`; the first
+  Ticks of a run start slow (at least .56 s per jump, .05 less per Tick before, `rnd.tc`); Bounces come
+  back at 60 % (`vb`: `rad()` turns at `rt+d` and falls at `vb` from there, so the window to tap is
+  longer) and the first one of a run keeps the label "Tap on the way back" all the way (`ex`, `rnd.bc`).
+  It takes no draw of the RNG. Practice Bounces have `vb` too; Daily Bounces don't.
 - Endless score (`step()`, `mult()`, state `G.P` = `{s,c,q,sh}`, shared with the server via
   `rules.js`): points per grade (`GR`) times a multiplier, ×1 plus 1 for every 5 shapes in a row graded
   Great or better, up to ×4 (Okay or Miss start it over). Shield: 10 Perfect shapes fill one (one at a
   time); a Miss with a shield breaks it instead of the run. HUD (`hud()`): the score alone at the top
   centre (neon, bumps on every gain, shrinks only with its digit count), the multiplier as a badge right
-  of it (`#hm`, from ×2), five pips under it for the shapes in a row toward the next step (`#hx`), then
+  of it (`#hm`, from ×2, coloured per step: `MC`, classes `m2`-`m4`; a step-up also shows big in the
+  target, `G.mup`), five pips under it for the shapes in a row toward the next step (`#hx`), then
   one sub line (`#hr`: Endless shapes · Best / New best, Daily #N · k / 10, Warm-up · k / 5). The
-  shield sits alone at the bottom centre (`#hsw`: `#hs` fills from below, `#hq` = k/10), above the
-  now-playing label and hidden while the hint shows. Notes below the target (`G.note`). The run ends at
+  shield sits alone at the bottom centre (`#hsw`: `#hs` fills from below, `#hq` = "Shield k/10" /
+  "Shield on"), above the now-playing label and hidden while the hint shows. While a shield is held a
+  soft blue glow rests around the target (`shield()`: no crisp core, not dashed, never moving, so it
+  can't be read as a shape or Decoy); it closes in when one fills and breaks into arcs on a save
+  (`G.shf`). Notes below the target (`G.note`). The run ends at
   the first Miss without a shield. The Daily stays a plain sum (max 1000).
 - Decoy (`type:'no'`, Endless from level 2, also one inside a non-Scatter Salvo of 4+ from level 3,
   `R.no` = its index): dashed, red (`decoy()`); a tap is a Miss, slipping past a Perfect ("Dodged",
@@ -144,7 +159,7 @@ the code.
   is signed into the token and stored with the run (`scores.mut`, `chal.mut`) like one, never shown
   (`mutTag()` masks it, display checks use `G.m&MALL`). `RTK` (Tick) and `RSR` (Salvo ramp) work the same way. Without it `spec()` is as before, so older
   seeds, tokens, pending posts and challenges keep their shapes. `mutOk()` in `server/replay.js`
-  accepts it (and `RTK`, `RSR`); they come into `rules.js` via `gen_rules.mjs`.
+  accepts it (and `RTK`, `RSR`, `RBL`); they come into `rules.js` via `gen_rules.mjs`.
 - Storage: `localStorage` keys `pulse_hi` (Endless best points), `pulse_best` (Endless best shapes), `pulse_d<N>` (`{s,r}`; written after every shape, so
   fewer than 10 entries in `r` = a Daily left halfway, which the menu offers to continue — the RNG
   is restored by replaying `spec()` for the shapes already played), `pulse_tut` (tutorial done), `pulse_ob` (`{r,h}`: onboarding, see there),
@@ -210,6 +225,12 @@ the code.
   the `?` ("Warm-up & practice", `#coach`, gone at the next tap, `OB.h`); Leaderboard and Achievements
   tiles (`.duo`) after the first finished Daily or Endless round (`finish()`, `OB.r`); the warm-up's achievement unlocks without a toast (its dot waits on the tile); Mutators as
   before, once one is unlocked. Saves from before it with play in them start with both set.
+- First meeting (`G.intro`, playtest 12-17): when a Daily or Endless run deals a kind of shape whose
+  `PT` key is not yet in `pulse_seen.b`, its start (`t0`) waits while a faint ghost of the shape moves
+  over the target once as it will (`ghost()`, at `GK` = 0.8 of its speed; a Perfect-coloured flash at
+  each shape's ideal time from `intro()`, a Decoy shrinks on and fades), with the kind's icon, name and
+  description from `PT`. Only look and time before the start: `spec()`, the RNG and tap times (measured
+  from the start) are unchanged. `see()` marks the kind seen after the shape, as before.
 - Practice (kind `prac`, `G.pt`): one kind of shape (`PT`: Reverse, Tick, Blind, Salvo, Scatter, Decoy,
   Lock, Bounce, Breath, Converge) for 10 shapes, not scored. Sheet `prScreen()` (mode `pr`, `#prac`)
   behind the `?` in the menu: Warm-up first, then one row per kind. A kind opens when the player first
@@ -237,13 +258,15 @@ the code.
   (`DUST`, 70 motes, `Math.random`) drifting slowly in toward the target (in the menu: the logo) with
   a little sway and depth parallax, fading out near it and respawning at the edge, brighter on the
   song's beat (`beatK()`, from `bpm` on the composed song) and heating up with the Perfect combo
-  (`FL.heat`). Each hit (not Miss) sends a soft band of light out from the target (`FL.wv`,
-  strongest on Perfect) that lights up the dust it passes. Nothing in the field may have the shape's
+  (`FL.heat`). Each hit (not Miss) sends a soft band of light out from the target (`FL.wv`, at most 4,
+  strongest on Perfect, drawn as soft strokes, not a gradient fill) that lights up the dust it passes. Nothing in the field may have the shape's
   outline: playtesters found the old tunnel of shape echoes confusing.
   Perfect flashes, Miss dims. The Miss that ends an Endless run breaks the shape into pieces that
   tumble outward and fade (`shatter()`, `shards`, `SHD` ms; `G.shat` hides the whole missed shape
   then, also behind the end screen). Shapes and target are neon tubes (additive halo passes plus
-  a crisp core on the outline; no `shadowBlur`). Colours come from `fieldOf()`/`glowOf()` (same hue,
+  a crisp core on the outline; no `shadowBlur`). Canvas text (`text()`) draws its glow once per word,
+  size and colour into a cached canvas (`TXC`): `shadowBlur` per frame and full-screen gradients per
+  wave made Firefox hitch late in Endless runs. Colours come from `fieldOf()`/`glowOf()` (same hue,
   saturation pushed up, greys stay grey), so every theme works without its own neon colours.
   `setPal()` puts them into CSS as `--bg` (field) and `--neon`; all DOM screens build on those
   (`--line`, `--soft`, `--panel`, `--tglow`): glowing outlines and panels instead of filled slabs,
