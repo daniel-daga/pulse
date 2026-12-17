@@ -19,6 +19,10 @@ Rules-Bit in `m` (wie `RV`, `RTK`, `RSR`), damit alte Seeds, Tokens und Challeng
 | Was | Warum / Stand | Quelle |
 | --- | --- | --- |
 | **Firefox nachtesten** | Hänger in Endless, Level 10 (Firefox, PC). Hier nicht nachstellbar (kein Firefox in der Umgebung; Chromium läuft bis Level 10 ohne Ruckler). Entschärft wurden die bekannten Firefox-Bremsen (siehe Gebaut 17.12.). Owner: in Firefox bis Level 10 spielen; falls es noch hängt, Profiler (about:profiling) | Playtest 12-12 |
+| **Perfect zu schwer** (Playtest offen) | Auf `dev` umgesetzt: Perfect-Fenster 0,011 statt 0,008 der kurzen Seite (`PW`, `grd()`), Endless hinter Rules-Bit `RBL`, Daily ab #11 (`DPF`), Practice/Warm-up sofort; Server-Replay zieht mit. Offen: im Playtest prüfen (Vorschlag war 0,010–0,012); Shield und Perfect-Achievements werden damit leichter. Vor `main`: Worker deployen, sonst `DPF` verschieben | Playtest 12-17 |
+| **Tick zu schwer, Rampe** (Playtest offen) | Auf `dev` umgesetzt (`RBL`): die ersten Ticks eines Endless-Laufs mit mindestens 0,56 s pro Sprung, jeder weitere 0,05 s schneller, bis das normale Tempo greift. Offen: reicht das, oder Tick erst ab Level 2 | Playtest 12-17 |
+| **Bounce zu schwer** (Playtest offen) | Auf `dev` umgesetzt (`RBL`): Rückweg mit 60 % Tempo (`vb`, längeres Fenster), der erste Bounce eines Laufs behält das Label „Tap on the way back“; Practice gleich, Daily-Bounces unverändert. Offen: reicht das; kleinerer Overshoot nicht versucht | Playtest 12-17 |
+| **Drehung entschärfen (Reverse, Blind)** (Playtest offen) | Auf `dev` umgesetzt: keine Drehung auf Reverse, Blind und mit dem Blind-Mutator (nur Optik). Offen: bestätigen, dass „blind spiral“ das meinte und es so passt | Playtest 12-17 |
 | **Soft-Launch im Freundeskreis** | Wird geteilt? Ohne Tracking nur durch Nachfragen messbar. Schwierigkeit (Fenster, Tempo) dabei justieren, v. a. die Änderungen vom 17.12. (Perfect, Tick, Bounce) | Roadmap |
 | **Salvo-Note bestätigen** | Salvo-Note = gerundeter Durchschnitt, Miss bei mehr als der Hälfte Fehltipps: im Soft-Launch fragen, ob das verstanden wird. Am Handy prüfen, ob die gestauchten hinteren Formen (17.12.) den Rhythmus zeigen | Briefing 12-10 |
 
@@ -64,14 +68,10 @@ Kurz, mit Datum (2026); Details in `CLAUDE.md` und im Code.
 
 | Idee | Gebaut als | Wann |
 | --- | --- | --- |
-| Playtest: Perfect zu schwer | Perfect-Fenster 0,011 statt 0,008 der kurzen Seite (`PW`, `grd()`): Endless hinter Rules-Bit `RBL`, Daily ab #11 (`DPF`), Practice/Warm-up sofort. Server-Replay zieht mit (`rules.js`) | 17.12. |
-| Playtest: Tick zu schwer | Rampe (Rules-Bit `RBL`): die ersten Ticks eines Endless-Laufs mit mindestens 0,56 s pro Sprung, jeder weitere 0,05 s schneller, bis das normale Tempo greift | 17.12. |
-| Playtest: Bounce zu schwer | Rückweg mit 60 % Tempo (längeres Fenster, `vb`), der erste Bounce eines Laufs behält das Label „Tap on the way back“ (Rules-Bit `RBL`; Practice gleich, Daily unverändert) | 17.12. |
-| Playtest: Drehung auf Reverse/Blind | Keine Drehung auf Reverse, Blind und mit dem Blind-Mutator (nur Optik; Daily-Formen behalten ihre RNG-Folge) | 17.12. |
-| Playtest: Erste Begegnung | Vor der ersten Form einer neuen Art (`pulse_seen`) zieht ein blasser Geist einmal über das Ziel, wie die Form sich bewegen wird, mit Icon, Name und Satz aus `PT`; nur Zeit vor dem Formstart | 17.12. |
-| Playtest: Shield und Multiplikator lesbar | Multiplikator größer, Farbe je Stufe, Aufstieg groß im Ziel; Shield gehalten = blaues Leuchten ums Ziel (keine Kontur, nicht gestrichelt), Bruch zerspringt in Bögen; Label „Shield k/10“ | 17.12. |
-| Salvo am Handy | Hintere Formen weit draußen zum Bildrand hin gestaucht gezeichnet (`farR()`, nur Optik), so ist die ganze Reihe auch bei Tempo und im Querformat zu sehen | 17.12. |
-| Firefox-Hänger (Verdacht) | Neon-Text mit Glow gecacht statt `shadowBlur` pro Frame; Lichtwellen als weiche Striche statt Vollbild-Gradienten, höchstens 4. Unter Last etwa 2,8× so viele Frames (Software-Canvas). In Firefox selbst noch nicht geprüft (P1) | 17.12. |
+| Playtest: Erste Begegnung | Vor der ersten Form einer neuen Art (`pulse_seen`) zieht ein blasser Geist einmal über das Ziel, wie die Form sich bewegen wird, mit Icon, Name und Satz aus `PT`; nur Zeit vor dem Formstart | 17.12. (dev) |
+| Playtest: Shield und Multiplikator lesbar | Multiplikator größer, Farbe je Stufe, Aufstieg groß im Ziel; Shield gehalten = blaues Leuchten ums Ziel (keine Kontur, nicht gestrichelt), Bruch zerspringt in Bögen; Label „Shield k/10“ | 17.12. (dev) |
+| Salvo am Handy | Hintere Formen weit draußen zum Bildrand hin gestaucht gezeichnet (`farR()`, nur Optik), so ist die ganze Reihe auch bei Tempo und im Querformat zu sehen | 17.12. (dev) |
+| Firefox-Hänger (Verdacht) | Neon-Text mit Glow gecacht statt `shadowBlur` pro Frame; Lichtwellen als weiche Striche statt Vollbild-Gradienten, höchstens 4. Unter Last etwa 2,8× so viele Frames (Software-Canvas). In Firefox selbst noch nicht geprüft (P1) | 17.12. (dev) |
 | Playtest: Perfect-Partikel zu schnell, Herzen nicht erkennbar | Partikel leben 900 statt 650 ms, langsamer; Herzen größer, 1,3 s, steigen sanft auf und blenden spät aus | 13.12. |
 | Leaderboard lädt ohne Layout-Shift | Statt „Loading…“ ein kleiner Pulse (Kreis schrumpft aufs Ziel, Blitz, Welle); Liste hält beim ersten Laden ihre Höhe, beim Wechsel bleiben die alten Zeilen gedimmt; Platz der Chips reserviert; Challenge-Link zeigt den Kopf sofort, Pulse statt Score | Owner 12-13 |
 | Onboarding | Erstbesuch: nur „Play“ → Warm-up → Menü (Owner: dort selbst wählen, nicht direkt in den Daily); einmal Hinweis am `?`; Leaderboard und Achievements nach der ersten fertigen Runde; ausblenden statt ausgrauen. Challenge-Link: Warm-up, dann die Challenge | Owner 12-13 |
