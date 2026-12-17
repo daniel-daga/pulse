@@ -66,6 +66,7 @@ Regeln für den Katalog:
 - **Mit Mutators zählt alles mit**, ohne zählt auch. Keine Verträge, die einen Mutator verlangen:
   der ist nicht bei allen freigeschaltet, und die Verträge sind für alle gleich.
 - **Spielertext Englisch, kurz:** Icon der Art plus eine Zeile, z. B. „↻ 3 Locks Perfect“.
+- **Im Lab anspielbar:** `node tools/lab.mjs`, Abschnitt „Verträge“ (Artefakt „Pulse Daily-Lab“): jeder Vertrag als Runde aus Endless-Formen seines Levels, die verlangte Art jede zweite Form, Stand live im HUD; 👍/👎 pro Vertrag.
 - **Zahlen später aus den Anonymous Stats ziehen:** Ein Vertrag soll an einem Abend mit 3–5 Läufen
   schaffbar sein. Startwerte unten geschätzt, dann pro Art über die Trefferquote (`stat`, `p/taps`)
   nachstellen.
