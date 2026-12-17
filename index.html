@@ -1884,7 +1884,7 @@ function frame(now){
     const lk=(v-G.labelT)/(R.f1||R.ex?1e9:1100);   // the first Decoy and the first Bounce keep their label all the way
     if(!G.paused&&now<G.resumeAt&&G.phase==='play')text('Ready',X,Y-R.rt*S-S*.14,S*.06,1,1);
     else if(G.lv&&v<G.lv.e){const k=(v-G.lv.t)/(G.lv.e-G.lv.t);text('Level '+G.lv.n,X,Y,S*.1,Math.min(1,k*5,(1-k)*4),1+.25*(1-Math.min(1,k*3))**3)}
-    else if(I){const p=I.p,a=Math.min(1,gu/250,(G.t0-v)/250),y=Y-R.rt*S-S*.2,nm=p[4]+' '+p[1];   // first meeting: its icon and name, what it does under it
+    else if(I){const p=I.p,a=Math.min(1,gu/250,(G.t0-v)/250),y=R.pos?150:Y-R.rt*S-S*.2,nm=p[4]+' '+p[1];   // Scatter: its spots fill the screen, so under the HUD   // first meeting: its icon and name, what it does under it
       text(nm,X,y,Math.min(S*.07,W/(nm.length*.8)),a,1);
       x.save();x.globalAlpha=Math.max(0,a*.85);x.fillStyle=INK;x.font=`600 ${Math.round(Math.min(S*.04,W/(p[2].length*.55)))}px "DM Sans",system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(p[2],X,y+S*.075);x.restore()}
     else if(G.label&&lk>=0&&lk<1&&G.phase==='play')text(G.label,X,Y-R.rt*S-S*.14,S*.06,lk<.75?1:(1-lk)*4,1);
