@@ -371,6 +371,7 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 .alist .pg{flex-basis:100%;min-height:38px;margin-top:2px;border-radius:12px;background:color-mix(in srgb,var(--neon) 22%,transparent);box-shadow:inset 0 0 0 1.5px var(--neon);flex-direction:row;gap:8px;font:600 13px/1 Unbounded,system-ui,sans-serif}
 .alist .pg:active{transform:scale(.98)}
 .snone{text-align:center;opacity:.8;margin-top:24px}
+.dnote{text-align:center;font-size:13px;margin:8px 0 0;opacity:.85}
 /* unlock toast: drops in under the HUD, one at a time */
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 76px);transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 40px);padding:10px 18px 11px 10px;border-radius:18px;background:color-mix(in srgb,var(--bg) 88%,transparent);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line),0 0 24px var(--soft);pointer-events:none;animation:drop .45s cubic-bezier(.3,1.4,.5,1);transition:opacity .25s,transform .25s}
 .toast.out{opacity:0;transform:translate(-50%,-14px)}
@@ -651,8 +652,8 @@ function see(keys,quiet){
 // off, sum of ms off]; a Decoy counts as a tap (Dodged = Perfect, tapped = Miss) but never timed.
 // ST.r: Endless runs, ST.eh: last 30 Endless runs [points, shapes]. Look only: never touches spec().
 const kOf=(R,no)=>no||R.fe?'no':R.type==='salvo'?R.sp?'sp':R.cv?'cv':'salvo':R.type;
-function rec(R,no,g,tt,k){
-  const a=(ST.k=ST.k||{})[kOf(R,no)]=ST.k[kOf(R,no)]||[0,0,0,0,0,0,0,0];a[0]++;a[1+g]++;
+function rec(R,no,g,tt,k,o){
+  o=o||(ST.k=ST.k||{});const a=o[kOf(R,no)]=o[kOf(R,no)]||[0,0,0,0,0,0,0,0];a[0]++;a[1+g]++;
   if(!no&&g<3&&typeof tt==='number'){const f=R.type==='salvo'?u=>sr(R,k,u):u=>rad(R,u),e=(tt-idealT(f,R.rt))*1e3;a[5]++;a[6]=Math.round((a[6]+e)*10)/10;a[7]=Math.round((a[7]+Math.abs(e))*10)/10}
 }
 const daySeed=d=>{const t=new Date(2026,11,8+d);return t.getFullYear()*10000+(t.getMonth()+1)*100+t.getDate()};
@@ -1234,14 +1235,14 @@ function start(kind){
   music(musK(kind),kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.shat=false;G.run={wob:0,out:0};G.combo=0;G.P={s:0,c:0,q:0,sh:0};G.note=null;G.intro=null;G.mup=null;G.shf=null;G.hm=1;G.hsh=0;G.hsc=0;G.hi0=store.get('pulse_hi',0);G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;G.m=kind==='endless'?G.ch?G.ch.m&(MALL|RV|RTK|RSR|RBL):runM():0;
   // Endless: a fresh seed per run, so the leaderboard server can replay it (G.seed, G.taps); for a
   // player with a name the server's (lbTake(), before the first shape), else a local one
-  G.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;G.taps=kind==='tut'?null:[];G.prs=[];G.tt=null;G.tok=null;G.lbp=false;G.chr=null;
+  G.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;G.taps=kind==='tut'?null:[];G.prs=[];G.tt=null;G.tok=null;G.lbp=false;G.chr=null;G.sk={};
   // a challenge (G.ch, from chPlay()): the run's seed; only the first try here posts, and only with a name
   G.chp=false;if(kind==='endless'&&G.ch){const P=store.get('pulse_ch',{});G.seed=G.ch.seed;G.chp=!!(LBON&&lbs().n&&!(G.ch.id in P)&&!G.ch.mine);P[G.ch.id]=1;store.set('pulse_ch',P)}
   G.rng=kind==='daily'?mulberry(SEED):kind==='endless'?mulberry(G.seed):Math.random;
   if(kind==='daily'){
     // continue a daily left halfway: replay spec() for the rings already played to restore the RNG
     const d=store.get('pulse_d'+DAY,null);
-    if(d&&d.r.length<10){G.res=d.r.slice();G.score=d.s;G.taps=d.t&&d.t.length===d.r.length?d.t.slice():null;for(let i=0;i<G.res.length;i++)spec(i,G.rng,'daily',0,DAY)}
+    if(d&&d.r.length<10){G.sk=null;G.res=d.r.slice();G.score=d.s;G.taps=d.t&&d.t.length===d.r.length?d.t.slice():null;for(let i=0;i<G.res.length;i++)spec(i,G.rng,'daily',0,DAY)}
   }
   show(null);$('hud').classList.remove('hide');$('ban').classList.toggle('hide',kind!=='tut');
   hint(kind==='tut'?TUT[0].cap:kind==='prac'?ptName(G.pt)+': '+PT.find(q=>q[0]===G.pt)[2].toLowerCase():G.res.length?'':'Tap anywhere when the shapes line up');
@@ -1324,7 +1325,7 @@ function judge(r){
   else if(R.pos)rip.push({t:now,px:rT*S,X:hx,Y:hy,sp:S*.25,sh:G.hq[3]});else rip.push({t:now,r:rT,sh:R.sh});
   if(g<3&&!dodge&&!CALM.matches)FL.wv.push({t:now,g,r:rT*S,X:hx,Y:hy});
   if(g===0&&!dodge){const k0=parts.length;burst(rT,now);if(R.pos)for(let j=k0;j<parts.length;j++){parts[j].ox=hx;parts[j].oy=hy}FL.flash=now}if(g===3){G.shakeT=now;FL.miss=now}
-  buzz(g);if(real()){rec(R,no,g,tt,R.k);store.set('pulse_stat',ST)}
+  buzz(g);if(real()){rec(R,no,g,tt,R.k);store.set('pulse_stat',ST);if(G.sk)rec(R,no,g,tt,R.k,G.sk)}
   if(g===0&&!dodge&&real()){   // every Perfect tap counts, Salvo taps included
     ST.p++;ST.c=Math.max(ST.c,G.combo);ST.sh=(ST.sh||0)|1<<Math.max(0,SHP.indexOf(R.sh?R.sh.n:0));store.set('pulse_stat',ST);
     ach('perf1');if(R.type==='ghost')ach('blind');if(R.type==='lock')ach('lockP');milestones();
@@ -1460,11 +1461,24 @@ function finish(){
   G.mode='over';G.pend=null;music('over');
   if(G.kind==='daily'){store.set('pulse_d'+DAY,{s:G.score,r:G.res,t:G.taps});lbFlush();dailyAch(G.score,G.res);const h=new Date().getHours();if(h<7)ach('early');if(h>=23)ach('owl')}
   else if(G.kind==='endless'){saveBest();ST.r=(ST.r||0)+1;(ST.eh=ST.eh||[]).push([G.score,G.rings]);if(ST.eh.length>30)ST.eh.shift();store.set('pulse_stat',ST)}
+  sendStat();
   if(G.kind==='prac'&&G.res.every(g=>g<2))ach('drill');
   if(G.kind==='prac'&&G.pt==='ghost'&&G.res.length>=10&&!G.res.includes(3))ach('blind3');   // unlocks the Blind mutator
   if((G.kind==='daily'||G.kind==='endless')&&!OB.r){OB.r=1;store.set('pulse_ob',OB)}   // onboarding: Leaderboard and Achievements show from now on
   milestones();
   go(()=>{$('hud').classList.add('hide');hint('');result(G.kind,G.score,G.res)});   // grows out of the disc
+}
+// Opt-in statistics (pulse_data = 1, the switch in the Stats tab, off by default; not tied to the
+// leaderboard name): after a finished Daily or Endless run without mutators, the run's sums per kind of
+// shape (G.sk, as ST.k) go to the worker's /stat, without a player id or name. Sent once, never retried
+// or kept. Endless: v = its rules bits, n = shapes hit, lv = the level it ended in, end = the kind that
+// ended it; Daily: v = its number. Never touches spec() or a run's RNG.
+const dataOn=()=>!!LB_&&!!store.get('pulse_data',0);
+function sendStat(){
+  const e=G.kind==='endless',sk=G.sk;G.sk=null;
+  if(!dataOn()||!LBON||!sk||!Object.keys(sk).length||(G.kind!=='daily'&&!e)||G.m&MALL)return;
+  const R=G.ring,q=e?{k:'e',v:G.m,n:G.rings,lv:Math.floor((G.res.length-1)/10)+1,end:R&&G.res[G.res.length-1]===3?kOf(R,R.type==='no'):undefined,s:sk}:{k:'d',v:DAY,n:G.res.length,s:sk};
+  try{fetch(LB_+'/stat',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(q),keepalive:true}).catch(()=>{})}catch(x){}
 }
 function result(kind,score,res){
   G.mode='over';G.kind=kind;
@@ -1585,7 +1599,7 @@ function tab(t){
   for(const b of document.querySelectorAll('.tabs button')){const k=b.dataset.tab;b.setAttribute('aria-selected',k===t);b.innerHTML=b.textContent+(nw[k]?' '+DOT:'')}
   const looks=THEMES.concat(BURSTS),songs=POOL.filter(songOk).length;
   $('achT').textContent={a:'Achievements',l:'Looks',m:'Music',s:'Stats'}[t];
-  $('aSub').textContent=t==='a'?`${ACH.filter(a=>A[a[0]]).length} of ${ACH.length} unlocked`:t==='l'?`${looks.filter(q=>got(q.need)).length} of ${looks.length} unlocked · tap to use`:t==='m'?`What plays in your runs · ${songs} of ${POOL.length} songs`:'Kept on this device only';
+  $('aSub').textContent=t==='a'?`${ACH.filter(a=>A[a[0]]).length} of ${ACH.length} unlocked`:t==='l'?`${looks.filter(q=>got(q.need)).length} of ${looks.length} unlocked · tap to use`:t==='m'?`What plays in your runs · ${songs} of ${POOL.length} songs`:dataOn()?'Kept on this device · shared anonymously':'Kept on this device only';
   if(t==='a')achList();else if(t==='s')stats();else picks();
 }
 // Stats tab: Daily, Endless, precision, then accuracy and timing per kind of shape; the weakest kind
@@ -1598,7 +1612,8 @@ function stats(){
   const ds=days.map(q=>q[1]),avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):'–';
   const chart=(vals,max,l0,l1)=>`<div class="sc" aria-hidden="true">${vals.map(v=>v==null?'<i class="o"></i>':`<i style="height:${Math.max(3,v/max*100)}%"></i>`).join('')}</div><div class="scl"><span>${l0}</span><span>${l1}</span></div>`;
   const K=ST.k||{},keys=['in'].concat(PT.map(q=>q[0]),['wob']).filter(k=>K[k]&&K[k][0]),tot=[0,1,2,3].map(i=>keys.reduce((s,k)=>s+K[k][1+i],0)),n=tot.reduce((a,b)=>a+b,0);
-  if(!days.length&&!ST.r&&!n){$('tabS').innerHTML='<p class="snone">Play a Daily or an Endless run to fill this in.</p>';return}
+  const opt=LB_?`<h3>Help tune Pulse</h3><ul class="mlist"><li><button type="button" role="switch" id="bData" aria-checked="${dataOn()}"><span class="ic" aria-hidden="true">📊</span><span class="tx"><b>Share anonymous stats</b><small>After each run: hits and timing per shape. No name, no id.</small></span></button></li></ul><p class="dnote"><a href="privacy.html#stats">What is sent</a></p>`:'';
+  if(!days.length&&!ST.r&&!n){$('tabS').innerHTML='<p class="snone">Play a Daily or an Endless run to fill this in.</p>'+opt;return}
   let h='<h3>Daily Challenge</h3><div class="sg">'+tile(days.length,'played')+tile(streak(),'streak')+tile(lg,'best streak')+tile(ds.length?Math.max(...ds):'–','best')+tile(avg(ds),'average')+tile(ds.filter(s=>s===1000).length,'1000s')+'</div>';
   if(days.length){const f=Math.max(1,DAY-13),v=[];for(let d=f;d<=DAY;d++){const q=days.find(x=>x[0]===d);v.push(q?q[1]:null)}h+=chart(v,1000,'#'+f,'#'+DAY)}
   const eh=ST.eh||[];
@@ -1614,7 +1629,7 @@ function stats(){
       return`<li class="${k===wk?'wk':'got'}"><span class="ic" aria-hidden="true">${nm[1]}</span><span class="tx"><b>${nm[0]}</b><small>${a[0]} ${a[0]===1?'shape':'shapes'}${tm}</small></span><span class="ac">${acc(a)} %<small>accuracy</small></span>`+
         (k===wk?`<button type="button" class="pg" data-pr="${k}">Practice ${nm[0]} ▶</button>`:'')+'</li>'}).join('')+'</ul>';
   }
-  $('tabS').innerHTML=h;
+  $('tabS').innerHTML=h+opt;
 }
 function achList(){
   $('aList').innerHTML=ACH.map(([id,name,how,goal,prog])=>{
@@ -1625,6 +1640,7 @@ function achList(){
 $('ach').addEventListener('click',e=>{
   const pg=e.target.closest('[data-pr]');if(pg){G.pt=pg.dataset.pr;go(()=>start('prac'),centre(pg));return}
   const tb=e.target.closest('[data-tab]');if(tb){if(tb.dataset.tab!==TAB)tab(tb.dataset.tab);return}
+  if(e.target.closest('#bData')){const on=!dataOn();store.set('pulse_data',on?1:0);$('bData').setAttribute('aria-checked',on);tone(on?880:440,.1,'triangle',.1);$('aSub').textContent=on?'Kept on this device · shared anonymously':'Kept on this device only';return}
   const b=e.target.closest('.pk,.jk');if(!b)return;
   const k=b.dataset.k,id=b.dataset.id,c=centre(b);
   const it=k==='m'?{id,n:id?SONG[id][0]:'Shuffle',need:(BONUS.find(q=>q.id===id)||{}).need}:(k==='t'?THEMES:BURSTS).find(q=>q.id===id);

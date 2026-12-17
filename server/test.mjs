@@ -712,4 +712,32 @@ await t('challenge with mutators: challengers play the run challenged with its m
   for (const x of [a, b]) await call('POST', '/forget', { p: x });
 });
 
+await t('statistics: sums per day, mode, rules and kind, never a row per run', async () => {
+  const D = Math.floor(now / 864e5), row = (k, v = 8192) => db.prepare('SELECT * FROM stat WHERE day=? AND mode=? AND v=? AND kind=?').get(D, 'e', v, k);
+  const run = { k: 'e', v: 8192, n: 14, lv: 2, end: 'tick', s: { in: [10, 6, 3, 1, 0, 10, -42.5, 120.5], tick: [5, 1, 2, 1, 1, 4, 30, 90] } };
+  assert.equal((await call('POST', '/stat', run)).st, 200);
+  assert.equal((await call('POST', '/stat', { ...run, end: undefined, lv: 3 })).st, 200);
+  const i = row('in'), k = row('tick'), all = row('*');
+  assert.deepEqual([i.runs, i.taps, i.p, i.g, i.o, i.miss, i.timed, i.ms, i.ams, i.ends], [2, 20, 12, 6, 2, 0, 20, -85, 241, 0]);
+  assert.deepEqual([k.runs, k.taps, k.miss, k.ends], [2, 10, 2, 1]);
+  assert.deepEqual([all.runs, all.taps, all.p, all.miss], [2, 28, 14, 2]);
+  assert.equal(row('lv2').runs, 1); assert.equal(row('lv3').runs, 1);
+  // no player, name or country anywhere in the table
+  assert.deepEqual(db.prepare('PRAGMA table_info(stat)').all().map(c => c.name), ['day', 'mode', 'v', 'kind', 'runs', 'taps', 'p', 'g', 'o', 'miss', 'timed', 'ms', 'ams', 'ends']);
+  // a Daily: no level, no end
+  assert.equal((await call('POST', '/stat', { k: 'd', v: 12, n: 10, s: { in: [10, 10, 0, 0, 0, 10, 1, 20] } })).st, 200);
+  assert.equal((await call('POST', '/stat', { k: 'd', v: 12, n: 10, lv: 1, s: { in: [10, 10, 0, 0, 0, 10, 1, 20] } })).st, 400);
+  // refused: unknown kind, grades that don't add up, timing beyond reason, nothing, bad mode
+  for (const bad of [{ ...run, s: { pid: [1, 1, 0, 0, 0, 0, 0, 0] } }, { ...run, s: { in: [3, 1, 0, 0, 0, 0, 0, 0] } }, { ...run, s: { in: [1, 1, 0, 0, 0, 1, 0, 5000] } },
+    { ...run, s: {} }, { ...run, k: 'x' }, { ...run, end: 'zzz' }, { ...run, lv: 0 }, '[1]', 'nope'])
+    assert.equal((await call('POST', '/stat', bad)).st, 400, JSON.stringify(bad));
+  assert.equal(row('in').runs, 2);
+  // switched off, and over the write budget
+  env.LB_OFF = '1'; assert.equal((await call('POST', '/stat', run)).st, 503); env.LB_OFF = '0';
+  env.LB_WRITES = '1'; assert.equal((await call('POST', '/stat', run)).j.error, 'busy'); delete env.LB_WRITES;
+  // kept 400 days
+  const t0 = now; now += 401 * 864e5; await W.sweep(env, now); now = t0;
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM stat').get().n, 0);
+});
+
 console.log(tests + ' tests passed');

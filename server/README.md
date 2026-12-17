@@ -185,3 +185,23 @@ npx wrangler d1 execute pulse-lb --remote --file schema.sql   # afterwards: rebu
 The ban is per player id: someone who clears their browser data gets a new one. `spread` of shown
 runs tells how people really scatter: if the lowest stay far above 2 ms, `SPREAD` in `worker.js` can
 go up.
+
+## Statistics (opt-in)
+
+Players who switch on "Share anonymous stats" (Stats tab, off by default, not tied to a name) send
+`POST /stat` after each finished Daily or Endless run without mutators: sums per kind of shape for
+that run. The worker only adds them to the `stat` table: totals per UTC day, mode (`d`/`e`), `v`
+(Endless: the run's rules bits, e.g. 15360 = `RV|RTK|RSR|RBL`; Daily: its number) and kind. Never a
+row per run, no player id, name or country. Kept 400 days. No Turnstile: nothing of it is shown, and
+the rate limits and the write budget hold a flood.
+
+```sh
+# per kind of shape, last 14 days of Endless: accuracy as in the Stats tab, Miss rate, mean ms off, runs it ended
+npx wrangler d1 execute pulse-lb --remote --command "SELECT kind, SUM(taps) n, ROUND((SUM(p)*100+SUM(g)*60+SUM(o)*30)*1.0/SUM(taps),1) acc, ROUND(SUM(miss)*100.0/SUM(taps),1) miss_pct, ROUND(SUM(ams)/MAX(SUM(timed),1),1) ms_off, ROUND(SUM(ms)/MAX(SUM(timed),1),1) bias, SUM(ends) ended FROM stat WHERE mode='e' AND day>=CAST(unixepoch()/86400 AS INT)-14 AND kind NOT LIKE 'lv%' GROUP BY kind ORDER BY acc"
+# where Endless runs end: runs per level
+npx wrangler d1 execute pulse-lb --remote --command "SELECT kind, SUM(runs) FROM stat WHERE mode='e' AND kind LIKE 'lv%' GROUP BY kind ORDER BY CAST(SUBSTR(kind,3) AS INT)"
+# one Daily, by number
+npx wrangler d1 execute pulse-lb --remote --command "SELECT kind, SUM(runs), SUM(taps), SUM(p), SUM(g), SUM(o), SUM(miss) FROM stat WHERE mode='d' AND v=12 GROUP BY kind"
+```
+
+Compare `v` before and after a rules change (a new rules bit) to see what it did.

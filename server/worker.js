@@ -39,10 +39,17 @@
 //   POST /forget {p} -> {gone}: deletes every row of that player (GDPR Art. 17, the game's "Delete my
 //        scores"). The player id is the only key: it never leaves the player's browser except to here
 //        and is never in an answer, so knowing it is the proof.
+//   POST /stat {k:'d'|'e', v, n, lv?, end?, s:{kind:[taps, Perfect, Great, Okay, Miss, timed, ms, ams]}}
+//        -> {ok}: opt-in play statistics (the game's switch "Share anonymous stats", off by default, not
+//        tied to the leaderboard name). One finished run without mutators, summed per kind of shape
+//        (the game's ST.k for that run). Added to the stat table: sums per UTC day, mode, v (Endless: the
+//        run's rules bits; Daily: its number) and kind, never a row per run; no player id, name or
+//        country. 'busy' like a post. No Turnstile: nothing here is shown to anyone, the sums are only
+//        read by the owner (README, Statistics), and the rate limits and write budget hold a flood.
 // Retention (scheduled(), cron in wrangler.toml, daily): Daily boards older than KEEP_D days,
 // weekly Endless boards older than KEEP_W weeks and challenges older than KEEP_C days are deleted
 // with their boards and hist rows; the all-time board
-// stays until its player deletes it. The ban table is kept (it holds no name).
+// stays until its player deletes it. Statistics (stat) go after KEEP_S days. The ban table is kept (it holds no name).
 // Write budget (budget table, per UTC day, LB_WRITES): D1 Free writes 100,000 rows a day, and every
 // index entry counts as a row. Posts, /forget and the retention sweep all take their writes from it
 // (estimated with W_ROW and W_HIST): a post that doesn't fit answers 'busy', /forget always runs
@@ -64,7 +71,7 @@ const RUN_TTL = 6 * 36e5;   // an Endless run must be posted within 6 h of its s
 const SLACK = 7000;         // ms: leeway for clocks and the time between the token and the first shape
 const SPREAD = 2;           // ms: taps scattering less than this are a script's (replay.js spreadOf)
 const F_EXACT = 1, F_STEADY = 2, F_FAST = 4, F_BAN = 8;   // flag bits, see above
-const KEEP_D = 90, KEEP_W = 13, KEEP_C = 90;   // retention: Daily boards (days), weekly boards (weeks), challenges (days)
+const KEEP_D = 90, KEEP_W = 13, KEEP_C = 90, KEEP_S = 400;   // retention: Daily boards (days), weekly boards (weeks), challenges, statistics (days)
 const WRITES = 90000;       // rows written a UTC day (LB_WRITES overrides), under D1 Free's 100,000
 // rows written per scores row (table, primary key, 3 indexes) and per hist row (table, primary key);
 // a Daily post: budget + 2 hist + 1 score, an Endless post: budget + 2 boards of (1 score + 4 hist)
@@ -72,6 +79,8 @@ const WRITES = 90000;       // rows written a UTC day (LB_WRITES overrides), und
 // post: budget + 1 score + 2 hist + the counters
 const W_ROW = 5, W_HIST = 2, W_DAILY = 1 + 2 * W_HIST + W_ROW, W_ENDLESS = 1 + 2 * (W_ROW + 4 * W_HIST);
 const W_CHROW = 4, W_CHAL = 1 + W_CHROW + W_ROW + 2 * W_HIST, W_CPOST = 1 + W_ROW + 2 * W_HIST + 1;
+// a /stat post: budget + per row of stat (one per kind, the run's '*', an Endless run's level) W_STAT
+const W_STAT = 2;
 const SWEEP = 4000;         // most scores rows one sweep deletes; a bigger backlog goes on the next days
 const SWEEP_DAYS = 28;      // how far back past KEEP_D/KEEP_W the sweep looks for boards left over
 const NAME = /^(?!.*\p{M}{3})[\p{L}\p{N}][\p{L}\p{M}\p{N} _.\-]{1,13}$/u;
@@ -382,11 +391,39 @@ async function forget(env, req) {
   return json({ gone: results.length });
 }
 
+// /stat: kinds of shape (the game's kOf(): the PT keys, 'in' plain, 'wob' the old Wobble)
+const KINDS = new Set(['in', 'out', 'wob', 'tick', 'ghost', 'salvo', 'sp', 'no', 'lock', 'bnc', 'br', 'cv']);
+const int = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
+// a kind's sums for one run: taps = Perfect + Great + Okay + Miss, timed taps at most taps, ms off
+// (signed, then absolute) within 2 s a timed tap
+const sumOk = a => Array.isArray(a) && a.length === 8 && a.slice(0, 6).every(v => int(v, 5000)) && a[1] + a[2] + a[3] + a[4] === a[0] && a[0] > 0 && a[5] <= a[0] &&
+  [a[6], a[7]].every(Number.isFinite) && Math.abs(a[6]) <= a[7] + 1e-6 && a[7] <= a[5] * 2000;
+async function stat(env, req) {
+  if (await slow(env.RLI, ipOf(req)) || await slow(env.RLP, ipOf(req))) return err('slow down', 429);
+  let q;
+  try { const t = await req.text(); if (t.length > 4000) return err('size', 413); q = JSON.parse(t); } catch (e) { return err('json'); }
+  if (!q || typeof q !== 'object' || Array.isArray(q)) return err('json');
+  const { k, v, n, lv, end, s } = q, e = k === 'e';
+  if ((k !== 'd' && !e) || !int(v, 2 ** 31) || !int(n, 5000) || !s || typeof s !== 'object' || Array.isArray(s)) return err('stat');
+  const ks = Object.keys(s);
+  if (!ks.length || ks.some(x => !KINDS.has(x) || !sumOk(s[x]))) return err('stat');
+  if (e ? !int(lv, 500) || lv < 1 || (end !== undefined && !KINDS.has(end)) : lv !== undefined || end !== undefined) return err('stat');
+  const now = Date.now(), day = Math.floor(now / 864e5), rows = ks.length + 1 + (e ? 1 : 0);
+  if (!await spend(env, now, 1 + rows * W_STAT)) return err('busy', 503);
+  const db = env.DB, up = (kind, a, ends = 0) => db.prepare(`INSERT INTO stat (day,mode,v,kind,runs,taps,p,g,o,miss,timed,ms,ams,ends) VALUES (?1,?2,?3,?4,1,?5,?6,?7,?8,?9,?10,?11,?12,?13)
+    ON CONFLICT(day,mode,v,kind) DO UPDATE SET runs=runs+1, taps=taps+?5, p=p+?6, g=g+?7, o=o+?8, miss=miss+?9, timed=timed+?10, ms=ms+?11, ams=ams+?12, ends=ends+?13`)
+    .bind(day, k, v, kind, a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], ends);
+  // the whole run ('*'): taps = its shapes (n), the grades of all its taps; an Endless run's level ('lv<N>')
+  const all = [n, 1, 2, 3, 4, 5, 6, 7].map((_, i) => i ? ks.reduce((t, x) => t + s[x][i], 0) : n);
+  await db.batch([...ks.map(x => up(x, s[x], +(x === end))), up('*', all), ...(e ? [up('lv' + lv, [0, 0, 0, 0, 0, 0, 0, 0])] : [])]);
+  return json({ ok: 1 });
+}
+
 // retention: drop old Daily and weekly boards, SWEEP_DAYS back in case runs of the cron were missed
 // or a backlog is left, and challenges older than KEEP_C days with their boards. Boards by their key
 // (primary key prefix), challenges by chal_at, so no query reads a whole table. Deletes at most SWEEP
 // rows, and only as many as today's write budget still holds; a board's hist goes once its last row
-// has, a challenge once its board is empty. One batch of four statements, never empty (D1 refuses an empty batch;
+// has, a challenge once its board is empty. One batch of five statements, never empty (D1 refuses an empty batch;
 // in the first KEEP_D days the list of old boards is), so the cron stays within D1's queries per run.
 async function sweep(env, now = Date.now()) {
   const db = env.DB, day = Math.floor(now / 864e5), boards = [];
@@ -397,12 +434,13 @@ async function sweep(env, now = Date.now()) {
   // old boards: the Daily and weekly ones by name, and those of challenges made before cut (chal_at);
   // a challenge goes once its board is empty
   const OLD = `SELECT value FROM json_each(?1) UNION ALL SELECT 'c' || id FROM chal WHERE at<?3`;
-  const [s, h, c] = await db.batch([
+  const [s, h, c, , st] = await db.batch([
     db.prepare(`DELETE FROM scores WHERE rowid IN (SELECT rowid FROM scores WHERE board IN (${OLD}) LIMIT ?2)`).bind(old, rows, cut),
     db.prepare(`DELETE FROM hist WHERE board IN (${OLD}) AND board NOT IN (SELECT board FROM scores WHERE board IN (${OLD}))`).bind(old, null, cut),
     db.prepare("DELETE FROM chal WHERE at<?1 AND NOT EXISTS (SELECT 1 FROM scores WHERE board='c' || chal.id)").bind(cut),
-    db.prepare('DELETE FROM budget WHERE day<?').bind(day - 7)]);
-  const gone = s.meta.changes || 0, w = gone * W_ROW + (h.meta.changes || 0) * W_HIST + (c.meta.changes || 0) * W_CHROW;
+    db.prepare('DELETE FROM budget WHERE day<?').bind(day - 7),
+    db.prepare('DELETE FROM stat WHERE day<?').bind(day - KEEP_S)]);
+  const gone = s.meta.changes || 0, w = gone * W_ROW + (h.meta.changes || 0) * W_HIST + (c.meta.changes || 0) * W_CHROW + (st.meta.changes || 0) * W_STAT;
   if (w) await spend(env, now, w, true);
   if (rows && gone >= rows) console.warn('sweep: more old rows than one run deletes; the rest goes on the next days');
   if (gone) for (const b of list) bust(b);
@@ -431,6 +469,7 @@ export default {
       if (req.method === 'POST' && url.pathname === '/chal') return await chal(env, req);
       if (req.method === 'POST' && url.pathname === '/post') return await post(env, req);
       if (req.method === 'POST' && url.pathname === '/forget') return await forget(env, req);
+      if (req.method === 'POST' && url.pathname === '/stat') return await stat(env, req);
       return err('not found', 404);
     } catch (e) { log(req.method + ' ' + url.pathname, e); return err('server', 500); }
   },

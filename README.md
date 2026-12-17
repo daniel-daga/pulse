@@ -17,6 +17,7 @@
 - One `index.html`: canvas and vanilla JS. No framework, no build step, no accounts.
 - No ads, no tracking, no cookies, no third-party requests. Fonts are self-hosted, and progress stays in your browser's `localStorage`. The one exception is the leaderboard's bot check (below), and only once you post scores.
 - The only server is the optional leaderboard (`server/`, a Cloudflare Worker). It hears nothing from the game until you open the leaderboard or a challenge link, and gets nothing of yours until you enter a name; then it gets that name, your scores, the tap times of those runs, a random player id and, at the start of each Endless run, that run's random seed, and Cloudflare tells it your country (for the flag and the country filter; your IP is not stored). It replays the tap times to check every score. Before each post, Cloudflare Turnstile checks that a person's browser is posting, not a bot; its script loads only then, never for players who don't post.
+- Anonymous stats (opt-in, a switch in Stats, off by default): after a finished run the game sends the same server sums of hits and timing per kind of shape, with no name, id or country; the server only adds them to daily totals, to tune the difficulty.
 - The daily shapes come from a seeded PRNG (mulberry32, seeded with the date), so everyone gets the same Daily without a backend.
 - The music (13 chiptune songs) is composed in code and played live with Web Audio. `node tools/gen_midi.mjs` exports it to `music/*.mid`.
 

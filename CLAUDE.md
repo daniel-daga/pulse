@@ -16,7 +16,8 @@ the code.
 
 - Goal: spread by sharing, not by ads. No monetisation, no tracking, for now. Only exception, at the
   owner's request: a plain "Buy me a coffee" link at the bottom of the menu (`.bmc`, no script or
-  image from them).
+  image from them). Opt-in anonymous stats (owner, 12-17) are no tracking: a switch, off by default,
+  daily totals per kind of shape, no id (see Leaderboard, `/stat`).
 - Cheap: one `index.html` (canvas + vanilla JS), no accounts, no build. No feature that needs a
   server without the owner's explicit OK. Only server so far (OK'd 2026-12-11): the optional online
   leaderboard in `server/` (Cloudflare Worker + D1).
@@ -180,7 +181,7 @@ the code.
   last opened; newer unlocks get a dot there, on the tab and on the menu link; old saves: one number), `pulse_stat` (`{p,c,sh,v,k,r,eh,dg}`: Perfects in total, longest Perfect run, shapes with a Perfect, `dg` Decoys let pass, `k` per kind of shape (`kOf()`: PT keys plus `in` plain and `wob`) `[taps, Perfect, Great, Okay, Miss, timed taps, sum ms off signed, sum ms off]` written by `rec()` in `judge()` for real runs, `r` Endless runs, `eh` last 30 Endless runs `[points, shapes]`; `v` = `k` was rebuilt once from the Dailies' tap times in `retro()`),
   `pulse_look` (`{t,b,m}`: chosen theme, Perfect burst, jukebox song; no `m` = shuffle), `pulse_mut`
   (mutator bits picked for Endless; only unlocked ones count, `mutOn()`), `pulse_seen` (`{b,v}`: bits of
-  `PT` met in a Daily/Endless run, bits already shown in the Practice sheet), `pulse_prd` (Practice difficulty, index into `PD`).
+  `PT` met in a Daily/Endless run, bits already shown in the Practice sheet), `pulse_prd` (Practice difficulty, index into `PD`), `pulse_data` (1 = share anonymous stats, the switch in the Stats tab).
 - Mutators (Endless only, `G.m`, bits): risks picked before a run for more points. 1 Blind (every
   shape but Decoys and Locks fades out on the way in, `blind()`, look only), 2 Fast (×1.2 speed in
   `spec()`, Locks turn faster), 4 Decoys (from shape 5, twice as often, also inside Salvos from level
@@ -395,8 +396,15 @@ their own (`mine`). A challenge run never touches the Endless best or `pulse_lbr
 feed `lbAch()`. End screen: "Challenge · vs Name", sub line "You beat Name" / "Name 1580", share text
 `PULSE ⚔ …` with the link `?c=<id>` (`chLink()`), which opens the challenge view at load (the address
 is reset). Challenges go after 90 days (`KEEP_C`) and with `/forget` of their player.
+Anonymous stats (owner's OK 12-17): a switch at the bottom of the Stats tab ("Share anonymous stats",
+`#bData`, `pulse_data`, off by default, hidden without `LB_`, not tied to the name). When on, `sendStat()` in
+`finish()` posts each finished Daily or Endless run without mutators to `/stat` once (`keepalive`, no
+retry): the run's sums per kind (`G.sk`, filled by `rec(...,G.sk)` like `ST.k`; null for a Daily
+resumed halfway), Endless `v` = rules bits, shapes, level and the kind that ended it, Daily `v` = its
+number. No pid, name or Turnstile. The worker only adds it to `stat` (totals per UTC day, mode, `v`,
+kind; queries in `server/README.md`), kept 400 days by `sweep()`.
 Feature toggle: `LB_` in `index.html` is the Worker URL, empty = leaderboard hidden. No request before the
-player opens the leaderboard or a challenge link (keep it that way: "no tracking"); after they enter a name, posts (each
+player opens the leaderboard or a challenge link or switches on anonymous stats (keep it that way: "no tracking"); after they enter a name, posts (each
 with its Turnstile check) and `/start` go out on their own. Server down (6 s) or switched off
 (`LB_OFF = "1"` in `server/wrangler.toml`, redeploy; answers 503 `off`): the screen says so and
 the links hide until the next load (`LBON`).

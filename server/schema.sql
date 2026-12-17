@@ -79,6 +79,31 @@ CREATE TABLE IF NOT EXISTS budget (
   n INTEGER NOT NULL
 );
 
+-- Opt-in play statistics (POST /stat; the game's switch "Share anonymous stats", off by default): sums
+-- per UTC day (days since 1970-01-01), mode ('d' Daily, 'e' Endless), v (Endless: the run's rules bits,
+-- Daily: its number, so a change of the rules can be compared) and kind (the game's kOf() keys: 'in',
+-- 'out', 'tick', ...; '*' the whole run, its taps = shapes; 'lv<N>' Endless runs that ended in level N).
+-- Never a row per run: no player id, no name, no country. runs: runs that added to the row; taps, p, g,
+-- o, miss: taps and their grades; timed, ms, ams: taps with a time and the sums of ms off (signed,
+-- absolute); ends: Endless runs whose last Miss was this kind. Kept KEEP_S days (worker.js).
+CREATE TABLE IF NOT EXISTS stat (
+  day INTEGER NOT NULL,
+  mode TEXT NOT NULL,
+  v INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  runs INTEGER NOT NULL DEFAULT 0,
+  taps INTEGER NOT NULL DEFAULT 0,
+  p INTEGER NOT NULL DEFAULT 0,
+  g INTEGER NOT NULL DEFAULT 0,
+  o INTEGER NOT NULL DEFAULT 0,
+  miss INTEGER NOT NULL DEFAULT 0,
+  timed INTEGER NOT NULL DEFAULT 0,
+  ms REAL NOT NULL DEFAULT 0,
+  ams REAL NOT NULL DEFAULT 0,
+  ends INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, mode, v, kind)
+) WITHOUT ROWID;
+
 -- Rebuild hist from scores (safe to run again at any time; this file is idempotent).
 DELETE FROM hist;
 INSERT INTO hist (board, cc, b, n)

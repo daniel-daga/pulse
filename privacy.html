@@ -34,7 +34,8 @@ small{opacity:.7}
 
 <p class="box"><b>In short:</b> no ads, no tracking, no cookies, no accounts. Your progress stays in your browser.
 Only if you choose to join the leaderboard by entering a name, your name, country and scores go to our
-server, and you can delete them there at any time.</p>
+server, and you can delete them there at any time. Only if you switch on "Share anonymous stats", sums
+of your hits and timing per kind of shape go to our server, without any name or id.</p>
 
 <h2>Who is responsible</h2>
 <p>Daniel Fraisl<br>Vienna, Austria<br>Email: <a href="mailto:pulse@fraisl.eu">pulse@fraisl.eu</a></p>
@@ -53,9 +54,9 @@ the bot check described below, and only if you post scores.</p>
 <h2>On your device</h2>
 <p>The game keeps your progress in your browser's local storage: Daily results and tap times, Endless
 bests, achievements, statistics, chosen looks and song, sound on/off, whether you did the warm-up and finished a first round,
-which kinds of shape you have met and the difficulty you picked (for Practice),
-and, if you join the leaderboard, your name and a random player id. It never leaves your device
-unless you join the leaderboard. This storage is needed for the game you asked for, so it needs no
+which kinds of shape you have met and the difficulty you picked (for Practice), whether you share
+anonymous stats, and, if you join the leaderboard, your name and a random player id. It never leaves your device
+unless you join the leaderboard or share anonymous stats (below). This storage is needed for the game you asked for, so it needs no
 consent (§ 165(3) TKG 2021). Clear your browser's site data to delete it. There are no cookies.</p>
 <p>"Share result" uses your device's share sheet or clipboard. What you share and with whom is up to
 you; nothing goes to us.</p>
@@ -97,8 +98,23 @@ the challenges of your runs and your name from the server at once, and the name 
 already posted keep the old one (delete your scores to remove it). If you no longer have the browser you played in,
 write to us with your name and roughly when you played; we can only delete what we can match to you.</p>
 
+<h2 id="stats">Anonymous stats (only if you switch them on)</h2>
+<p>In Achievements → Stats you can switch on "Share anonymous stats". It is off until you switch it on,
+and it has nothing to do with the leaderboard: no name needed, none sent. After each finished Daily or
+Endless run without mutators, the game then sends our server (Cloudflare Workers, below) for that run:</p>
+<ul>
+<li>per kind of shape: how many you met, how many were Perfect, Great, Okay or Miss, and how far off your taps were in total (in ms),</li>
+<li>Daily or Endless, the Daily's number or the version of the Endless rules, and for Endless the number of shapes, the level and the kind of shape that ended the run.</li>
+</ul>
+<p>No player id, no name, no country, no tap times. The server does not keep the run itself: it only adds these
+numbers to running totals per day, so no single run, and no player, can be told apart afterwards. Your IP address is
+not stored; it is only counted for a few seconds to limit requests. We use the totals to tune how hard the game is.</p>
+<p>Legal basis: your consent (Art. 6(1)(a) GDPR). Switch it off at any time in the same place; nothing
+more is sent from then on. Totals already added can't be taken back out, as nothing in them points to you.
+How long: the totals are deleted after 400 days.</p>
+
 <h2>Cloudflare</h2>
-<p>The leaderboard runs on Cloudflare Workers and a Cloudflare D1 database (Cloudflare, Inc., USA, as
+<p>The leaderboard and the anonymous stats run on Cloudflare Workers and a Cloudflare D1 database (Cloudflare, Inc., USA, as
 our processor under its Data Processing Addendum). Cloudflare is certified under the EU-US Data
 Privacy Framework; its addendum also includes the EU Standard Contractual Clauses.</p>
 <p><b>Bot check:</b> before each post, Cloudflare Turnstile checks that a person's browser is posting,
@@ -128,7 +144,7 @@ processing, to data portability, and to object to processing based on our legiti
 authority, for example the Austrian one: Datenschutzbehörde, Barichgasse 40–42, 1030 Wien,
 <a href="https://www.dsb.gv.at" rel="noopener">dsb.gv.at</a>.</p>
 <p>There are no automated decisions with legal or similarly significant effects (Art. 22 GDPR).
-You don't have to join the leaderboard; the game works fully without it.</p>
+You don't have to join the leaderboard or share stats; the game works fully without them.</p>
 
 <h2>Imprint</h2>
 <p>Media owner and publisher (§ 25 MedienG): Daniel Fraisl, Vienna, Austria.<br>
