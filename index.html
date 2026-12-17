@@ -60,7 +60,9 @@ canvas{position:fixed;inset:0;display:block}
 .hud #hr{margin-top:7px;font-size:13px;letter-spacing:.02em;opacity:.72;white-space:nowrap}
 .hc:has(#score:empty) #hr{margin-top:20px}   /* warm-up: no score, line sits level with the pause button */
 /* Endless (step()): multiplier badge right of the score, pips = shapes in a row toward the next step */
-#hm{position:absolute;left:100%;top:calc(50% - 13px);margin-left:8px;padding:5px 7px 4px;border-radius:10px;font:800 15px/1 Unbounded,system-ui,sans-serif;text-shadow:var(--tglow);box-shadow:inset 0 0 0 1.5px var(--line),0 0 14px var(--soft)}
+#hm{position:absolute;left:100%;top:calc(50% - 17px);margin-left:8px;padding:6px 8px 5px;border-radius:12px;font:800 21px/1 Unbounded,system-ui,sans-serif;--mc:var(--ink);color:var(--mc);text-shadow:0 0 6px var(--mc),0 0 16px var(--mc);box-shadow:inset 0 0 0 2px var(--mc),0 0 16px color-mix(in srgb,var(--mc) 55%,transparent)}
+/* a colour per step (playtest 12-17: the badge went unnoticed), the same as the step-up at the target (MC) */
+#hm.m2{--mc:#ffe066}#hm.m3{--mc:#ffa94d}#hm.m4{--mc:#ff7ad9}
 #hx{display:flex;gap:7px;margin-top:9px}
 #hx i{width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line);transition:background-color .2s,box-shadow .2s}
 #hx i.on{background:var(--ink);box-shadow:0 0 4px var(--neon),0 0 10px var(--neon)}
@@ -510,6 +512,8 @@ const DP=8;
 // Perfect window (share of the short side) with RBL and in the Daily from #DPF; GR[0][0] before
 const PW=.011;
 const DPF=11;
+const MC=['','','#ffe066','#ffa94d','#ff7ad9'];   // colour of each multiplier step (#hm, the step-up at the target)
+const SHC='#7cc8ff';   // shield blue
 const NAMES={out:'Reverse',wob:'Wobble',tick:'Tick',ghost:'Blind',salvo:'Salvo',no:"Don't tap",lock:'Lock',bnc:'Bounce',br:'Breath',cv:'Converge'};
 const INK='#fff8ee';
 // Tutorial: five slow practice rings: normal, a shape (so players see there are others), then one
@@ -1088,13 +1092,17 @@ const ptName=k=>(PT.find(q=>q[0]===k)||[,''])[1];
 // from their own RNG per ring index (same for everyone, never touches the ring RNG, so spec() and
 // every past Daily stay the same); Endless shapes are random. Warm-up and early rings: plain circle.
 const TINT=[INK,'#a6ecff','#ffbde4','#d4c2ff'];
-function shape(n,kind){
+// No spin on shapes that grow (Reverse) or fade (Blind, the Blind mutator): playtest 12-17, too much luck
+// with the outline turning while it fades; the spin is still drawn from the RNG, so every Daily keeps its
+// other shapes.
+function shape(n,kind,R){
   if(kind==='tut')return null;
   const d=kind==='daily',rnd=d?mulberry(SEED*64+n+7):Math.random,early=n<(d?2:4);
   const sides=early?0:[0,3,4,5,6][Math.floor(rnd()*5)],ia=early?0:Math.floor(rnd()*4);
   const spin=sides&&n>=(d?5:8)&&rnd()<.45?(rnd()<.5?-1:1)*(4+rnd()*4):0;
   const ib=!early&&n>=(d?3:6)&&rnd()<.35?(ia+1+Math.floor(rnd()*3))%4:ia;
-  return{n:sides,rot:-Math.PI/2+(sides%2?0:Math.PI/(sides||1)),spin,a:TINT[ia],b:TINT[ib]};
+  const still=R&&(R.type==='out'||R.type==='ghost'||R.gh||R.ms&&R.ms.some(M=>M.type==='out'||M.gh)||G.m&1);
+  return{n:sides,rot:-Math.PI/2+(sides%2?0:Math.PI/(sides||1)),spin:still?0:spin,a:TINT[ia],b:TINT[ib]};
 }
 function ang(R,r){return R.sh?R.sh.rot+R.sh.spin*(r-R.rt):0}   // spin: aligned exactly at rt
 function tint(R,r){   // tint shift: from a at the start to b at the target
@@ -1137,6 +1145,11 @@ function pose(R,r,t,i){
   if(R.cv&&i===R.up)return[inner(R,r),ang(R,r)];
   return[r,ang(R,r)];
 }
+// Salvo shapes still far out (playtest: at speed or in landscape the later ones started off screen, so the
+// rhythm did not show): the drawn radius is squeezed beyond a knee toward the screen's edge, so every shape
+// of the row is in sight from the start, the later ones closer together. Up to the knee (r0 or a little
+// less) it is the radius itself, so a shape near its target is drawn where it is graded. r in units of S.
+function farR(r){const v=.94*Math.max(W,H)/2/S,k=Math.min(.62,.75*v);return r<=k?r:k+(v-k)*(1-Math.exp(-(r-k)/(v-k)))}
 // Breath: the target's radius at time t (s); others: rt
 function tgt(R,t){return R.type==='br'||R.bt?R.rt*(1+R.A*Math.sin(R.w*t+R.ph)):R.rt}   // bt: a Breath member's target (Daily Scatter)
 // Look only: how shape i of passage R is drawn t s into it: [radius, angle, inner radius (Converge) or 0,
@@ -1176,13 +1189,13 @@ function hud(){
   const sc=$('score'),up=(el,c='up')=>{el.classList.remove(c);void el.getBoundingClientRect();el.classList.add(c)};
   sc.textContent=k==='tut'||k==='prac'?'':G.score;if(k!=='tut'&&k!=='prac'&&G.score>(G.hsc||0))up(sc,'bump');G.hsc=G.score;
   const L=String(G.score).length;   // long scores shrink to keep clear of the pause button and leave room for the badge (#hm)
-  sc.style.fontSize=k==='tut'||k==='prac'?'':`min(64px,14vw,calc((100vw - 170px) / ${(.84*L).toFixed(2)}))`;
+  sc.style.fontSize=k==='tut'||k==='prac'?'':`min(64px,14vw,calc((100vw - 190px) / ${(.84*L).toFixed(2)}))`;
   const P=G.P,e=k==='endless'&&P;$('hx').classList.toggle('hide',!e);$('hsw').classList.toggle('hide',!e||!!(G.m&8));
   if(e){const m=mult(P.c),hm=$('hm'),hs=$('hs'),f=m>=4?5:P.c%5;
-    hm.textContent='×'+m;hm.classList.toggle('hide',m<2);if(m>(G.hm||1))up(hm);G.hm=m;
+    hm.textContent='×'+m;hm.classList.toggle('hide',m<2);for(const c of [2,3,4])hm.classList.toggle('m'+c,m===c);if(m>(G.hm||1))up(hm);G.hm=m;
     [...$('hx').children].forEach((d,i)=>d.classList.toggle('on',i<f));
     $('hsr').setAttribute('y',22-22*(P.sh?1:P.q/10));hs.classList.toggle('on',!!P.sh);if(P.sh&&!G.hsh)up(hs);G.hsh=P.sh;
-    $('hq').textContent=P.sh?'':P.q+'/10';
+    $('hq').textContent=P.sh?'Shield on':'Shield '+P.q+'/10';
     hs.setAttribute('aria-label',P.sh?'Shield ready':'Shield '+P.q+' / 10')}
   $('hr').textContent=k==='daily'?'Daily #'+DAY+' · '+Math.min(G.res.length+1,10)+' / 10':k==='prac'?'Practice · '+ptName(G.pt)+' · '+Math.min(G.res.length+1,10)+' / 10':k==='tut'?'Warm-up · '+Math.min(G.step+1,TUT.length)+' / '+TUT.length:rings(G.rings)+(G.m&MALL?' · '+mutTag(G.m):'')+' · '+(G.ch?(G.score>G.ch.s?G.ch.n+' beaten':G.ch.n+' '+G.ch.s):G.hi0>0&&G.score>G.hi0?'New best':'Best '+store.get('pulse_hi',0));
 }
@@ -1199,7 +1212,7 @@ function show(id){for(const s of ['menu','end','pause','ach','lb','mut','prac'])
 function hint(txt){$('hint').textContent=txt;$('hint').classList.toggle('hide',!txt)}
 
 function start(kind){
-  music(musK(kind),kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.shat=false;G.run={wob:0,out:0,bp:0,no:0};G.combo=0;G.P={s:0,c:0,q:0,sh:0};G.note=null;G.hm=1;G.hsh=0;G.hsc=0;G.hi0=store.get('pulse_hi',0);G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;G.m=kind==='endless'?G.ch?G.ch.m&(MALL|RV|RTK|RSR|RBL):runM():0;
+  music(musK(kind),kind!=='tut');G.kind=kind;G.res=[];G.score=0;G.rings=0;G.shat=false;G.run={wob:0,out:0,bp:0,no:0};G.combo=0;G.P={s:0,c:0,q:0,sh:0};G.note=null;G.intro=null;G.mup=null;G.shf=null;G.hm=1;G.hsh=0;G.hsc=0;G.hi0=store.get('pulse_hi',0);G.mode='play';G.paused=false;G.pend=null;G.step=0;G.retry=false;G.m=kind==='endless'?G.ch?G.ch.m&(MALL|RV|RTK|RSR|RBL):runM():0;
   // Endless: a fresh seed per run, so the leaderboard server can replay it (G.seed, G.taps); for a
   // player with a name the server's (lbTake(), before the first shape), else a local one
   G.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;G.taps=kind==='tut'?null:[];G.prs=[];G.tt=null;G.tok=null;G.lbp=false;G.chr=null;
@@ -1224,7 +1237,7 @@ function tutorial(after){
   start('tut');
 }
 function next(first){
-  const R=G.kind==='tut'?{...TUT[G.step]}:G.kind==='prac'?pspec(G.pt,G.res.length,Math.max(0,G.res.length-2*G.res.filter(g=>g===3).length)):spec(G.res.length,G.rng,G.kind,G.m,DAY);if(G.kind==='prac')G.prs.push(R);R.sh=G.kind==='tut'?R.sh||null:shape(G.res.length,G.kind);if(R.sp)R.pos=spots(R);
+  const R=G.kind==='tut'?{...TUT[G.step]}:G.kind==='prac'?pspec(G.pt,G.res.length,Math.max(0,G.res.length-2*G.res.filter(g=>g===3).length)):spec(G.res.length,G.rng,G.kind,G.m,DAY);if(G.kind==='prac')G.prs.push(R);R.sh=G.kind==='tut'?R.sh||null:shape(G.res.length,G.kind,R);if(R.sp)R.pos=spots(R);
   const lk=(sh,sd)=>({...sh,n:sd,rot:-Math.PI/2+(sd%2?0:Math.PI/sd),spin:0});   // a Lock's sides come from spec()
   if(R.type==='lock')R.sh=lk(R.sh,R.sd);if(R.ms)R.ms.forEach(M=>M.sh=M.type==='lock'?lk(R.sh,M.sd):R.sh);
   const v=vt(performance.now()),old=G.ring;
@@ -1232,12 +1245,42 @@ function next(first){
   G.morph=first!==true&&old?{sh:old.sh,r:tgt(old,G.ht),t:v}:null;
   G.ring=R;G.phase='play';
   // Endless: every 10 shapes a new level: a longer breath, its number and a burst of light
-  const n=G.res.length,lv=G.kind==='endless'&&n>0&&n%10===0;G.lv=lv?{n:n/10+1,t:v}:null;
-  G.t0=v+(first===true?650:lv?1500:380);if(first!==true)setPal(pi+1);
+  const n=G.res.length,lv=G.kind==='endless'&&n>0&&n%10===0;
+  G.t0=v+(first===true?650:lv?1500:380);G.lv=lv?{n:n/10+1,t:v,e:G.t0}:null;if(first!==true)setPal(pi+1);
+  // First meeting of a kind of shape (a PT key not yet in pulse_seen) in a Daily or Endless run: before the
+  // shape starts, a faint ghost of it moves over the target once, as it will (intro()), with its name.
+  // Only look and the time before the start (t0): spec(), the RNG and the tap times stay as they are.
+  G.intro=null;
+  if(real()){const k=ptKeys(R).find(q=>{const i=PT.findIndex(p=>p[0]===q);return i>=0&&!(seenB()>>i&1)});
+    if(k){const ti=intro(R),d=(Math.max(...ti)+.45)/GK;G.intro={k,p:PT.find(q=>q[0]===k),t:G.t0,ti,e:G.t0+d*1000,tk:[]};G.t0=G.intro.e+350}}
   if(lv&&!CALM.matches){const now=performance.now();FL.flash=now;FL.wv.push({t:now,g:0,r:0,X:W/2,Y:H*.5},{t:now,g:0,r:S*.25,X:W/2,Y:H*.5})}
   if(G.kind==='tut')hint((G.retry?'Try again · ':'')+R.cap);
   // from level 5 in Endless the type is no longer named: it shows only in how the shape moves
-  G.label=R.f1?NAMES.no:R.ex?'Tap on the way back':G.kind==='endless'&&n>=40?'':R.ms?mlab(R):R.gh?'Blind '+NAMES[R.type]:R.sp?'Scatter':R.fe?NAMES.no:R.cv?NAMES.cv:NAMES[R.type]||'';G.labelT=G.lv?G.t0:v;hud();
+  G.label=R.f1?NAMES.no:R.ex?'Tap on the way back':G.kind==='endless'&&n>=40?'':R.ms?mlab(R):R.gh?'Blind '+NAMES[R.type]:R.sp?'Scatter':R.fe?NAMES.no:R.cv?NAMES.cv:NAMES[R.type]||'';G.labelT=G.lv||G.intro?G.t0:v;hud();
+}
+// First-meeting demo (G.intro): the ideal time (s) of every shape of R; a Decoy's is when it crosses the
+// target. GK: the ghost moves at this share of the real speed.
+const GK=.8;
+function intro(R){const n=R.type==='salvo'?R.n:1,ti=[];for(let i=0;i<n;i++)ti.push(idealT(R.type==='salvo'?u=>sr(R,i,u):u=>rad(R,u),R.rt));return ti}
+// the ghost of R, u s into its flight, at alpha A, shape i at P(i): drawn like the real one, but faint and
+// never graded; a shape flashes in the Perfect colour at its moment, a Decoy shrinks on and fades (let it
+// pass). Ticks click on their jumps, softer. Look only.
+function ghost(R,u,A,P){
+  const I=G.intro,n=R.type==='salvo'?R.n:1;
+  for(let i=0;i<n;i++){
+    const M=R.ms?R.ms[i]:R,c=P(i),dc=R.type==='no'||i===R.no,du=u-I.ti[i],sz=w=>(R.pos||R.type!=='salvo'?w:farR(w))*S;
+    const b=R.ms?mb(M,u-R.at[i]):R.type==='salvo'?sr(R,i,u):rad(R,u),q=mpose(R,i,u,R.ms?undefined:b);
+    if(M.type==='tick'){const j=Math.min(M.N,Math.floor((u-(R.ms?R.at[i]:0))/M.P));if(j>(I.tk[i]||0)){I.tk[i]=j;tone(j<M.N?1046:1568,.05,'square',.03)}}
+    if(du>0){const k=du/(dc?.3:.4);if(k>=1)continue;
+      if(dc){if(q[0]>0)decoy(c[0],c[1],sz(q[0]),A*(1-k),q[3],q[1])}
+      else{const sh=q[3];ring(c[0],c[1],ttg(R,i,u)*S,Math.min(1,A*2)*(1-k),GR[0][3],0,sh,sh?sh.rot:0)}
+      continue}
+    let a=A*blind(M,b,dc);
+    if(R.pos){if(b>M.r0+.05)continue;a*=Math.min(1,(M.r0+.05-b)/.07)}
+    if(q[0]<=0)continue;
+    const bq=bnc(M,b,false);let lw=0;if(bq){a*=bq[0];lw=bq[1]}
+    if(dc)decoy(c[0],c[1],sz(q[0]),a,q[3],q[1]);else{ring(c[0],c[1],sz(q[0]),a,tint(M,b),lw,q[3],q[1]);if(q[2]>0)ring(c[0],c[1],sz(q[2]),a,tint(M,b),lw,q[3],q[1])}
+  }
 }
 function tap(){
   const n=performance.now();
@@ -1276,9 +1319,9 @@ function judge(r){
     see(ptKeys(R));   // Practice: a kind of shape met for the first time opens there
     const c=G.run;if((R.type==='wob'||R.type==='tick')&&g<3&&++c.wob>=3)ach('wob3');if(R.type==='out'&&g<3&&++c.out>=5)ach('out5');if(R.type==='ghost'&&g===0&&++c.bp>=3)ach('blind3')}
   // Endless: multiplier and shield (step()); the Daily stays a plain sum, at most 1000
-  let st='';if(G.kind==='daily')G.score+=GR[g][2];else if(G.kind==='endless'){st=step(G.P,g,G.m);G.score=G.P.s;if(g<3){G.rings++;milestones();if((G.m&MALL)===MALL&&G.rings>=25)ach('dare')}
+  let st='';if(G.kind==='daily')G.score+=GR[g][2];else if(G.kind==='endless'){const m0=mult(G.P.c);st=step(G.P,g,G.m);if(mult(G.P.c)>m0)G.mup={m:mult(G.P.c),t:v};G.score=G.P.s;if(g<3){G.rings++;milestones();if((G.m&MALL)===MALL&&G.rings>=25)ach('dare')}
     if(mult(G.P.c)>=4)ach('x4');
-    if(st==='save'){ach('shield');G.note={txt:'Shield saved you',t:v,c:'#7cc8ff'}}else if(st==='shield')G.note={txt:'Shield ready',t:v,c:'#7cc8ff'}}
+    if(st==='save'){ach('shield');G.note={txt:'Shield saved you',t:v,c:SHC};G.shf={t:now,b:1}}else if(st==='shield'){G.note={txt:'Shield ready',t:v,c:SHC};G.shf={t:now,b:0}}}
   if(G.run.nt){G.note={txt:'Red = let it pass',t:v,c:GR[3][3]};G.run.nt=0}   // a tapped Decoy: say why
   if(G.kind==='tut'){
     G.retry=g===3;if(g<3)G.step++;hud();
@@ -1642,10 +1685,22 @@ function ring(X,Y,r,a,col,lw,sh,an){
 // instead of sliding along it, and closes without a seam; it marches by a share of one period.
 function decoy(X,Y,r,a,sh,an){const n=sh&&sh.n,c=n?n*Math.round(18/n):18,P=n?2*n*r*Math.sin(Math.PI/n):2*Math.PI*r,d=P/c;
   x.save();x.setLineDash([d*4/7,d*3/7]);x.lineDashOffset=-(performance.now()/450%1)*d;ring(X,Y,r,a,GR[3][3],0,sh,an);x.restore()}
-function text(s,X,Y,size,a,scale){
-  x.save();x.globalAlpha=Math.max(0,Math.min(1,a));x.translate(X,Y);x.scale(scale||1,scale||1);
-  x.font=`800 ${Math.round(size)}px Unbounded, system-ui, sans-serif`;x.textAlign='center';x.textBaseline='middle';
-  x.shadowColor=css(F.neon);x.shadowBlur=size*.45;x.fillStyle=INK;x.fillText(s,0,0);x.restore();   // neon lettering
+// Neon lettering. The glow (shadowBlur) is drawn once per word, size and colour into a small canvas and
+// reused (TXC, the 48 last): shadowBlur on every frame was slow in Firefox (hitches late in Endless runs,
+// where words change every few frames). Until the font has loaded it draws directly and keeps nothing.
+const TXC=new Map();
+function text(s,X,Y,size,a,scale,col){
+  a=Math.max(0,Math.min(1,a));if(a<=0)return;
+  const sz=Math.max(1,Math.round(size)),f=`800 ${sz}px Unbounded, system-ui, sans-serif`,c=col||css(F.neon.map(v=>Math.round(v/6)*6)),k=s+'|'+sz+'|'+c+'|'+DPR;
+  let im=TXC.get(k);
+  if(!im){
+    const draw=g=>{g.font=f;g.textAlign='center';g.textBaseline='middle';g.shadowColor=c;g.shadowBlur=sz*.45;g.fillStyle=col||INK;g.fillText(s,0,0)};
+    if(!document.fonts||!document.fonts.check(f)){x.save();x.globalAlpha=a;x.translate(X,Y);x.scale(scale||1,scale||1);draw(x);x.restore();return}
+    x.font=f;const w=x.measureText(s).width+sz*2,h=sz*3,cv2=document.createElement('canvas');
+    cv2.width=Math.ceil(w*DPR);cv2.height=Math.ceil(h*DPR);const g=cv2.getContext('2d');g.setTransform(DPR,0,0,DPR,w/2*DPR,h/2*DPR);draw(g);
+    im={cv:cv2,w,h};TXC.set(k,im);if(TXC.size>48)TXC.delete(TXC.keys().next().value);
+  }else{TXC.delete(k);TXC.set(k,im)}
+  x.save();x.globalAlpha=a;x.translate(X,Y);x.scale(scale||1,scale||1);x.drawImage(im.cv,-im.w/2,-im.h/2,im.w,im.h);x.restore();
 }
 
 /* ---------- neon field ----------
@@ -1695,12 +1750,13 @@ function field(now,X,Y){
   let g=x.createRadialGradient(X,Y,0,X,Y,S*.8);
   g.addColorStop(0,css(F.glow,(.5+.3*heat+.08*FL.beat)*dim));g.addColorStop(1,css(F.glow,0));x.fillStyle=g;x.fillRect(0,0,W,H);
   const far=Math.hypot(W,H)*.6,run=!G.paused&&!calm,sp=dt/1000*(.6+1.2*heat)*(1+2*FL.lv);
-  const wv=FL.wv.filter(w=>now-w.t<1300);FL.wv=wv;
+  const wv=FL.wv.filter(w=>now-w.t<1300).slice(-4);FL.wv=wv;   // at most 4 at once (Salvos at speed piled them up)
   for(const w of wv){   // hit waves: a soft band of light rolling out from the target
     const k=(now-w.t)/1300,r=w.r+(far-w.r)*(1-(1-k)**2),bw=S*(.05+.1*k),a=[.2,.12,.06][w.g]*(1-k)**1.5*dim;
-    w.R=r;w.bw=bw;w.a=a;g=x.createRadialGradient(w.X,w.Y,Math.max(0,r-bw),w.X,w.Y,r+bw);
-    g.addColorStop(0,css(F.neon,0));g.addColorStop(.5,css(F.neon,a));g.addColorStop(1,css(F.neon,0));
-    x.save();x.globalCompositeOperation='lighter';x.fillStyle=g;x.fillRect(0,0,W,H);x.restore()}
+    // five soft strokes on the band instead of a radial gradient over the screen: only the ring is painted
+    // (the gradient fills cost half the frame rate in software canvases, e.g. Firefox)
+    w.R=r;w.bw=bw;w.a=a;x.save();x.globalCompositeOperation='lighter';x.beginPath();x.arc(w.X,w.Y,r,0,2*Math.PI);
+    x.strokeStyle=css(F.neon,a*.21);for(const k of [2,1.6,1.2,.8,.4]){x.lineWidth=bw*k;x.stroke()}x.restore()}
   x.save();x.globalCompositeOperation='lighter';
   const sw=Math.hypot(W,H)/2;
   for(const d of DUST){   // neon dust: drifts slowly in toward the target with a little sideways sway, nearer motes larger and faster
@@ -1721,6 +1777,20 @@ function field(now,X,Y){
   if(fk<1&&!calm){x.save();x.globalCompositeOperation='lighter';x.fillStyle=css(F.neon,.13*(1-fk)**2);x.fillRect(0,0,W,H);x.restore()}
 }
 
+// Endless shield (playtest 12-17: the icon at the bottom went unexplained): while one is held, a soft blue
+// glow rests around the target, never shrinking and without a crisp core (no outline to time, nothing
+// dashed like a Decoy), so it can't be taken for a shape. It closes in when the shield fills (G.shf.b = 0)
+// and, when it takes a Miss (b = 1), breaks into arcs that fly apart. r: the target's radius in px. Look only.
+function shield(X,Y,r,now){
+  const f=G.shf,br=f&&f.b,k=f?(now-f.t)/(br?700:450):1,calm=CALM.matches;
+  if(!(G.P&&G.P.sh)&&!(br&&k<1))return;
+  const e=k<1?(br?k:1-k):0,gap=Math.max(12,S*.04),R=r+gap+(br?S*.3*(1-(1-e)**2):S*.15*e*e),a=br?(calm?0:(1-e)**1.5):(.75+.25*FL.beat)*(1-e*.8);
+  if(a<=0)return;const col=glowOf(SHC,.6),n=br?7:1,w=Math.max(3,S*.012);
+  x.save();x.globalCompositeOperation='lighter';x.lineCap='round';
+  for(const[m,o]of[[4,.07],[2.2,.13],[1,.22]]){x.strokeStyle=css(col,o*a);x.lineWidth=w*m;
+    for(let i=0;i<n;i++){x.beginPath();if(br){const q=i*2*Math.PI/n+e*(i%2?.5:-.5),L=2*Math.PI/n*(1-.75*e);x.arc(X,Y,R,q,q+L)}else x.arc(X,Y,R,0,2*Math.PI);x.stroke()}}
+  x.restore();
+}
 function frame(now){
   x.setTransform(DPR,0,0,DPR,0,0);x.clearRect(0,0,W,H);
   let X=W/2,Y=H*.5;
@@ -1765,11 +1835,17 @@ function frame(now){
     const mk=G.morph?(v-G.morph.t)/300:1;if(mk>=1)G.morph=null;
     const m=G.morph&&!R.pos&&{sh:G.morph.sh,r:G.morph.r*S,k:1-(1-Math.max(0,mk))**3},pop=G.phase==='hit'||sub?Math.max(0,1-(v-G.hitT)/220):0;
     const P=i=>R.pos?[X+R.pos[i][0],Y+R.pos[i][1]]:[X,Y],hp=P(G.phase==='hit'||sub?G.hi:0);
+    // first meeting (G.intro): until the shape starts, the targets follow the ghost's clock gu (Breath)
+    const I=G.intro&&G.phase==='play'&&t<0&&v>=G.intro.t?G.intro:null,gu=I?Math.min(I.e,v)-I.t:0,tg=I?gu/1000*GK:t;
     if(R.pos){   // Scatter: a target at every spot still to come, the next one bright; the one just hit pops
       const sh=i=>R.ms?R.ms[i].sh:R.sh;
       if(pop>0)disc(hp[0],hp[1],ttg(R,G.hi,G.ht)*S,pop,sh(G.hi));
-      for(let i=R.n-1;i>=R.k;i--){const c=P(i);disc(c[0],c[1],ttg(R,i,t)*S,0,sh(i),null,i===R.k?1:.3)}}
-    else disc(X,Y,tgt(R,G.phase==='hit'?G.ht:t)*S,pop,R.sh,m);   // Breath: the target breathes until the hit
+      const kk=I?Math.min(R.n-1,I.ti.filter(q=>q<tg).length):R.k;
+      for(let i=R.n-1;i>=R.k;i--){const c=P(i);disc(c[0],c[1],ttg(R,i,tg)*S,0,sh(i),null,i===kk?1:.3)}}
+    else disc(X,Y,tgt(R,G.phase==='hit'?G.ht:tg)*S,pop,R.sh,m);   // Breath: the target breathes until the hit
+    if(I&&v<I.e)ghost(R,tg,.5*Math.min(1,gu/200,(I.e-v)/200),P);
+    if(G.kind==='endless'&&!R.pos)shield(X,Y,tgt(R,G.phase==='hit'?G.ht:tg)*S,now);
+    if(G.mup){const k=(v-G.mup.t)/900;if(k>=1)G.mup=null;else text('×'+G.mup.m,X,Y,S*.11,Math.min(1,(1-k)*3),1+.6*(1-Math.min(1,k*4))**3,MC[G.mup.m])}   // multiplier steps up: its number in the target
     if(G.phase==='play'&&t>=0&&R.type==='salvo'){
       // a Decoy is passed as soon as it crosses the target; a growing member (Daily passage) passes outward
       const r=sr(R,R.k,t),up=R.ms&&R.ms[R.k].type==='out',w=R.k===R.no?0:.04;if(up?r>R.rt+w:r<R.rt-w){G.tt=null;judge(r)}
@@ -1782,7 +1858,7 @@ function frame(now){
           if(R.pos){if(b>M.r0+.05)continue;a=Math.min(1,(M.r0+.05-b)/.07)*blind(M,b)}   // comes in at its own spot when its turn nears
           if(q[0]<=0)continue;   // a growing member before its start
           const bq=bnc(M,b,i===R.k),lw=bq?bq[1]:0;if(bq)a*=bq[0];   // Bounce: dim on its way in
-          const col=tint(M,b),dr=rr=>dc?decoy(c[0],c[1],rr*S,a,q[3],q[1]):ring(c[0],c[1],rr*S,a,col,lw,q[3],q[1]);
+          const col=tint(M,b),dr=rr=>{if(!R.pos)rr=farR(rr);dc?decoy(c[0],c[1],rr*S,a,q[3],q[1]):ring(c[0],c[1],rr*S,a,col,lw,q[3],q[1])};
           dr(q[0]);if(q[2]>0)dr(q[2])}}
     }
     else if(G.phase==='play'&&t>=0){
@@ -1807,7 +1883,10 @@ function frame(now){
     }
     const lk=(v-G.labelT)/(R.f1||R.ex?1e9:1100);   // the first Decoy and the first Bounce keep their label all the way
     if(!G.paused&&now<G.resumeAt&&G.phase==='play')text('Ready',X,Y-R.rt*S-S*.14,S*.06,1,1);
-    else if(G.lv&&v<G.t0){const k=(v-G.lv.t)/(G.t0-G.lv.t);text('Level '+G.lv.n,X,Y,S*.1,Math.min(1,k*5,(1-k)*4),1+.25*(1-Math.min(1,k*3))**3)}
+    else if(G.lv&&v<G.lv.e){const k=(v-G.lv.t)/(G.lv.e-G.lv.t);text('Level '+G.lv.n,X,Y,S*.1,Math.min(1,k*5,(1-k)*4),1+.25*(1-Math.min(1,k*3))**3)}
+    else if(I){const p=I.p,a=Math.min(1,gu/250,(G.t0-v)/250),y=Y-R.rt*S-S*.2,nm=p[4]+' '+p[1];   // first meeting: its icon and name, what it does under it
+      text(nm,X,y,Math.min(S*.07,W/(nm.length*.8)),a,1);
+      x.save();x.globalAlpha=Math.max(0,a*.85);x.fillStyle=INK;x.font=`600 ${Math.round(Math.min(S*.04,W/(p[2].length*.55)))}px "DM Sans",system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(p[2],X,y+S*.075);x.restore()}
     else if(G.label&&lk>=0&&lk<1&&G.phase==='play')text(G.label,X,Y-R.rt*S-S*.14,S*.06,lk<.75?1:(1-lk)*4,1);
     if(G.note){const k=(v-G.note.t)/1400;if(k>=1)G.note=null;else{x.save();x.globalAlpha=Math.min(1,k*6,(1-k)*3);x.fillStyle=G.note.c;x.font=`700 ${Math.round(S*.042)}px Unbounded,system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(G.note.txt,X,Y+R.rt*S+S*.12);x.restore()}}
   }
