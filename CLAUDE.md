@@ -174,7 +174,7 @@ the code.
   last opened; newer unlocks get a dot there, on the tab and on the menu link; old saves: one number), `pulse_stat` (`{p,c,sh,v,k,r,eh}`: Perfects in total, longest Perfect run, shapes with a Perfect, `k` per kind of shape (`kOf()`: PT keys plus `in` plain and `wob`) `[taps, Perfect, Great, Okay, Miss, timed taps, sum ms off signed, sum ms off]` written by `rec()` in `judge()` for real runs, `r` Endless runs, `eh` last 30 Endless runs `[points, shapes]`; `v` = `k` was rebuilt once from the Dailies' tap times in `retro()`),
   `pulse_look` (`{t,b,m}`: chosen theme, Perfect burst, jukebox song; no `m` = shuffle), `pulse_mut`
   (mutator bits picked for Endless; only unlocked ones count, `mutOn()`), `pulse_seen` (`{b,v}`: bits of
-  `PT` met in a Daily/Endless run, bits already shown in the Practice sheet), `pulse_prd` (Practice speed, index into `PD`).
+  `PT` met in a Daily/Endless run, bits already shown in the Practice sheet), `pulse_prd` (Practice difficulty, index into `PD`).
 - Mutators (Endless only, `G.m`, bits): risks picked before a run for more points. 1 Blind (every
   shape but Decoys and Locks fades out on the way in, `blind()`, look only), 2 Fast (×1.2 speed in
   `spec()`, Locks turn faster), 4 Decoys (from shape 5, twice as often, also inside Salvos from level
@@ -245,9 +245,9 @@ the code.
   Practice"); the warm-up's three open with it, `retro()` credits Salvo/Lock/Decoy from achievements.
   Locked rows show ??? and where to meet it; new ones get the dot there and on the `?`. Shapes come
   from `pspec(k,n,d)`, built like `spec()` but on `Math.random` and apart from it (never touch `spec()`
-  for Practice): difficulty `d` climbs per shape, drops 2 per Miss, never below where it started; speed
-  chips Slow / Normal / Fast on the sheet (`#prD`, `PD` = [name, start `d`, gain per shape]: −2/.5, 0/1,
-  4/1; stored as `pulse_prd`, shown after the kind as "Tick · Slow" unless Normal, `prT()`); Salvos grow 2 to 6, Decoys mixed
+  for Practice): difficulty `d` climbs per shape, drops 2 per Miss, never below where it started; difficulty
+  chips Easy / Normal / Hard on the sheet (`#prD`, `PD` = [name, start `d`, gain per shape]: −2/.5, 0/1,
+  4/1; stored as `pulse_prd`, shown after the kind as "Tick · Easy" unless Normal, `prT()`); Salvos grow 2 to 6, Decoys mixed
   with real shapes and Feints. No points, stats, achievements or unlocks from a practice run (`real()`),
   except `drill` (a round with only Greats and Perfects); `guide` = everything in Practice unlocked. Player text never names the category (no "kinds", "tricks", "twists"): rows, toast and button only name the shape itself. End screen: hits
   of 10, tally, timing chip (`timing('prac', G.prs, G.taps)`), Again / Pick another / Menu. Music: the

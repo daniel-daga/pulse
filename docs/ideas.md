@@ -69,7 +69,7 @@ Kurz, mit Datum (2026); Details in `CLAUDE.md` und im Code.
 
 | Idee | Gebaut als | Wann |
 | --- | --- | --- |
-| Playtest: Practice-Schwierigkeit wählen | Chips Slow / Normal / Fast im Practice-Sheet (`PD`, `pulse_prd`): Start-`d` −2 / 0 / 4, Slow steigt nur halb so schnell; ein Miss fällt nie unter den Start. Normal wie bisher | 17.12. (dev) |
+| Playtest: Practice-Schwierigkeit wählen | Chips Easy / Normal / Hard im Practice-Sheet (`PD`, `pulse_prd`): Start-`d` −2 / 0 / 4, Easy steigt nur halb so schnell; ein Miss fällt nie unter den Start. Normal wie bisher | 17.12. (dev) |
 | Playtest: Erste Begegnung | Vor der ersten Form einer neuen Art (`pulse_seen`) zieht ein blasser Geist einmal über das Ziel, wie die Form sich bewegen wird, mit Icon, Name und Satz aus `PT`; nur Zeit vor dem Formstart | 17.12. (dev) |
 | Playtest: Shield und Multiplikator lesbar | Multiplikator größer, Farbe je Stufe, Aufstieg groß im Ziel; Shield gehalten = blaues Leuchten ums Ziel (keine Kontur, nicht gestrichelt), Bruch zerspringt in Bögen; Label „Shield k/10“ | 17.12. (dev) |
 | Salvo am Handy | Hintere Formen weit draußen zum Bildrand hin gestaucht gezeichnet (`farR()`, nur Optik), so ist die ganze Reihe auch bei Tempo und im Querformat zu sehen | 17.12. (dev) |

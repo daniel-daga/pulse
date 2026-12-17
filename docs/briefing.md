@@ -63,7 +63,7 @@ einem Satz, was sie tut.
   (Warm-up & Practice). Leaderboard und Achievements erscheinen nach der ersten fertigen Runde,
   Mutators sobald einer freigeschaltet ist.
 - **Practice:** eine Formart, 10 Formen, nicht gewertet; eine Art öffnet sich, sobald man ihr im
-  Spiel begegnet ist. Tempo wählbar: Slow, Normal, Fast.
+  Spiel begegnet ist. Schwierigkeit wählbar: Easy, Normal, Hard (Starttempo, Salvengröße usw.).
 - **Leaderboard** (opt-in mit Namen): Daily, Endless pro Woche und gesamt, Welt oder Land. Der
   Server spielt jeden Lauf aus den Tippzeiten nach.
 - **Challenges:** jeden Endless-Lauf im Leaderboard herausfordern oder als Link teilen; gleiche
