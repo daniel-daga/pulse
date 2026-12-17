@@ -184,7 +184,7 @@ the code.
   fewer than 10 entries in `r` = a Daily left halfway, which the menu offers to continue — the RNG
   is restored by replaying `spec()` for the shapes already played), `pulse_tut` (tutorial done), `pulse_ob` (`{r,h}`: onboarding, see there),
   `pulse_ach` (achievement id -> unlock time), `pulse_achv` (`{a,l,m}`: when each tab of the Achievements screen was
-  last opened; newer unlocks get a dot there, on the tab and on the menu link; old saves: one number), `pulse_stat` (`{p,c,sh,v,k,r,eh,dg}`: Perfects in total, longest Perfect run, shapes with a Perfect, `dg` Decoys let pass, `k` per kind of shape (`kOf()`: PT keys plus `in` plain and `wob`) `[taps, Perfect, Great, Okay, Miss, timed taps, sum ms off signed, sum ms off]` written by `rec()` in `judge()` for real runs, `r` Endless runs, `eh` last 30 Endless runs `[points, shapes]`; `v` = `k` was rebuilt once from the Dailies' tap times in `retro()`),
+  last opened; newer unlocks get a dot there, on the tab and on the menu link; old saves: one number), `pulse_stat` (`{p,c,sh,v,k,r,eh,dg}`: Perfects in total, longest Perfect run, shapes with a Perfect, `dg` Decoys let pass in a row, `k` per kind of shape (`kOf()`: PT keys plus `in` plain and `wob`) `[taps, Perfect, Great, Okay, Miss, timed taps, sum ms off signed, sum ms off]` written by `rec()` in `judge()` for real runs, `r` Endless runs, `eh` last 30 Endless runs `[points, shapes]`; `v` = `k` was rebuilt once from the Dailies' tap times in `retro()`),
   `pulse_look` (`{t,b,m}`: chosen theme, Perfect burst, jukebox song; no `m` = shuffle), `pulse_mut`
   (mutator bits picked for Endless; only unlocked ones count, `mutOn()`), `pulse_seen` (`{b,v}`: bits of
   `PT` met in a Daily/Endless run, bits already shown in the Practice sheet), `pulse_prd` (Practice difficulty, index into `PD`), `pulse_data` (1 = share anonymous stats, the switch in the Stats tab).
@@ -196,8 +196,10 @@ the code.
   stay whole). With `m` = 0 `spec()` and `step()` are exactly as before (keep it so: past runs and
   the Daily). Never in the Daily. UI table `MUT` (`[emoji, name, what, need]`, index = bit): each is
   unlocked by an achievement that asks for skill any run can offer, never luck with its shapes
-  (playtest 12-17): Night vision (a Blind practice round without a Miss, the one practice unlock besides
-  `drill`), Full power (×4), Steady hand (10 Decoys let pass in total, `ST.dg`), Shield up (fill a shield); `Daredevil` for 25
+  (playtest 12-17): Night vision (a Blind practice round on Normal or Hard without a Miss, the one practice
+  unlock besides `drill`), Full power (×4 held for 5 shapes: 20 in a row Great or better), Steady hand
+  (10 Decoys let pass in a row across runs, `ST.dg`, a tapped one resets it), Shield up (a shield
+  filled within the first 20 shapes of an Endless run); `Daredevil` for 25
   shapes with all on. Screen `mutScreen()` (mode `mut`, switch rows, "Play endless"), reached from a
   third menu tile (`#bMutM`, shown once one is unlocked: the picked bonus, else just the icon, new-dot via
   `pulse_achv.x`). Shown as `mutTag()` (`🙈⏩ +80 %`) on the Endless button, HUD sub line, pause,
@@ -264,7 +266,7 @@ the code.
   chips Easy / Normal / Hard on the sheet (`#prD`, `PD` = [name, start `d`, gain per shape]: −2/.5, 0/1,
   4/1; stored as `pulse_prd`, shown after the kind as "Tick · Easy" unless Normal, `prT()`); Salvos grow 2 to 6, Decoys mixed
   with real shapes and Feints. No points, stats, achievements or unlocks from a practice run (`real()`),
-  except `drill` (a round with only Greats and Perfects) and `blind3` (a Blind round without a Miss, unlocks the Blind mutator); `guide` = everything in Practice unlocked. Player text never names the category (no "kinds", "tricks", "twists"): rows, toast and button only name the shape itself. End screen: hits
+  except `drill` (a round with only Greats and Perfects) and `blind3` (a Blind round on Normal or Hard without a Miss, unlocks the Blind mutator); `guide` = everything in Practice unlocked. Player text never names the category (no "kinds", "tricks", "twists"): rows, toast and button only name the shape itself. End screen: hits
   of 10, tally, timing chip (`timing('prac', G.prs, G.taps)`), Again / Pick another / Menu. Music: the
   Endless playlist (`musK()`).
 - Menu: logo, Daily, Endless, then two quiet tiles (`.duo`: Leaderboard with today's rank, Achievements

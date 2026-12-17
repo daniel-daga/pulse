@@ -58,8 +58,9 @@ einem Satz, was sie tut.
   einen Miss ab (gehalten: blaues Leuchten ums Ziel, zerspringt beim Retten). Der Multiplikator steht
   farbig neben dem Score, jeder Aufstieg groß im Ziel. Mutators: freiwillige Risiken gegen
   Punktebonus, freigeschaltet durch Können, nicht durch Glück mit den Formen eines Laufs (Blind: eine
-  Blind-Practice-Runde ohne Miss; Fast: ×4 erreicht; Decoys: insgesamt 10 Decoys durchgelassen; No
-  shield: einen Shield gefüllt). Neues kommt immer zuerst hier.
+  Blind-Practice-Runde auf Normal oder Hard ohne Miss; Fast: ×4 fünf Formen lang gehalten; Decoys: 10
+  Decoys in Folge durchgelassen, über Läufe hinweg; No shield: einen Shield in den ersten 20 Formen
+  eines Endless-Laufs gefüllt). Neues kommt immer zuerst hier.
 - **Warm-up:** 5 langsame Formen, nicht gewertet. Beim ersten Besuch zeigt das Menü nur „Play“,
   das startet das Warm-up; danach Menü mit Daily, Endless und einmal ein Hinweis auf das `?`
   (Warm-up & Practice). Leaderboard und Achievements erscheinen nach der ersten fertigen Runde,

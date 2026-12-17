@@ -32,7 +32,7 @@ kein Rules-Bit; nur `server/rules.js` neu erzeugen und den Worker mit deployen.
 
 | Was | Warum / Stand | Quelle |
 | --- | --- | --- |
-| **Endless-Verträge** | Arbeitsteilung: Daily = was alle teilen, Endless = worin man besser wird. Jeden Tag 3 Verträge, für alle gleich (aus dem Datum), über mehrere Läufe zu erfüllen, aber nur über Qualität, nicht Masse („5 Locks Perfect“, „3 Finten ohne Fehltipp“, „eine 4er-Salve nur Perfect“). Ein Vertrag kann Level verlangen (Lock erst ab Level 2): Grund, tiefer zu kommen. Kein drittes Fortschrittssystem: Fortschritt als Toast im Lauf, erfüllte Verträge zählen auf Achievements, ein nicht geschaffter Vertrag führt mit einem Tap in Practice zu genau dieser Art. Nur lokal (`pulse_q`), kein Server. Offen: Vertragskatalog, wo sie im Menü stehen (minimaler Text) | Playtest 12-12, Owner 12-12 |
+| **Endless-Verträge** | Arbeitsteilung: Daily = was alle teilen, Endless = worin man besser wird. Jeden Tag 3 Verträge, für alle gleich (aus dem Datum), über mehrere Läufe zu erfüllen, aber nur über Qualität, nicht Masse („5 Locks Perfect“, „3 Finten ohne Fehltipp“, „eine 4er-Salve nur Perfect“). Ein Vertrag kann Level verlangen (Lock erst ab Level 2): Grund, tiefer zu kommen. Kein drittes Fortschrittssystem: Fortschritt als Toast im Lauf, erfüllte Verträge zählen auf Achievements, ein nicht geschaffter Vertrag führt mit einem Tap in Practice zu genau dieser Art. Nur lokal (`pulse_q`), kein Server. Katalog: Entwurf unten (12-17). Offen: Katalog absegnen, wo sie im Menü stehen (minimaler Text) | Playtest 12-12, Owner 12-12 |
 | **Feste Levels als längeres Onboarding** | Owner 12-17: etwa 20 feste Level (fest gebaute Formfolgen, für alle gleich), Endless wird nach Level 3 freigeschaltet. Ersetzt bzw. verlängert den Warm-up, bringt jede Formart einzeln bei und deckt so auch das Mini-Tutorial ab. Owner 12-17: auch der Daily erst nach Level 3 (nicht ins kalte Wasser werfen, gängiges Muster bei Puzzle- und Arcade-Spielen); Sterne-Wertung pro Level. Geteilte Links (Owner 12-17, Mischform): wer über einen Link kommt, spielt nach dem Warm-up sofort den geteilten Lauf (Challenge `?c=`, Daily); danach das Menü mit den Leveln, Daily und Endless gesperrt bis Level 3. Der Daily-Share-Text verlinkt heute nur die Seite (`URL_`): braucht einen eigenen Marker (z. B. `?d`), sonst landet ein Neuer vor Level 1. Offen: Menü (noch zu erarbeiten), Schwellen für die Sterne. Alte Saves mit Endless-Spiel gleich freischalten. Level fest im Code, nicht aus `spec()` | Playtest 12-17, Owner 12-17 |
 | **Converge überarbeiten** | Was genau stört, offen: beim Tester nachfragen | Playtest 12-17 |
 | **Eigene Domain** | Nötig für Auto-Clip und App-Store; og-Tags, `TS_HOSTS` und Turnstile-Hostname ziehen mit. `entscheiden`: bleibt der Name Pulse? | Roadmap, offene Frage |
@@ -51,6 +51,72 @@ kein Rules-Bit; nur `server/rules.js` neu erzeugen und den Worker mit deployen.
 | **App-Store / Play per Capacitor** | Erst wenn das Web-Game sich verbreitet | Roadmap |
 | **Endless-`hist` über 20 000** | Bucket endet bei 20 000 Punkten (`MIN(score/50,400)`), seit dem Multiplikator erreichbar; darüber nur grobe Prozente. Erweitern, wenn Scores dort ankommen | Briefing 12-12 |
 
+### Entwurf: Katalog der Endless-Verträge (12-17)
+
+Regeln für den Katalog:
+
+- **3 Verträge pro Tag**, für alle gleich: aus dem Datum gezogen (eigener mulberry-Seed, nie das RNG
+  eines Laufs), je einer pro Stufe. Nie zwei mit derselben Formart, kein Vertrag zu einer Art, die
+  gestern schon dran war.
+- **Qualität, nicht Masse:** Es zählen nur Perfects, saubere Reihen oder „ohne Fehltipp“, nie „spiel X
+  Formen“. Zählende Verträge („3 Locks Perfect“) sammeln über alle Läufe des Tages; die mit „in einem
+  Lauf“ müssen in einem Lauf klappen.
+- **Stufe = Level, das man erreichen muss:** leicht = Level 1 (alles vor der ersten Salve), mittel =
+  Level 2, schwer = Level 3+. So zieht jeder Tag einmal tiefer ins Endless.
+- **Mit Mutators zählt alles mit**, ohne zählt auch. Keine Verträge, die einen Mutator verlangen:
+  der ist nicht bei allen freigeschaltet, und die Verträge sind für alle gleich.
+- **Spielertext Englisch, kurz:** Icon der Art plus eine Zeile, z. B. „↻ 3 Locks Perfect“.
+- **Zahlen später aus den Anonymous Stats ziehen:** Ein Vertrag soll an einem Abend mit 3–5 Läufen
+  schaffbar sein. Startwerte unten geschätzt, dann pro Art über die Trefferquote (`stat`, `p/taps`)
+  nachstellen.
+
+Leicht (Level 1):
+
+| id | Text | Bedingung | Practice-Link |
+| --- | --- | --- | --- |
+| `rev3` | ↗ 3 Reverses Perfect | 3 Perfects auf Reverse, über Läufe | Reverse |
+| `tick3` | ♩ 3 Ticks Perfect | 3 Perfects auf Tick | Tick |
+| `blind2` | ◌ 2 Blind shapes Perfect | 2 Perfects auf Blind (ab Form 9, also eher selten: nur 2) | Blind |
+| `row8` | 8 Perfects in a row | 8 Perfect-Formen hintereinander in einem Lauf | – |
+| `outl` | ○△□⬠⬡ Perfect on every outline | an einem Tag ein Perfect auf Kreis, 3, 4, 5 und 6 Seiten | – |
+| `snipe` | 🎯 10 taps within 10 ms | 10 gewertete Taps höchstens 10 ms neben der Idealzeit, über Läufe | – |
+
+Mittel (Level 2):
+
+| id | Text | Bedingung | Practice-Link |
+| --- | --- | --- | --- |
+| `lock3` | ↻ 3 Locks Perfect | 3 Perfects auf Lock | Lock |
+| `feint3` | ✕ 3 Feints clean | 3 Finten: Decoy durchgelassen, die echte Form Great oder besser | Decoy |
+| `bnc3` | ↩ 3 Bounces Great+ | 3 Bounces Great oder besser | Bounce |
+| `br3` | ◎ 3 Breaths Perfect | 3 Perfects auf Breath | Breath |
+| `cv2` | ⇄ 2 Converges Perfect | 2 Perfects auf Converge (zusammen oder als 2er-Salve, Mittel der Noten Perfect) | Converge |
+| `salvo4` | ⋯ A Salvo of 4, no Miss | eine Salve mit 4+ Formen ohne Miss | Salvo |
+| `shift3` | 3 Shapeshifts Perfect | 3 Perfects auf mutierende Formen | – |
+| `x4l2` | ×4 in level 2 | den ×4-Multiplikator innerhalb von Level 2 erreichen | – |
+| `shield` | 🛡 Fill a shield | einen Shield füllen (10 Perfects in einem Lauf) | – |
+
+Schwer (Level 3+):
+
+| id | Text | Bedingung | Practice-Link |
+| --- | --- | --- | --- |
+| `scat` | ∴ A Scatter, no Miss | einen Scatter ohne Miss | Scatter |
+| `strobe2` | ◌ 2 Strobes Perfect | 2 Perfects auf Strobe | Blind |
+| `salvoP` | ⋯ A Salvo of 4, all Perfect | eine Salve mit 4+ Formen nur Perfect | Salvo |
+| `clean3` | Level 3 without a Miss | Level 1–3 (30 Formen) in einem Lauf ohne Miss, also ohne Shield-Rettung | – |
+| `lv4x` | Enter level 4 at ×3+ | Level 4 erreichen, mit mindestens ×3 beim Levelwechsel | – |
+| `dark5` | 5 Perfects in level 5 | 5 Perfects ab Level 5, wo keine Icons mehr helfen | – |
+
+Belohnung und Bindung, ohne drittes Fortschrittssystem:
+
+- Toast im Lauf bei Fortschritt („↻ Locks 2/3“), beim Erfüllen kurz im Ziel wie der Multiplikator.
+- Neue Achievements: „Contractor“ (10 Verträge), „Full set“ (alle 3 an einem Tag), „Week of work“
+  (an 7 Tagen in Folge mindestens einen). Eines davon könnte einen Theme freischalten.
+- Ein nicht geschaffter Vertrag mit Practice-Link führt mit einem Tap in genau diese Practice. Practice
+  selbst erfüllt keinen Vertrag.
+- Platz im Menü (Vorschlag): drei kleine Punkte im Endless-Button (gefüllt = erfüllt); die Liste steht
+  oben im Mutator-Screen, der dann „Endless“ heißt und auch ohne freigeschalteten Mutator erreichbar
+  ist. Nur lokal (`pulse_q`: Tag, gezogene ids, Fortschritt), kein Server.
+
 ### Entscheiden
 
 | Frage | Einordnung |
@@ -66,7 +132,7 @@ Kurz, mit Datum (2026); Details in `CLAUDE.md` und im Code.
 | --- | --- | --- |
 | Playtest: Icons statt Text | Das `PT`-Icon der Art (Salve aus Ticks: „⋯♩“) 1,1 s im Ziel statt des Schriftzugs; Worte bleiben beim ersten Decoy, ersten Bounce, Strobe und im Warm-up (dort beides). Farbe pro Formart (P3) bewusst nicht mitgebaut | 17.12. |
 | Opt-in Datensammlung (Owner-OK) | Schalter „Share anonymous stats“ unten im Stats-Tab (`pulse_data`, aus, ohne Namen). Nach jedem fertigen Daily/Endless-Lauf ohne Mutators: Summen pro Formart (Treffer, Noten, ms daneben), Endless dazu Rules-Bits, Formen, Level und woran der Lauf endete. Worker `/stat` addiert nur zu Tagessummen (`stat`, keine Zeile pro Lauf, keine ID, kein Land), 400 Tage; Abfragen in `server/README.md`. `privacy.html`, `processing.md`, README nachgezogen. **Noch nicht deployt** (Schema + Worker) | 17.12. |
-| Playtest: Mutators per Können freischalten | Jede Freischaltung ist Können, kein Glück mit den Formen eines Laufs: Blind = eine Blind-Practice-Runde ohne Miss (Night vision), Fast = ×4 (wie bisher), Decoys = insgesamt 10 Decoys durchgelassen (Steady hand, `ST.dg`), No shield = einen Shield gefüllt (neu: Shield up; wer Close call hat, bekommt es mit) | 17.12. |
+| Playtest: Mutators per Können freischalten | Jede Freischaltung ist Können, kein Glück mit den Formen eines Laufs: Blind = eine Blind-Practice-Runde auf Normal/Hard ohne Miss (Night vision), Fast = ×4 fünf Formen lang gehalten (Full power), Decoys = 10 Decoys in Folge durchgelassen, über Läufe (Steady hand, `ST.dg`, ein getippter setzt zurück), No shield = Shield in den ersten 20 Formen gefüllt (neu: Shield up). Owner 12-17: etwas schwerer als zuerst gebaut | 17.12. |
 | Playtest: Strobe | Blind-Variante (`st`, nur Optik, in `next()`): ab Endless-Level 3 jede zweite Blind-Form und in Blind-Practice ab Form 5. Erst ganz zu sehen, dann nur kurze Blitze bei 2/5, 3/5 und 4/5 des Wegs, gleichmäßig im Takt, mit leisem Klick; der Tap fällt auf den nächsten. Label „Strobe“ | 17.12. |
 | Playtest: Mutierende Form | Shapeshift (`mu`, nur Optik, in `next()`): ab Endless-Level 2 ein Viertel der normalen Formen ohne Drehung startet als andere Form und morpht zwischen 30 und 70 % des Wegs in die des Ziels (`fsh()`, `morphPath()`); kein Label | 17.12. |
 | Playtest: Practice-Schwierigkeit wählen | Chips Easy / Normal / Hard im Practice-Sheet (`PD`, `pulse_prd`): Start-`d` −2 / 0 / 4, Easy steigt nur halb so schnell; ein Miss fällt nie unter den Start. Normal wie bisher | 17.12. |

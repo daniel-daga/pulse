@@ -599,12 +599,12 @@ const ACH=[
   ['share','Spread the pulse','Share a result'],
   ['wob3','On the beat','Survive 3 Ticks in one run'],
   ['out5','Reverse gear','Survive 5 Reverses in one run'],
-  ['blind3','Night vision','A Blind practice round without a Miss'],
+  ['blind3','Night vision','A Blind practice round without a Miss, on Normal or Hard'],
   ['salvoP','Salvo master','A whole Salvo in Perfects'],
   ['lockP','Locksmith','A Perfect on a Lock'],
-  ['dodge5','Steady hand','Let 10 Decoys pass',10,()=>ST.dg||0],
-  ['x4','Full power','Reach the ×4 multiplier in Endless'],
-  ['shield1','Shield up','Fill a shield in Endless'],
+  ['dodge5','Steady hand','Let 10 Decoys in a row pass, across runs',10,()=>ST.dg||0],
+  ['x4','Full power','Keep the ×4 multiplier for 5 shapes in Endless'],
+  ['shield1','Shield up','Fill a shield within the first 20 shapes of an Endless run'],
   ['shield','Close call','Survive a Miss with a shield'],
   ['dare','Daredevil','Hit 25 shapes in one Endless run with every mutator on'],
   ['guide','Field guide','Unlock everything in Practice',PT.length,()=>ptN()],
@@ -628,7 +628,7 @@ const ACH=[
   ['last','Lanterne rouge','Last place on a leaderboard of 10+ players']];
 const SECRET=new Set(['zero','okay','mirror','last']);   // shown as ??? until unlocked
 
-const ST=store.get('pulse_stat',null)||{p:0,c:0};   // p: Perfects in total, c: longest Perfect run (Daily + Endless), sh: bit per SHP shape with a Perfect, dg: Decoys let pass in total
+const ST=store.get('pulse_stat',null)||{p:0,c:0};   // p: Perfects in total, c: longest Perfect run (Daily + Endless), sh: bit per SHP shape with a Perfect, dg: Decoys let pass in a row (a tapped one starts it over)
 const A=store.get('pulse_ach',{});                   // achievement id -> time unlocked
 const got=id=>!id||!!A[id];
 const dayDone=d=>{const v=store.get('pulse_d'+d,null);return v&&v.r.length>=10};
@@ -680,7 +680,6 @@ function dailyAch(s,r,quiet){
 function retro(){
   const fresh=!store.get('pulse_stat',null);
   if(store.get('pulse_tut',0))ach('warm',1);
-  if(A.shield)ach('shield1',1);   // surviving a Miss with a shield needed one
   for(let d=1;d<=DAY;d++){const v=store.get('pulse_d'+d,null);if(!v)continue;
     if(v.r.includes(0))ach('perf1',1);
     if(fresh){let run=0;for(const g of v.r){if(g===0){ST.p++;run++;ST.c=Math.max(ST.c,run)}else run=0}}
@@ -1325,7 +1324,7 @@ function judge(r){
   let g=no?(dodge?0:3):grd(e,G.kind,G.m,DAY);
   G.hitR=r;G.hitT=v;G.grade=g;G.dodge=dodge;G.combo=dodge?G.combo:g===0?G.combo+1:0;
   G.hi=R.type==='salvo'?R.k:0;G.hq=mpose(R,G.hi,G.ht,R.ms?undefined:r);G.hp=R.pos?R.pos[G.hi]:[0,0];const hx=W/2+G.hp[0],hy=H*.5+G.hp[1];   // where it was hit (Scatter: its spot)
-  if(no&&!dodge)G.run.nt=1;
+  if(no&&!dodge){G.run.nt=1;if(real()){ST.dg=0;store.set('pulse_stat',ST)}}   // Steady hand counts Decoys let pass in a row
   if(dodge&&real()){ST.dg=(ST.dg||0)+1;store.set('pulse_stat',ST);milestones()}
   else if(R.pos)rip.push({t:now,px:rT*S,X:hx,Y:hy,sp:S*.25,sh:G.hq[3]});else rip.push({t:now,r:rT,sh:R.sh});
   if(g<3&&!dodge&&!CALM.matches)FL.wv.push({t:now,g,r:rT*S,X:hx,Y:hy});
@@ -1349,8 +1348,8 @@ function judge(r){
     const c=G.run;if((R.type==='wob'||R.type==='tick')&&g<3&&++c.wob>=3)ach('wob3');if(R.type==='out'&&g<3&&++c.out>=5)ach('out5');}
   // Endless: multiplier and shield (step()); the Daily stays a plain sum, at most 1000
   let st='';if(G.kind==='daily')G.score+=GR[g][2];else if(G.kind==='endless'){const m0=mult(G.P.c);st=step(G.P,g,G.m);if(mult(G.P.c)>m0)G.mup={m:mult(G.P.c),t:v};G.score=G.P.s;if(g<3){G.rings++;milestones();if((G.m&MALL)===MALL&&G.rings>=25)ach('dare')}
-    if(mult(G.P.c)>=4)ach('x4');
-    if(st==='save'){ach('shield');G.note={txt:'Shield saved you',t:v,c:SHC};G.shf={t:now,b:1}}else if(st==='shield'){ach('shield1');G.note={txt:'Shield ready',t:v,c:SHC};G.shf={t:now,b:0}}}
+    if(G.P.c>=20)ach('x4');   // ×4 from 15 in a row, held for 5 more
+    if(st==='save'){ach('shield');G.note={txt:'Shield saved you',t:v,c:SHC};G.shf={t:now,b:1}}else if(st==='shield'){if(G.res.length<=20)ach('shield1');G.note={txt:'Shield ready',t:v,c:SHC};G.shf={t:now,b:0}}}
   if(G.run.nt){G.note={txt:'Red = let it pass',t:v,c:GR[3][3]};G.run.nt=0}   // a tapped Decoy: say why
   if(G.kind==='tut'){
     G.retry=g===3;if(g<3)G.step++;hud();
@@ -1468,7 +1467,7 @@ function finish(){
   else if(G.kind==='endless'){saveBest();ST.r=(ST.r||0)+1;(ST.eh=ST.eh||[]).push([G.score,G.rings]);if(ST.eh.length>30)ST.eh.shift();store.set('pulse_stat',ST)}
   sendStat();
   if(G.kind==='prac'&&G.res.every(g=>g<2))ach('drill');
-  if(G.kind==='prac'&&G.pt==='ghost'&&G.res.length>=10&&!G.res.includes(3))ach('blind3');   // unlocks the Blind mutator
+  if(G.kind==='prac'&&G.pt==='ghost'&&pdOf()>0&&G.res.length>=10&&!G.res.includes(3))ach('blind3');   // unlocks the Blind mutator
   if((G.kind==='daily'||G.kind==='endless')&&!OB.r){OB.r=1;store.set('pulse_ob',OB)}   // onboarding: Leaderboard and Achievements show from now on
   milestones();
   go(()=>{$('hud').classList.add('hide');hint('');result(G.kind,G.score,G.res)});   // grows out of the disc
