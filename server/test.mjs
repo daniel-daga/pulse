@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import W from './worker.js';
 import { replay, seedOf, dayOf, dayNow } from './replay.js';
-import { mulberry, spec, rad, sr, mbon, RV, RTK, RSR, DP } from './rules.js';
+import { mulberry, spec, rad, sr, mbon, grd, RV, RTK, RSR, RBL, DP, DPF, PW } from './rules.js';
 
 const db = new DatabaseSync(':memory:');
 db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
@@ -91,7 +91,7 @@ await t('daily: a person\'s run counts once', async () => {
 await t('daily: computed taps are hidden from everyone but their player', async () => {
   // exactly on the ideal times, a fixed 0.5 ms off, or 1.5 ms of noise: all a script's
   const bots = [[2, make('daily', SEED, 10, 0), 1], [3, { ...make('daily', SEED, 10, 0) }, 2], [4, make('daily', SEED, 10, .0015), 2]];
-  bots[1][1].taps = bots[1][1].taps.map(x => x + 5e-4);
+  bots[1][1].taps = bots[1][1].taps.map(x => Array.isArray(x) ? x.map(y => y === null ? y : y + 5e-4) : x === null ? x : x + 5e-4);
   for (const [i, r, f] of bots) {
     const a = await call('POST', '/post', { p: pid(i), n: 'Bot' + i, k: 'daily', d: day, taps: r.taps, s: r.s });
     assert.equal(a.st, 200, JSON.stringify(a.j)); assert.equal(a.j.s, r.s);
@@ -448,6 +448,43 @@ await t('rules bit RSR: Salvos grow one shape at a time, and the replay agrees',
   assert.ok(sizes(1, RV | RTK).every(n => n >= 3), 'without the bit as before');
   const r = make('endless', 1, 40, 0, RV | RTK | RSR);
   assert.deepEqual(replay('endless', 1, r.taps, RV | RTK | RSR).res, Array(40).fill(0));
+});
+
+await t('rules bit RBL: wider Perfect, slow first Ticks, slower Bounces; same shapes, and the replay agrees', async () => {
+  const M0 = RV | RTK | RSR, M1 = M0 | RBL, e = (.008 + PW) / 2;
+  // Perfect window: Endless with the bit, Dailies from #DPF, unscored runs; the other grades as before
+  assert.equal(grd(e, 'endless', M0, 0), 1); assert.equal(grd(e, 'endless', M1, 0), 0);
+  assert.equal(grd(e, 'daily', 0, DPF - 1), 1); assert.equal(grd(e, 'daily', 0, DPF), 0); assert.equal(grd(e, 'prac', 0, 0), 0);
+  for (const q of [.015, .03, .05]) assert.equal(grd(q, 'endless', M1, 0), grd(q, 'endless', M0, 0));
+  let ticks = 0, bnc = 0;
+  for (let s = 1; s <= 200; s++) {
+    const a = mulberry(s), b = mulberry(s), la = Array.from({ length: 60 }, (_, n) => spec(n, a, 'endless', M0)), lb = Array.from({ length: 60 }, (_, n) => spec(n, b, 'endless', M1));
+    // RBL takes no draw of the RNG: the same kinds of shape in the same order
+    la.forEach((R, n) => { assert.equal(lb[n].type, R.type, 'seed ' + s + ' shape ' + n); assert.equal(lb[n].rt, R.rt); });
+    const P = lb.filter(R => R.type === 'tick').map(R => R.P);
+    P.forEach((p, i) => { assert.ok(p >= Math.max(.32, .56 - .05 * i) - 1e-12, 'tick ' + i + ' too fast'); assert.ok(Math.abs(rad(lb.find(R => R.P === p), 4 * p) - lb.find(R => R.P === p).rt) < 1e-12); });
+    ticks += P.length;
+    const B = lb.filter(R => R.type === 'bnc');
+    B.forEach((R, i) => {
+      assert.equal(!!R.ex, i === 0, 'only the first Bounce explains itself'); assert.ok(R.vb < R.v);
+      for (let t = 0; t < 6; t += .004) assert.ok(rad(R, t + .004) < rad(R, t), 'Bounce not falling');
+      const first = (R.r0 - R.rt - 2 * R.d) / R.v;   // drawn on the target on its way in: still a Miss
+      assert.equal(grd(Math.abs(rad(R, first) - R.rt), 'endless', M1, 0), 3);
+    });
+    bnc += B.length;
+  }
+  assert.ok(ticks > 50 && bnc > 50, 'too few Ticks or Bounces to test');
+  for (const seed of [3, 17, 99]) { const r = make('endless', seed, 50, 0, M1); assert.deepEqual(replay('endless', seed, r.taps, M1).res, Array(50).fill(0)); }
+  // a Daily from #DPF: taps .0095 off the target count as Perfect, the day before as Great
+  for (const d of [DPF - 1, DPF]) {
+    const seed = seedOf(d), rng = mulberry(seed), taps = [];
+    for (let n = 0; n < 10; n++) {
+      const R = spec(n, rng, 'daily', 0, d), off = f => ideal(u => f(u) - (f(1) > f(0) ? -1 : 1) * e, R.rt);
+      taps.push(R.type === 'salvo' ? R.at.map((_, i) => i === R.no ? null : off(u => sr(R, i, u))) : R.type === 'no' ? null : off(u => rad(R, u)));
+    }
+    const r = replay('daily', seed, taps);
+    assert.equal(r.res.filter(g => g === (d >= DPF ? 0 : 1)).length >= 7, true, 'day ' + d + ': ' + r.res);
+  }
 });
 
 await t('daily passages: from #DP ten composed passages, teach then test, replayed like the game', async () => {

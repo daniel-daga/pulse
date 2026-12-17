@@ -1,6 +1,6 @@
 # Pulse – Spielprinzip
 
-Stand 2026-12-12. Was das Spiel **ist**, nicht was es werden könnte: Ideen, Feedback und offene
+Stand 2026-12-17. Was das Spiel **ist**, nicht was es werden könnte: Ideen, Feedback und offene
 Fragen stehen in [`ideas.md`](ideas.md). Technische Details in `CLAUDE.md`; bei Widersprüchen gilt
 der Code in `index.html`. Ursprung: claude.ai-Doc
 [Pulse – Handy-Game Projektbriefing](https://claude.ai/artifact/HSjqtfie3pprwzJbXtAAEu) (Stand 2026-12-10,
@@ -26,12 +26,17 @@ Eine Form (Kreis oder 3–6 Ecken) läuft auf eine dünne Zielkontur zu; der Spi
 
 | Note | Abweichung (Anteil der kurzen Seite) | Punkte | Emoji |
 | --- | --- | --- | --- |
-| Perfect | unter 0,8 % | 100 | 🟩 |
+| Perfect | unter 1,1 % (Endless-Läufe seit 17.12., Daily ab #11; davor 0,8 %) | 100 | 🟩 |
 | Great | unter 2 % | 60 | 🟨 |
 | Okay | unter 4 % | 30 | 🟧 |
 | Miss | darüber oder verpasst | 0 | 🟥 |
 
-Bewertet wird immer der Radius; Form, Farbe, Drehung sind reine Optik.
+Bewertet wird immer der Radius; Form, Farbe, Drehung sind reine Optik. Reverse- und Blind-Formen drehen
+sich nicht.
+
+**Erste Begegnung:** trifft man eine Formart zum ersten Mal (Daily oder Endless), zieht vor ihrem Start
+einmal ein blasser Geist der Form über das Ziel, genau wie sie sich bewegen wird, mit Icon, Name und
+einem Satz, was sie tut.
 
 ## Modi
 
@@ -50,7 +55,9 @@ Bewertet wird immer der Radius; Form, Farbe, Drehung sind reine Optik.
   allein. Reihen auf einem Ziel (Salve, Finte, Blind-Reihe) gibt es also nur mit Reverse und Tick.
 - **Endless:** bis zum ersten Miss. Level à 10 Formen, Tempo als Sägezahn (steigt im Level, fällt
   zum nächsten). Punkte × Multiplikator (bis ×4 für Serien ab Great), Shield aus 10 Perfects fängt
-  einen Miss ab. Mutators: freiwillige Risiken gegen Punktebonus. Neues kommt immer zuerst hier.
+  einen Miss ab (gehalten: blaues Leuchten ums Ziel, zerspringt beim Retten). Der Multiplikator steht
+  farbig neben dem Score, jeder Aufstieg groß im Ziel. Mutators: freiwillige Risiken gegen
+  Punktebonus. Neues kommt immer zuerst hier.
 - **Warm-up:** 5 langsame Formen, nicht gewertet. Beim ersten Besuch zeigt das Menü nur „Play“,
   das startet das Warm-up; danach Menü mit Daily, Endless und einmal ein Hinweis auf das `?`
   (Warm-up & Practice). Leaderboard und Achievements erscheinen nach der ersten fertigen Runde,
@@ -68,13 +75,13 @@ Bewertet wird immer der Radius; Form, Farbe, Drehung sind reine Optik.
 | --- | --- | --- |
 | Normal | schrumpft zum Ziel | überall |
 | Reverse | wächst aus der Mitte | überall |
-| Tick | springt in 4 Schritten im Takt, der 4. landet | Daily ab #5, Endless |
+| Tick | springt in 4 Schritten im Takt, der 4. landet; die ersten eines Endless-Laufs langsam | Daily ab #5, Endless |
 | Blind | blendet auf dem Weg aus | Daily (bis #7 ab Form 7), Endless |
-| Salvo | mehrere Formen im Takt, je ein Tipp, zählt als eine Form | Endless ab Level 2, Daily ab #8 |
+| Salvo | mehrere Formen im Takt, je ein Tipp, zählt als eine Form; weit draußen gestaucht gezeichnet, damit die ganze Reihe zu sehen ist | Endless ab Level 2, Daily ab #8 |
 | Scatter | Salvo aus kleinen Formen an eigenen Stellen | Endless ab Level 3, Daily ab #8 |
 | Decoy | rot, gestrichelt: nicht tippen | Endless ab Level 2, Daily ab #8 |
 | Lock | sitzt in Zielgröße, dreht sich ein | Endless ab Level 2, Daily ab #8 |
-| Bounce | kommt gedimmt herein, schießt übers Ziel, leuchtet an der Umkehr auf; erst der Rückweg zählt | Endless ab Level 2, Daily ab #8 |
+| Bounce | kommt gedimmt herein, schießt übers Ziel, leuchtet an der Umkehr auf; erst der Rückweg zählt, in Endless langsamer; der erste eines Laufs sagt „Tap on the way back“ | Endless ab Level 2, Daily ab #8 |
 | Breath | das Ziel atmet | Endless ab Level 2, Daily ab #8 |
 | Converge | eine Form von außen, eine von innen | Endless ab Level 2, Daily ab #8 |
 
