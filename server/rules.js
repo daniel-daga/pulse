@@ -4,7 +4,11 @@ const MB=[50,30,20,20];
 const RV=1024;
 const RTK=2048;
 const RSR=4096;
+const RBL=8192;
 const DP=8;
+const PW=.011;
+const DPF=11;
+function grd(e,kind,m,d){const w=kind==='daily'?d>=DPF:kind==='endless'?m&RBL:1;return e<(w?PW:GR[0][0])?0:GR.findIndex(q=>e<q[0])}
 function mbon(m){return 100+MB.reduce((a,b,i)=>a+(m>>i&1?b:0),0)}
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function spec(n,rnd,kind,m,d){
@@ -64,7 +68,9 @@ function spec(n,rnd,kind,m,d){
     // inner one mirrors the outer, look only). Apart: a Salvo of 2 (cv), shape up grows from inside;
     // its sr() is that of a shrinking shape, drawn mirrored (inner()), so it is graded by time like one.
     if(m&RV&&L>=1&&s<dc+.27){
-      if(s<dc+.15){const d=.05+(rt-.1)*.3;return{type:'bnc',rt,d,r0:.62+2*d,v}}
+      // With RBL the way back runs at vb (60 %, rad()), so the window to tap lasts longer, and the first
+      // Bounce of a run keeps its label all the way (ex, rnd.bc on the run's RNG like rnd.dc).
+      if(s<dc+.15){const d=.05+(rt-.1)*.3,B={type:'bnc',rt,d,r0:.62+2*d,v};if(m&RBL){B.vb=v*.6;if(!rnd.bc){rnd.bc=1;B.ex=1}}return B}
       if(s<dc+.21){const br=.13+(rt-.1)*.5,w=2*Math.PI/(1+rnd()*.3);return{type:'br',rt:br,A:Math.min(.3,.6*v/(br*w)),w,ph:rnd()*2*Math.PI,r0:.62,v}}
       if(rnd()<.5)return{type:'cv',rt,r0:.62,v};
       const up=rnd()<.5?0:1;return{type:'salvo',cv:1,up,rt,r0:.62,v:v*.8,n:2,at:[0,.3+rnd()*.15],no:-1,k:0,sub:[]};
@@ -75,7 +81,9 @@ function spec(n,rnd,kind,m,d){
   // rad() is that of a plain shape that arrives at N*P, so grading and the replay are unchanged.
   // P from the speed, .32-.5 s. Old Wobble (Endless without RTK): w ties its frequency to
   // the flight (slow, surge, slow, speeding up on arrival: 1.25 periods); without w rad() keeps 5.
-  if(type==='wob'&&(kind==='daily'?d>=5:m&RTK)){const P=Math.min(.5,Math.max(.32,(.62-rt)/(4*v)));return{type:'tick',rt,r0:.62,v:(.62-rt)/(4*P),P,N:4}}
+  // With RBL (Endless) the first Ticks of a run start slow: at least .56 s per jump, .05 s less for each
+  // Tick before it (rnd.tc on the run's RNG), until the speed's own P takes over.
+  if(type==='wob'&&(kind==='daily'?d>=5:m&RTK)){let P=Math.min(.5,Math.max(.32,(.62-rt)/(4*v)));if(kind!=='daily'&&m&RBL){P=Math.max(P,.56-.05*(rnd.tc||0));rnd.tc=(rnd.tc||0)+1}return{type:'tick',rt,r0:.62,v:(.62-rt)/(4*P),P,N:4}}
   if(type==='wob'&&(kind!=='daily'||d>=5)){const vw=Math.min(v,(.62-rt)/.9);return{type,rt,r0:.62,v:vw,w:2.5*Math.PI*vw/(.62-rt)}}
   return{type,rt,r0:.62,v:type==='out'?v*.55:v};
 }
@@ -140,7 +148,7 @@ function pas(n,rnd){
 function mb(M,u){return M.type==='out'?M.v*u:M.r0-M.v*u}
 function mr(M,u){return mb(M,u)-(M.bt?M.rt*M.A*Math.sin(M.w*u+M.ph):0)}
 function sr(R,i,t){if(R.ms){const M=R.ms[i];return mr(M,t-R.at[i])-M.rt+R.rt}return R.r0-R.v*(t-R.at[i])}
-function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.type==='br')return R.r0-R.v*t-R.rt*R.A*Math.sin(R.w*t+R.ph);if(R.type==='wob'){const w=R.w||5;return R.r0-R.v*(t-.7*Math.sin(w*t)/w)}return R.r0-R.v*t}
+function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.vb){const c=(R.r0-R.rt-R.d)/R.v;return t<c?R.r0-R.v*t:R.rt+R.d-R.vb*(t-c)}if(R.type==='br')return R.r0-R.v*t-R.rt*R.A*Math.sin(R.w*t+R.ph);if(R.type==='wob'){const w=R.w||5;return R.r0-R.v*(t-.7*Math.sin(w*t)/w)}return R.r0-R.v*t}
 function mult(c){return Math.min(4,1+Math.floor(c/5))}
 function step(P,g,m){
   P.s+=GR[g][2]*mult(P.c)*mbon(m)/100;P.c=g<2?P.c+1:0;
@@ -148,4 +156,4 @@ function step(P,g,m){
   if(g===0&&!P.sh&&!(m&8)&&++P.q>=10){P.q=0;P.sh=1;return'shield'}
   return'';
 }
-export { GR, MB, RV, RTK, RSR, DP, mbon, mulberry, spec, sr, rad, mult, step };
+export { GR, MB, RV, RTK, RSR, RBL, DP, PW, DPF, grd, mbon, mulberry, spec, sr, rad, mult, step };

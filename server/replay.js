@@ -9,13 +9,15 @@
 // of a Salvo) is a Miss when tapped and a Perfect when it slipped past (null), and has no ideal time.
 // m: an Endless run's mutators (bits, see MB in index.html): they change spec() and step(); 0 = none.
 // Bit RV is no mutator but the rules version: with it spec() also deals Bounce, Breath and Converge;
-// bit RTK likewise: with it a Wobble is a Tick; bit RSR: Salvos grow one shape at a time.
-import { GR, MB, RV, RTK, RSR, mulberry, spec, sr, rad, step } from './rules.js';
+// bit RTK likewise: with it a Wobble is a Tick; bit RSR: Salvos grow one shape at a time; bit RBL: a
+// wider Perfect window (grd()), slower first Ticks, slower Bounces.
+import { GR, MB, RV, RTK, RSR, RBL, grd, mulberry, spec, sr, rad, step } from './rules.js';
 
 export const MUTS = (1 << MB.length) - 1;   // every mutator bit
 // plus the rules bits RV (Bounce, Breath, Converge in spec(); every Endless run since 2026-12-12) and
-// RTK (Tick instead of Wobble) and RSR (Salvos grow one at a time), both since 2026-12-13
-export const mutOk = m => Number.isInteger(m) && m >= 0 && (m & ~(MUTS | RV | RTK | RSR)) === 0;
+// RTK (Tick instead of Wobble) and RSR (Salvos grow one at a time), both since 2026-12-13, and RBL
+// (balance after the playtest of 2026-12-17)
+export const mutOk = m => Number.isInteger(m) && m >= 0 && (m & ~(MUTS | RV | RTK | RSR | RBL)) === 0;
 
 export const EPOCH = Date.UTC(2026, 11, 9);   // Daily #1
 export function seedOf(day) { const d = new Date(EPOCH + (day - 1) * 864e5); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); }
@@ -37,7 +39,6 @@ export function spreadOf(e) {
 }
 const GAP = .9;   // the game waits 560 ms after a tap and 380 ms before the next shape starts
 const ok = t => t === null || (typeof t === 'number' && Number.isFinite(t) && t >= 0 && t < 60);
-const grade = (R, r) => GR.findIndex(q => Math.abs(r - R.rt) < q[0]);
 // the tap time that hits the target exactly (every radius curve is monotonic in t)
 function ideal(f, rt) {
   let a = 0, b = 60;
@@ -51,13 +52,14 @@ export function replay(kind, seed, taps, m = 0) {
   const daily = kind === 'daily';
   if (!mutOk(m) || daily && m) return 'mutators';
   if (daily ? taps.length !== 10 : taps.length < 1 || taps.length > 3000) return 'length';
-  const rng = mulberry(seed), res = [], P = { s: 0, c: 0, q: 0, sh: 0 };
+  const rng = mulberry(seed), res = [], P = { s: 0, c: 0, q: 0, sh: 0 }, day = daily ? dayOf(seed) : 0;
+  const grade = (R, r) => grd(Math.abs(r - R.rt), kind, m, day);
   let end = false, score = 0, shapes = 0, hits = 0, exact = 0, dur = GAP * (taps.length - 1);
   const err = [];
   const look = (f, rt, t) => { if (t === null) return; hits++; const e = t - ideal(f, rt); err.push(e); if (Math.abs(e) < EXACT_S) exact++; };
   for (let n = 0; n < taps.length; n++) {
     if (end) return 'after miss';
-    const R = spec(n, rng, kind, m, daily ? dayOf(seed) : 0), tp = taps[n];
+    const R = spec(n, rng, kind, m, day), tp = taps[n];
     let g;
     if (R.type === 'salvo') {
       if (!Array.isArray(tp) || tp.length !== R.n || !tp.every(ok)) return 'salvo';
