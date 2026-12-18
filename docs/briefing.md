@@ -90,7 +90,7 @@ einem Satz, was sie tut.
 | Breath | das Ziel wächst einmal der Form entgegen | Endless ab Level 2, Daily ab #8 |
 | Converge | eine Form von außen, eine von innen | Endless ab Level 2, Daily ab #8 |
 
-Statt des Namens steht kurz das Icon der Art im Ziel (↗ ♩ ◌ ⋯ ∴ ✕ ↻ ↩ ◎ ⇄, wie im Practice-Sheet); Worte nur, wo sie erklären (erster Decoy „Don't tap“, erster Bounce, Strobe) und im Warm-up. Ab Endless-Level 5 weder Icon noch Name: die Art zeigt sich nur an der Bewegung.
+Statt des Namens steht kurz das Icon der Art im Ziel (eigene Strich-Icons, wie im Practice-Sheet; die Mutators haben auch eigene); Worte nur, wo sie erklären (erster Decoy „Don't tap“, erster Bounce, Strobe) und im Warm-up. Ab Endless-Level 5 weder Icon noch Name: die Art zeigt sich nur an der Bewegung.
 
 ## Teilen
 

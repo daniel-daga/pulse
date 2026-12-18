@@ -330,6 +330,8 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 .alist li{display:flex;gap:12px;align-items:center;padding:10px 14px 10px 10px;border-radius:16px;background:rgba(255,255,255,.04)}
 .alist li.got{background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--line),0 0 14px var(--soft)}
 .alist .ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:19px;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ink) 40%,transparent);opacity:.7}
+.si{width:1.2em;height:1.2em;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.25em}   /* icons of ICO (svgI()) */
+.ic .si{width:24px;height:24px;vertical-align:0}
 .alist .got .ic{background:var(--ink);color:var(--bg);box-shadow:0 0 0 2px var(--neon),0 0 14px var(--neon);opacity:1}
 .alist .tx{flex:1}
 .alist b{display:block;font:600 15px/1.25 Unbounded,system-ui,sans-serif}
@@ -529,12 +531,12 @@ const TUT=[
   {type:'ghost',rt:.16,r0:.62,v:.22,cap:'Blind: the shape fades out. Keep the rhythm'}];
 // Practice: one kind of shape at a time, 10 shapes, not scored (pspec(), kind 'prac'). A kind opens
 // once the player has met it in a Daily or Endless run (pulse_seen bits = index here); the first three
-// are in the warm-up, so they open with it. [key, name, what it does, where to meet it, icon]
-const PT=[['out','Reverse','Grows from the middle','Warm-up','↗'],['tick','Tick','Jumps to the beat: tap on the 4th','Warm-up','♩'],
-  ['ghost','Blind','Fades out on the way in','Warm-up','◌'],['salvo','Salvo','Several in a row, one tap each','Endless, level 2+','⋯'],
-  ['sp','Scatter','Small shapes, each at its own spot','Endless, level 3+','∴'],['no','Decoy','Red and dashed: let it pass','Endless, level 2+','✕'],
-  ['lock','Lock','Turns into place','Endless, level 2+','↻'],['bnc','Bounce','Overshoots; only the way back counts','Endless, level 2+','↩'],
-  ['br','Breath','The target grows to meet it','Endless, level 2+','◎'],['cv','Converge','From outside and inside at once','Endless, level 2+','⇄']];
+// are in the warm-up, so they open with it. [key, name, what it does, where to meet it]; its icon: ICO[key]
+const PT=[['out','Reverse','Grows from the middle','Warm-up'],['tick','Tick','Jumps to the beat: tap on the 4th','Warm-up'],
+  ['ghost','Blind','Fades out on the way in','Warm-up'],['salvo','Salvo','Several in a row, one tap each','Endless, level 2+'],
+  ['sp','Scatter','Small shapes, each at its own spot','Endless, level 3+'],['no','Decoy','Red and dashed: let it pass','Endless, level 2+'],
+  ['lock','Lock','Turns into place','Endless, level 2+'],['bnc','Bounce','Overshoots; only the way back counts','Endless, level 2+'],
+  ['br','Breath','The target grows to meet it','Endless, level 2+'],['cv','Converge','From outside and inside at once','Endless, level 2+']];
 const HOLD=900;   // ms the ring stays frozen after Resume, so the player can find it again
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
@@ -576,6 +578,32 @@ function mutOn(){const m=store.get('pulse_mut',0)|0;return MUT.reduce((a,q,i)=>a
 const mutN=()=>MUT.filter(q=>got(q[3])).length;
 const runM=()=>mutOn()|RV|RTK|RSR|RBL;   // m of a new Endless run: the picked mutators and the rules bits
 const mutTag=m=>(m&=MALL)?MUT.filter((q,i)=>m>>i&1).map(q=>q[0]).join('')+' +'+(mbon(m)-100)+' %':'';   // '🙈⏩ +80 %'
+// icons of the kinds of shape (PT keys) and the mutators (m0-m3), 24x24, strokes only: [d, width, dash, opacity]
+const ICO=(()=>{const n=v=>+v.toFixed(2),pt=(r,a,cx=12,cy=12)=>[n(cx+r*Math.cos(a*Math.PI/180)),n(cy+r*Math.sin(a*Math.PI/180))],
+  C=(x,y,r)=>`M${n(x-r)} ${y}a${r} ${r} 0 1 0 ${n(2*r)} 0a${r} ${r} 0 1 0 ${n(-2*r)} 0`,
+  D=(r,k)=>{const l=2*Math.PI*r/k;return[n(l*.55),n(l*.45)]},   // k dashes round a circle of radius r
+  ar=(a,b,h=1.7)=>{const t=Math.atan2(b[1]-a[1],b[0]-a[0]),q=s=>[n(b[0]-h*Math.cos(t+s)),n(b[1]-h*Math.sin(t+s))];
+    return`M${a}L${b}M${q(.7)}L${b}L${q(-.7)}`},   // arrow a -> b
+  rad=(r0,r1,a)=>ar(pt(r0,a),pt(r1,a)),hx=(r,o)=>'M'+[0,1,2,3,4,5].map(i=>pt(r,o+60*i)).join('L')+'Z';
+  return{
+  out:[[C(12,12,10.4),1],[C(12,12,2.6),1.8],[[-90,30,150].map(a=>rad(4.6,8.2,a)).join(''),1.3]],
+  tick:[[C(12,12,2.4),1.8],[C(12,12,5.2),1.1,D(5.2,8)],[C(12,12,7.8),1.1,D(7.8,12)],[C(12,12,10.4),1.1,D(10.4,16)]],
+  ghost:[[`M${pt(9.6,162)}A9.6 9.6 0 1 1 ${pt(9.6,18)}`,1.9],...[0,1,2,3,4,5,6].map(i=>{const p=pt(9.6,144-i*18);return[C(p[0],p[1],.4-.03*i),1,0,1-i*.12]})],
+  salvo:[[C(4.3,12,3),2],[C(12,12,3),1.5,0,.8],[C(19.7,12,3),1,0,.6]],
+  sp:[...[[12,5.2],[5.3,17.6],[18.7,17.6]].flatMap(([x,y])=>[[C(x,y,3.4),1.1],[C(x,y,1.3),1.5]]),[`M${pt(3.4,120,12,5.2)}L${pt(3.4,-60,5.3,17.6)}M${pt(3.4,60,12,5.2)}L${pt(3.4,240,18.7,17.6)}M8.7 17.6H15.3`,1]],
+  no:[[C(12,12,10),1.3,D(10,14)],['M7.8 7.8L16.2 16.2M16.2 7.8L7.8 16.2',1.6]],
+  lock:[[hx(9.4,0),.9],[hx(7.4,22),1.8],[`M${pt(10.8,-80)}A10.8 10.8 0 0 1 ${pt(10.8,-24)}M${pt(9.2,-33)}L${pt(10.8,-24)}L${pt(12.4,-33)}`,1.2]],
+  bnc:[['M2 12H22',1.3],['M8 5V15.5A4 4 0 0 0 16 15.5V3.8M13 6.8L16 3.8L19 6.8',1.6]],
+  br:[[C(12,12,10.3),1.8],[C(12,12,5.4),1],[[0,90,180,270].map(a=>rad(2.6,8.6,a)).join(''),1.1]],
+  cv:[[C(12,12,10.3),1.8],[C(12,12,6.6),1],[C(12,12,2.3),1.7],[[0,90,180,270].map(a=>rad(10.3,3.9,a)).join(''),1.1]],
+  m0:[['M2.8 8.2Q12 18.6 21.2 8.2',1.7],['M6.6 11.4L5 14.2M10.3 13.1L9.8 16.3M13.7 13.1L14.2 16.3M17.4 11.4L19 14.2',1.4]],
+  m1:[['M8.5 5.5L15 12L8.5 18.5M14.5 5.5L21 12L14.5 18.5',1.9],['M2.5 9.5H6M3.5 14.5H6',1.4]],
+  m2:[['M8.57 8.07A6.5 6.5 0 1 1 15.93 15.43',1.2,D(6.5,12)],[C(9.5,14.5,6.5),1.3,D(6.5,12)],['M7.1 12.1L11.9 16.9M11.9 12.1L7.1 16.9',1.5]],
+  m3:[['M12 2.6L19.6 5.4V11.2C19.6 16 16.2 19.4 12 21.2C7.8 19.4 4.4 16 4.4 11.2V5.4Z',1.6],['M3.2 3.2L20.8 20.8',1.8]]}})();
+// an icon as inline SVG (DOM screens), in the text colour
+const svgI=k=>`<svg class="si" viewBox="0 0 24 24" aria-hidden="true">${ICO[k].map(([d,w,ds,o])=>`<path d="${d}" stroke-width="${w}"${ds?` stroke-dasharray="${ds}"`:''}${o!=null&&o<1?` opacity="${o}"`:''}/>`).join('')}</svg>`;
+// the mutators of m as icons for the DOM screens, plus the bonus (share text and card keep the emoji of mutTag())
+const mutH=m=>(m&=MALL)?`<span class="mi" role="img" aria-label="${MUT.filter((q,i)=>m>>i&1).map(q=>q[1]).join(', ')}">${MUT.map((q,i)=>m>>i&1?svgI('m'+i):'').join('')}</span> +${mbon(m)-100} %`:'';
 const SHP=[0,3,4,5,6];   // shape sides for the Shape collector: circle, then 3-6 sides
 const REP=[220,330,440,550,660,770,880];   // repdigit Daily scores that can happen (scores are sums of 100/60/30/0)
 // [id, name, how to get it, goal, progress()] — goal/progress only for the counted ones
@@ -644,7 +672,7 @@ const ptN=()=>PT.filter((q,i)=>seenB()>>i&1).length;
 function ptKeys(R){if(R.type!=='salvo')return[R.type].concat(R.gh?['ghost']:[]);return[R.sp?'sp':R.fe?'no':R.cv?'cv':'salvo'].concat(R.no>=0&&!R.fe?['no']:[],R.ms?R.ms.map(M=>M.mv).concat(R.ms.some(M=>M.gh)?['ghost']:[]):[])}
 function see(keys,quiet){
   for(const k of keys){const i=PT.findIndex(q=>q[0]===k);if(i<0||seenB()>>i&1)continue;
-    SEEN.b|=1<<i;store.set('pulse_seen',SEEN);if(!quiet)toast({t:'New in Practice',s:PT[i][1],ic:PT[i][4]})}
+    SEEN.b|=1<<i;store.set('pulse_seen',SEEN);if(!quiet)toast({t:'New in Practice',s:PT[i][1],ic:svgI(PT[i][0])})}
   if(ptN()>=PT.length)ach('guide',quiet);
 }
 // Stats (local only, pulse_stat): per kind of shape (key from kOf(), the PT keys plus 'in' plain and
@@ -698,7 +726,7 @@ function nextToast(){
   if(!TQ.length){tOn=false;return}tOn=true;
   if(!$('ban').classList.contains('hide')){setTimeout(nextToast,400);return}
   const id=TQ.shift(),el=$('toast');
-  if(typeof id==='object'){$('toT').textContent=id.t;$('toS').textContent=id.s;$('toI').textContent=id.ic}   // not an achievement: {t, s, ic}
+  if(typeof id==='object'){$('toT').textContent=id.t;$('toS').textContent=id.s;$('toI').innerHTML=id.ic}   // not an achievement: {t, s, ic}
   else{const a=ACH.find(q=>q[0]===id),r=reward(id);$('toT').textContent=a[1];$('toS').textContent=r?'New '+r[0]+': '+r[1]:a[2];$('toI').textContent='★'}
   el.classList.remove('hide','out');el.classList.toggle('lo',!$('hud').classList.contains('hide'));
   tone(784,.14,'triangle',.1);tone(1175,.26,'triangle',.08,0,.1);
@@ -1216,7 +1244,7 @@ function hud(){
     $('hsr').setAttribute('y',22-22*(P.sh?1:P.q/10));hs.classList.toggle('on',!!P.sh);if(P.sh&&!G.hsh)up(hs);G.hsh=P.sh;
     $('hq').textContent=P.sh?'Shield on':'Shield '+P.q+'/10';
     hs.setAttribute('aria-label',P.sh?'Shield ready':'Shield '+P.q+' / 10')}
-  $('hr').textContent=k==='daily'?'Daily #'+DAY+' · '+Math.min(G.res.length+1,10)+' / 10':k==='prac'?'Practice · '+prT()+' · '+Math.min(G.res.length+1,10)+' / 10':k==='tut'?'Warm-up · '+Math.min(G.step+1,TUT.length)+' / '+TUT.length:rings(G.rings)+(G.m&MALL?' · '+mutTag(G.m):'')+' · '+(G.ch?(G.score>G.ch.s?G.ch.n+' beaten':G.ch.n+' '+G.ch.s):G.hi0>0&&G.score>G.hi0?'New best':'Best '+store.get('pulse_hi',0));
+  $('hr').innerHTML=k==='daily'?'Daily #'+DAY+' · '+Math.min(G.res.length+1,10)+' / 10':k==='prac'?'Practice · '+prT()+' · '+Math.min(G.res.length+1,10)+' / 10':k==='tut'?'Warm-up · '+Math.min(G.step+1,TUT.length)+' / '+TUT.length:rings(G.rings)+(G.m&MALL?' · '+mutH(G.m):'')+' · '+(G.ch?(G.score>G.ch.s?esc(G.ch.n)+' beaten':esc(G.ch.n)+' '+G.ch.s):G.hi0>0&&G.score>G.hi0?'New best':'Best '+store.get('pulse_hi',0));
 }
 // Endless: score = points per grade as in the Daily (GR), plus the count of rings hit (G.rings).
 // Bests: pulse_hi (points), pulse_best (rings; was the only Endless best before points existed).
@@ -1248,7 +1276,7 @@ function start(kind){
   setPal((kind==='daily'?DAY:0)+G.res.length);if(kind==='endless')lbTake();else next(true);
 }
 // label of a Daily passage row: what it is built as, and its movement if it has only one ("Salvo · Tick")
-function icons(R){return[...new Set(ptKeys(R))].map(k=>(PT.find(q=>q[0]===k)||[])[4]).filter(Boolean).join('')}
+function icons(R){const a=[...new Set(ptKeys(R))].filter(k=>ICO[k]);return a.length?a:''}   // ICO keys, drawn in the target
 function mlab(R){const m=[...new Set(R.ms.map(M=>M.mv))];return(R.no>=0?NAMES.no:R.sp?'Scatter':R.ms[0].gh?'Blind':'Salvo')+(m.length===1?' · '+NAMES[m[0]]:'')}
 function tutorial(after){
   G.after=after;
@@ -1389,7 +1417,7 @@ function pause(){
   const n=performance.now();G.vfrz=vt(n);G.pauseReal=n;G.paused=true;music(null);
   const k=G.kind;
   $('pLab').textContent=k==='daily'?'Daily Challenge #'+DAY:k==='tut'?'Warm-up':k==='prac'?'Practice · '+prT():G.ch?'Challenge · vs '+G.ch.n:'Endless';
-  $('pSub').textContent=k==='daily'?'Progress is saved. Come back any time today.':k==='tut'?'':k==='prac'?'Not scored':G.score+' points · '+rings(G.rings)+' so far'+(G.m?' · '+mutTag(G.m):'');
+  $('pSub').innerHTML=k==='daily'?'Progress is saved. Come back any time today.':k==='tut'?'':k==='prac'?'Not scored':G.score+' points · '+rings(G.rings)+' so far'+(G.m&MALL?' · '+mutH(G.m):'');
   $('bRestart').classList.toggle('hide',k==='daily'||!!G.ch&&k==='endless');   // no rerolls of a shared score
   $('rT').textContent=k==='tut'?'Skip warm-up':'Restart';
   go(()=>show('pause'),centre($('bPause')));
@@ -1546,7 +1574,7 @@ function menu(){
   $('dT').textContent=done?'✓ Daily #'+DAY+' · '+d.s:'Daily Challenge #'+DAY;
   $('dM').innerHTML=done?d.r.map(g=>`<i style="background:${GR[g][3]};color:${GR[g][3]}"></i>`).join(''):'';
   $('dS').textContent=done?'Played today':d?'Continue · '+d.r.length+' / 10':'10 shapes · same for everyone';
-  const mo=mutOn();$('bestTxt').textContent='Best '+store.get('pulse_hi',0)+(mo?' · '+mutTag(mo):'');
+  const mo=mutOn();$('bestTxt').innerHTML='Best '+store.get('pulse_hi',0)+(mo?' · '+mutH(mo):'');
   // onboarding (OB): first visit only Play (the warm-up); then Daily, Endless and the ? (pointed at
   // once); Leaderboard and Achievements after the first finished round; Mutators once one is unlocked
   const t=!!tutDone(),pl=t&&!!OB.r;
@@ -1628,7 +1656,7 @@ function stats(){
   if(keys.length){
     const acc=a=>Math.round((a[1]*100+a[2]*60+a[3]*30)/a[0]),b=seenB(),open=k=>{const i=PT.findIndex(q=>q[0]===k);return i>=0&&b>>i&1};
     const wk=JBP?null:keys.filter(k=>open(k)&&K[k][0]>=8&&acc(K[k])<95).sort((x,y)=>acc(K[x])-acc(K[y]))[0];
-    h+='<h3>By shape</h3><ul class="alist">'+keys.map(k=>{const a=K[k],p=PT.find(q=>q[0]===k),nm=p?[p[1],p[4]]:KN[k];
+    h+='<h3>By shape</h3><ul class="alist">'+keys.map(k=>{const a=K[k],p=PT.find(q=>q[0]===k),nm=p?[p[1],svgI(k)]:KN[k];
       let tm='';if(a[5]>=5){const m=a[6]/a[5],o=a[7]/a[5];tm=` · ${Math.max(1,Math.round(o))} ms off`+(m<-o*.5?', early':m>o*.5?', late':'')}
       return`<li class="${k===wk?'wk':'got'}"><span class="ic" aria-hidden="true">${nm[1]}</span><span class="tx"><b>${nm[0]}</b><small>${a[0]} ${a[0]===1?'shape':'shapes'}${tm}</small></span><span class="ac">${acc(a)} %<small>accuracy</small></span>`+
         (k===wk?`<button type="button" class="pg" data-pr="${k}">Practice ${nm[0]} ▶</button>`:'')+'</li>'}).join('')+'</ul>';
@@ -1662,10 +1690,10 @@ $('ach').addEventListener('click',e=>{
 function mutScreen(){G.mode='mut';G.ring=null;SEEN0=seen();const sn=seen();sn.x=Date.now();store.set('pulse_achv',sn);show('mut');$('mut').scrollTop=0;mutList()}
 function mutList(){
   const m=mutOn();
-  $('mList').innerHTML=MUT.map(([em,name,how,need],i)=>{
+  $('mList').innerHTML=MUT.map(([,name,how,need],i)=>{
     const ok=got(need),on=!!(m>>i&1),a=achOf(need),dot=fresh(need,SEEN0.x)?DOT:'';
-    return`<li><button type="button" role="switch" data-i="${i}" aria-checked="${on}" class="${ok?'':'lock'}"${ok?'':' aria-disabled="true"'}><span class="ic" aria-hidden="true">${ok?em:LOCK.replace('class="lk"','')}</span><span class="tx"><b>${name}${dot}</b><small>${ok?how:`Unlock: ${a[2]} (“${a[1]}”)`}</small></span><span class="pc">+${MB[i]} %</span></button></li>`}).join('');
-  $('mBon').textContent=m?mutTag(m)+' points':'No mutators · normal points';
+    return`<li><button type="button" role="switch" data-i="${i}" aria-checked="${on}" class="${ok?'':'lock'}"${ok?'':' aria-disabled="true"'}><span class="ic" aria-hidden="true">${ok?svgI('m'+i):LOCK.replace('class="lk"','')}</span><span class="tx"><b>${name}${dot}</b><small>${ok?how:`Unlock: ${a[2]} (“${a[1]}”)`}</small></span><span class="pc">+${MB[i]} %</span></button></li>`}).join('');
+  $('mBon').innerHTML=m?mutH(m)+' points':'No mutators · normal points';
 }
 $('mList').addEventListener('click',e=>{
   const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;
@@ -1682,8 +1710,8 @@ function prList(){
   $('prSub').textContent=`${ptN()} of ${PT.length} unlocked · 10 shapes each, not scored`;
   $('prD').innerHTML='<span>'+PD.map(([n],i)=>`<button type="button" data-d="${i}" aria-pressed="${i===pdOf()}">${n}</button>`).join('')+'</span>';
   $('prList').innerHTML=`<li><button type="button" data-k="tut"><span class="ic" aria-hidden="true">?</span><span class="tx"><b>Warm-up</b><small>Five slow shapes: how it works</small></span><span class="go" aria-hidden="true">▶</span></button></li>`+
-    PT.map(([k,name,how,where,ic],i)=>{const ok=b>>i&1,nw=ok&&!(SEEN.v>>i&1)?DOT:'';
-      return`<li><button type="button" data-k="${k}" class="${ok?'seen':'lock'}"${ok?'':' aria-disabled="true"'}><span class="ic" aria-hidden="true">${ok?ic:LOCK.replace('class="lk"','')}</span><span class="tx"><b>${ok?name:'???'}${nw}</b><small>${ok?how:'Meet it first: '+where}</small></span>${ok?'<span class="go" aria-hidden="true">▶</span>':''}</button></li>`}).join('');
+    PT.map(([k,name,how,where],i)=>{const ok=b>>i&1,nw=ok&&!(SEEN.v>>i&1)?DOT:'';
+      return`<li><button type="button" data-k="${k}" class="${ok?'seen':'lock'}"${ok?'':' aria-disabled="true"'}><span class="ic" aria-hidden="true">${ok?svgI(k):LOCK.replace('class="lk"','')}</span><span class="tx"><b>${ok?name:'???'}${nw}</b><small>${ok?how:'Meet it first: '+where}</small></span>${ok?'<span class="go" aria-hidden="true">▶</span>':''}</button></li>`}).join('');
 }
 $('prD').addEventListener('click',e=>{
   const b=e.target.closest('[data-d]');if(!b)return;store.set('pulse_prd',+b.dataset.d);tone(660,.08,'triangle',.08);prList();
@@ -1750,6 +1778,19 @@ function text(s,X,Y,size,a,scale,col){
     im={cv:cv2,w,h};TXC.set(k,im);if(TXC.size>48)TXC.delete(TXC.keys().next().value);
   }else{TXC.delete(k);TXC.set(k,im)}
   x.save();x.globalAlpha=a;x.translate(X,Y);x.scale(scale||1,scale||1);x.drawImage(im.cv,-im.w/2,-im.h/2,im.w,im.h);x.restore();
+}
+
+// an icon of ICO (key k) on the canvas, sz px wide, centred on X,Y: a light core with a neon glow, cached like text()
+function ico(k,X,Y,sz,a){
+  a=Math.max(0,Math.min(1,a));if(a<=0||!ICO[k])return;
+  sz=Math.max(4,Math.round(sz));const c=css(F.neon.map(v=>Math.round(v/6)*6)),key='\u0001'+k+'|'+sz+'|'+c+'|'+DPR;
+  let im=TXC.get(key);
+  if(!im){const w=sz*1.6,cv2=document.createElement('canvas');cv2.width=cv2.height=Math.ceil(w*DPR);const g=cv2.getContext('2d');
+    g.setTransform(DPR*sz/24,0,0,DPR*sz/24,w/2*DPR,w/2*DPR);g.translate(-12,-12);g.lineCap=g.lineJoin='round';g.strokeStyle=INK;g.shadowColor=c;g.shadowBlur=sz*.3;
+    for(const[d,lw,ds,o]of ICO[k]){g.lineWidth=lw;g.setLineDash(ds||[]);g.globalAlpha=o==null?1:o;g.stroke(new Path2D(d))}
+    im={cv:cv2,w,h:w};TXC.set(key,im);if(TXC.size>48)TXC.delete(TXC.keys().next().value);
+  }else{TXC.delete(key);TXC.set(key,im)}
+  x.save();x.globalAlpha=a;x.drawImage(im.cv,X-im.w/2,Y-im.h/2,im.w,im.h);x.restore();
 }
 
 /* ---------- neon field ----------
@@ -1934,12 +1975,13 @@ function frame(now){
     const lk=(v-G.labelT)/(R.f1||R.ex?1e9:1100);   // the first Decoy and the first Bounce keep their label all the way
     if(!G.paused&&now<G.resumeAt&&G.phase==='play')text('Ready',X,Y-R.rt*S-S*.14,S*.06,1,1);
     else if(G.lv&&v<G.lv.e){const k=(v-G.lv.t)/(G.lv.e-G.lv.t);text('Level '+G.lv.n,X,Y,S*.1,Math.min(1,k*5,(1-k)*4),1+.25*(1-Math.min(1,k*3))**3)}
-    else if(I){const p=I.p,a=Math.min(1,gu/250,(G.t0-v)/250),y=R.pos?150:Y-R.rt*S-S*.2,nm=p[4]+' '+p[1];   // Scatter: its spots fill the screen, so under the HUD   // first meeting: its icon and name, what it does under it
-      text(nm,X,y,Math.min(S*.07,W/(nm.length*.8)),a,1);
+    else if(I){const p=I.p,a=Math.min(1,gu/250,(G.t0-v)/250),y=R.pos?150:Y-R.rt*S-S*.2,nm=p[1];   // Scatter: its spots fill the screen, so under the HUD   // first meeting: its icon and name, what it does under it
+      const fs=Math.min(S*.07,W/((nm.length+2)*.8)),iz=fs*1.25;x.font=`800 ${Math.round(fs)}px Unbounded, system-ui, sans-serif`;const tw=x.measureText(nm).width,l=X-(iz+fs*.4+tw)/2;
+      ico(p[0],l+iz/2,y,iz,a);text(nm,l+iz+fs*.4+tw/2,y,fs,a,1);
       x.save();x.globalAlpha=Math.max(0,a*.85);x.fillStyle=INK;x.font=`600 ${Math.round(Math.min(S*.04,W/(p[2].length*.55)))}px "DM Sans",system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(p[2],X,y+S*.075);x.restore()}
     else if(G.label&&lk>=0&&lk<1&&G.phase==='play')text(G.label,X,Y-R.rt*S-S*.14,S*.06,lk<.75?1:(1-lk)*4,1);
     if(G.icon&&lk>=0&&lk<1&&G.phase==='play'&&!I&&!(G.lv&&v<G.lv.e)&&!(now<G.resumeAt)){   // in the target (Scatter: its spots spread out, so where the word was)
-      const n=[...G.icon].length,sz=Math.min(S*.13,(R.pos?S*.24:R.rt*S*1.5)/n);text(G.icon,X,R.pos?Y-R.rt*S-S*.14:Y,sz,lk<.75?1:(1-lk)*4,1)}
+      const n=G.icon.length,sz=Math.min(S*.14,(R.pos?S*.26:R.rt*S*1.5)/n/1.15);G.icon.forEach((k,i)=>ico(k,X+(i-(n-1)/2)*sz*1.15,R.pos?Y-R.rt*S-S*.14:Y,sz,lk<.75?1:(1-lk)*4))}
     if(G.note){const k=(v-G.note.t)/1400;if(k>=1)G.note=null;else{x.save();x.globalAlpha=Math.min(1,k*6,(1-k)*3);x.fillStyle=G.note.c;x.font=`700 ${Math.round(S*.042)}px Unbounded,system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(G.note.txt,X,Y+R.rt*S+S*.12);x.restore()}}
   }
 
@@ -2294,12 +2336,12 @@ async function lbTab(t){
     if(b==='d'+DAY&&M.d===DAY)M.rd=r;else if(b==='w'+WEEK&&M.wk&&M.wk[0]===WEEK)M.re=r;
     store.set('pulse_lb',M);
   }
-  // a row: rank, flag and name (with the mutators of an Endless run as emoji under it), the Daily grid
+  // a row: rank, flag and name (with the mutators of an Endless run as icons under it), the Daily grid
   // in small or the Endless shape count, score; an Endless
   // row that can be challenged ends in the swords button (k), with its challengers once there are
   // some (x: tried, beat); on a challenge's board the swords mark the run challenged (o)
   const mt=m=>{m=Number.isInteger(m)?m&MALL:0;const ok=m>0;   // the rules bit RV is never shown
-    return ok?`<small class="mu" title="${MUT.filter((q,i)=>m>>i&1).map(q=>q[1]).join(', ')}" aria-label="Mutators: ${MUT.filter((q,i)=>m>>i&1).map(q=>q[1]).join(', ')}">${MUT.filter((q,i)=>m>>i&1).map(q=>q[0]).join('')}</small>`:''};
+    return ok?`<small class="mu" title="${MUT.filter((q,i)=>m>>i&1).map(q=>q[1]).join(', ')}" aria-label="Mutators: ${MUT.filter((q,i)=>m>>i&1).map(q=>q[1]).join(', ')}">${MUT.map((q,i)=>m>>i&1?svgI('m'+i):'').join('')}</small>`:''};
   const row=(e,i)=>`<li class="${e.me?'me':''}"><span class="rk">${i}</span><span class="nm">${e.o?SW2:''}${e.c?`<span class="fl" title="${esc(land(e.c))}">${flag(e.c)}</span>`:''}${esc(e.n)}${mt(e.m)}</span>${e.r?`<span class="mini">${[...e.r].map(g=>`<i style="background:${GR[+g][3]}"></i>`).join('')}</span>`:e.h?`<small>${rings(e.h)}</small>`:''}<span class="sc">${e.s}</span>${!c&&Number.isInteger(e.k)?`<button type="button" class="cx${e.x?' on':''}" data-k="${e.k}" data-b="${b}" aria-label="${e.me?'Challenge friends with your run':'Challenge '+esc(e.n)}${e.x?`, ${e.x[0]} tried, ${e.x[1]} beat it`:''}">${SW2}${e.x?e.x[0]:''}</button>`:''}</li>`;
   let h=j.top.map((e,i)=>row(e,i+1)).join('');
   if(j.me&&(!j.me.rank||j.me.rank>j.top.length))h+=`<li class="gap">···</li>`+row({...j.me,n:L.n,me:1},j.me.rank?num(j.me.rank):j.me.pct+'%');   // own row below the top 50
@@ -2323,7 +2365,7 @@ const chLink=id=>URL_+'?c='+id;
 // the head of the challenge view: who, their score, how many took it on, Play and Share
 function chHead(){
   const C=CH,played=C.done||C.id in store.get('pulse_ch',{});
-  $('lbCn').textContent=(C.mine?'Your run':(C.c?flag(C.c)+' ':'')+C.n)+' · '+rings(C.h)+(C.m?' · '+mutTag(C.m):'');
+  $('lbCn').innerHTML=(C.mine?'Your run':(C.c?flag(C.c)+' ':'')+esc(C.n))+' · '+rings(C.h)+(C.m&MALL?' · '+mutH(C.m):'');
   $('lbC').classList.remove('wait');$('lbCs').textContent=C.s;
   $('lbCh').textContent=C.tried?`${num(C.tried)} tried · ${num(C.beat)} beat it`:'Nobody has tried yet';
   $('bChP').classList.toggle('hide',!!C.mine);

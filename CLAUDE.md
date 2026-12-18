@@ -120,10 +120,14 @@ the code.
   the shape it starts as): a quarter of the plain Endless shapes from level 2 that don't spin morph into
   the target's shape between 30 % and 70 % of the way in (`fsh()`, drawn by `path()` via `morphPath()`).
 - Kind icons instead of words (playtest 12-17: labels too hard to read in time): `next()` sets `G.icon`
-  (`icons()`: the `PT` icons of `ptKeys(R)`, e.g. "⋯♩" for a Salvo of Ticks), drawn in the target for
+  (`icons()`: the `ICO` keys of `ptKeys(R)`, e.g. Salvo and Tick for a Salvo of Ticks), drawn by `ico()` in the target for
   the label's 1.1 s (Scatter: where the word was); the word then goes (`G.label` ''), except in the
   warm-up (both). Words stay where they explain: the first Decoy ("Don't tap"), the first Bounce, Strobe,
   plain shapes have none. First meeting, warm-up, Practice sheet and Stats teach icon and name together.
+  Icons (`ICO`, owner's design from an image model, 12-18, redrawn as vectors): one per `PT` key plus
+  the mutators `m0`-`m3`, 24x24 strokes `[d, width, dash, opacity]`; `svgI(k)` gives inline SVG in the
+  text colour (`.si`) for the DOM, `ico(k,...)` draws one on the canvas (light core, neon glow, cached
+  in `TXC` like `text()`). No image files. Stats rows for plain and Wobble keep their characters (`KN`).
   Endless level 5 on: neither.
 - Grade windows (`GR`): radius error < 0.008 / 0.02 / 0.04 of the short screen side. Perfect is `PW`
   = 0.011 (playtest 12-17: too hard) with the rules bit `RBL` (Endless), in the Daily from #`DPF` (11)
@@ -202,11 +206,11 @@ the code.
   filled within the first 20 shapes of an Endless run); `Daredevil` for 25
   shapes with all on. Screen `mutScreen()` (mode `mut`, switch rows, "Play endless"), reached from a
   third menu tile (`#bMutM`, shown once one is unlocked: the picked bonus, else just the icon, new-dot via
-  `pulse_achv.x`). Shown as `mutTag()` (`🙈⏩ +80 %`) on the Endless button, HUD sub line, pause,
-  end label, card and share text. Leaderboard: same boards; the post carries `m`, the server replays
+  `pulse_achv.x`). Shown as icons by `mutH()` on the Endless button, HUD sub line, pause, Mutators
+  screen and leaderboard; as emoji by `mutTag()` (`🙈⏩ +80 %`) in the end label, card and share text. Leaderboard: same boards; the post carries `m`, the server replays
   with it, and `/start {m}` signs it into the token (`'r|seed|t|m'`; `m` = 0 signs as before), so a
   run can't be posted with mutators it didn't have (Blind and No shield would be free points). Each
-  row keeps the mutators of its best run (`mut` column, `/top` answers `m`), shown as emoji under the
+  row keeps the mutators of its best run (`mut` column, `/top` answers `m`), shown as icons under the
   name (`.mu`). One ladder on purpose (as osu! and Beat Saber: modifiers scale the score, icons show
   them): a small player base split in two leaves both boards empty; balance via `MB` instead.
 - Achievements + unlocks: `ACH` (45, earned only by playing, sharing or placing on the leaderboard; no real money, ever; ids in
