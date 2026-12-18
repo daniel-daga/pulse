@@ -299,6 +299,11 @@ the code.
 - Screen changes all go through `go(fn, origin)`: a View Transition whose new view grows as a circle
   from the tap point (pause: the pause button; end screen and tutorial end: the disc). Never call
   `show()` for a visible screen change outside `go()`. Without View Transitions it just switches.
+- Back button (browser, Android, iOS swipe): every screen but the menu sits on one extra history entry
+  (`guard()`, pushed by `show()`; state `{pulse:1}`, same URL), so Back fires `popstate` and steps back in
+  the game like the screen's own Back/Esc: run → pause → menu, sheets and end screen → menu, Leaderboard
+  from the end screen → end screen, jukebox over pause → pause. Back in the menu leaves the page (on a
+  leftover guard the handler calls `history.back()` itself).
 - Neon look, everywhere (`field()`, `tube()`): on every screen the canvas paints a dark field: a
   near-black tint of `pal[0]`, centre glow (behind the logo in the menu), vignette, and crisp neon dust
   (`DUST`, 70 motes, `Math.random`) drifting slowly in toward the target (in the menu: the logo) with
