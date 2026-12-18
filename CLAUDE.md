@@ -161,7 +161,7 @@ the code.
   run sits lower (`.toast.lo`), below the score, pips and sub line.
   Playtests: some did not get it, and once understood, not tapping was easy. So the first solo Decoy
   of a run comes alone (`f1`, remembered as `rnd.dc` on the run's RNG, so the server replay agrees):
-  its label "Don't tap" stays the whole flight and an ✕ sits in the target. Every later solo Decoy is
+  its label "Don't tap" stays the whole flight and its icon sits in the target in red (`ico()` with a colour). Every later solo Decoy is
   a Feint (`fe`): a Salvo of two, the Decoy first (`no:0`), a real shape .3-.45 s behind it; it counts
   as the real shape's grade, a Miss if the Decoy was tapped (game and `server/replay.js`), and earns
   no Salvo achievements. Any tapped Decoy shows the note "Red = let it pass".

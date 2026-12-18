@@ -1774,13 +1774,13 @@ function text(s,X,Y,size,a,scale,col){
   x.save();x.globalAlpha=a;x.translate(X,Y);x.scale(scale||1,scale||1);x.drawImage(im.cv,-im.w/2,-im.h/2,im.w,im.h);x.restore();
 }
 
-// an icon of ICO (key k) on the canvas, sz px wide, centred on X,Y: a light core with a neon glow, cached like text()
-function ico(k,X,Y,sz,a){
+// an icon of ICO (key k) on the canvas, sz px wide, centred on X,Y: a light core with a neon glow (col: both in that colour), cached like text()
+function ico(k,X,Y,sz,a,col){
   a=Math.max(0,Math.min(1,a));if(a<=0||!ICO[k])return;
-  sz=Math.max(4,Math.round(sz));const c=css(F.neon.map(v=>Math.round(v/6)*6)),key='\u0001'+k+'|'+sz+'|'+c+'|'+DPR;
+  sz=Math.max(4,Math.round(sz));const c=col||css(F.neon.map(v=>Math.round(v/6)*6)),key='\u0001'+k+'|'+sz+'|'+c+'|'+DPR;
   let im=TXC.get(key);
   if(!im){const w=sz*1.6,cv2=document.createElement('canvas');cv2.width=cv2.height=Math.ceil(w*DPR);const g=cv2.getContext('2d');
-    g.setTransform(DPR*sz/24,0,0,DPR*sz/24,w/2*DPR,w/2*DPR);g.translate(-12,-12);g.lineCap=g.lineJoin='round';g.strokeStyle=INK;g.shadowColor=c;g.shadowBlur=sz*.3;
+    g.setTransform(DPR*sz/24,0,0,DPR*sz/24,w/2*DPR,w/2*DPR);g.translate(-12,-12);g.lineCap=g.lineJoin='round';g.strokeStyle=col||INK;g.shadowColor=c;g.shadowBlur=sz*.3;
     for(const[d,lw,ds,o]of ICO[k]){g.lineWidth=lw;g.setLineDash(ds||[]);g.globalAlpha=o==null?1:o;g.stroke(new Path2D(d))}
     im={cv:cv2,w,h:w};TXC.set(key,im);if(TXC.size>48)TXC.delete(TXC.keys().next().value);
   }else{TXC.delete(key);TXC.set(key,im)}
@@ -1955,7 +1955,7 @@ function frame(now){
         if(R.type==='tick'){   // Tick: a click on every jump (the 4th higher, it lands on the target) and a flash as it lands
           const k=Math.min(R.N,Math.floor(t/R.P));if(k>(R.tk||0)){R.tk=k;tone(k<R.N?1046:1568,.06,'square',.05)}
           const g=Math.max(0,1-(t-Math.min(R.N,Math.floor(t/R.P))*R.P)/.18);if(t>=R.P){a=Math.min(1,a*(1+.6*g));lw=Math.max(3,S*.012)*(1+.8*g)}}
-        if(R.f1){const k=R.rt*S*.32;x.save();x.globalAlpha=.85*Math.min(1,t/.15);x.strokeStyle=GR[3][3];x.lineWidth=Math.max(3,S*.012);x.lineCap='round';x.beginPath();x.moveTo(X-k,Y-k);x.lineTo(X+k,Y+k);x.moveTo(X+k,Y-k);x.lineTo(X-k,Y+k);x.stroke();x.restore()}   // first Decoy: an X in the target
+        if(R.f1)ico('no',X,Y,R.rt*S*1.4,Math.min(1,t/.15),GR[3][3]);   // first Decoy: its icon in the target, in red
         if(R.st){const j=STB.filter(c=>stU(R,r)>=c-.02).length;if(j>(R.tk||0)){R.tk=j;tone(784,.05,'triangle',.06)}if(a>0)lw=Math.max(3,S*.014)}   // Strobe: a soft click on every flash
         const bq=bnc(R,r,1);if(bq){a*=bq[0];lw=bq[1]}   // Bounce: dim on its way in, lights up at the turn
         if(R.type==='no')decoy(X,Y,r*S,a,R.sh,ang(R,r));else{const q=pose(R,r,t);ring(X,Y,q[0]*S,a,tint(R,r),lw,fsh(R,r),q[1])}}
