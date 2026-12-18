@@ -125,7 +125,7 @@ the code.
   (`icons()`: the `ICO` keys of `ptKeys(R)`, e.g. Salvo and Tick for a Salvo of Ticks), drawn by `ico()` in the target for
   the label's 1.1 s, only on the way in (`far()`: gone once the shape has under 30 % of its way left; owner
   12-18: the middle was crowded) (Scatter: where the word was); the word then goes (`G.label` ''), except in the
-  warm-up (both). Words stay where they explain: the first Decoy ("Don't tap"), the first Bounce, Strobe,
+  warm-up (both). Words stay where they explain: the first Decoy ("Don't tap"), the first Bounce (with its icon, playtest 12-18), Strobe,
   plain shapes have none. First meeting, warm-up, Practice sheet and Stats teach icon and name together.
   Icons (`ICO`, owner's design from an image model, 12-18, redrawn as vectors): one per `PT` key plus
   the mutators `m0`-`m3`, 24x24 strokes `[d, width, dash, opacity]`; `svgI(k)` gives inline SVG in the
