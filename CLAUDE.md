@@ -132,6 +132,13 @@ the code.
   text colour (`.si`) for the DOM, `ico(k,...)` draws one on the canvas (light core, neon glow, cached
   in `TXC` like `text()`), `icoTo()` onto any context (the share card). No image files. Stats rows for plain and Wobble keep their characters (`KN`).
   Endless level 5 on: neither.
+- UI icons (icon library, owner 12-18): every icon of the DOM UI (corner buttons, menu tiles, locks,
+  jukebox note, challenge swords) comes from one table `UI` in `index.html`, one style (24x24, 2 px round
+  strokes in `currentColor`, class `.ui`). Source: Lucide (lucide.dev, ISC; the notice sits above `UI`):
+  take a new icon from `lucide-static` on npm (`package/icons/<name>.svg`) and copy its paths in, only the
+  ones in use; never load it from a CDN or add a package to the game. Own ones are marked (the bare `?`,
+  the mute slash). In JS `ui(k, cls)` gives the SVG; static markup writes `<svg data-ui="k">`, filled at
+  load. Shape and mutator icons stay `ICO` (canvas and DOM, own design); emoji stay where they are.
 - Grade windows (`GR`): radius error < 0.008 / 0.02 / 0.04 of the short screen side. Perfect is `PW`
   = 0.011 (playtest 12-17: too hard) with the rules bit `RBL` (Endless), in the Daily from #`DPF` (11)
   and in unscored runs: `grd(e,kind,m,d)`, shared with the server (`rules.js`); grade nothing else
