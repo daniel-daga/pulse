@@ -93,6 +93,20 @@ body:has(#hint:not(.hide)) #hsw{opacity:0}
 @keyframes drop{from{transform:translate(-50%,-24px);opacity:0}}
 </style>
 <div class="banner hide" id="ban" role="status"><b id="banT">Warm-up first</b><small id="banS"></small></div>
+<style>
+/* first meeting (G.intro): a preview card, so the looping ghost reads as a demo, not as play. The run
+   waits until "Got it" (playtest 12-18: taps seemed lost, and starting on its own came too soon) */
+.intro{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);transform:translateX(-50%);z-index:3;width:min(340px,calc(100% - 40px));display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 18px 16px;border-radius:20px;background:color-mix(in srgb,var(--bg) 82%,transparent);color:var(--ink);text-align:center;box-shadow:inset 0 0 0 1.5px var(--line),0 0 22px color-mix(in srgb,var(--neon) 25%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:rise .3s ease-out}
+.intro .tg{font:700 11px/1 Unbounded,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;opacity:.6}
+.intro b{font:800 21px/1.2 Unbounded,system-ui,sans-serif}
+.intro b .si{margin-right:.3em}
+.intro span{font-size:15px;opacity:.88;text-wrap:balance}
+.intro button{width:100%;margin-top:6px}
+.intro.nudge button{animation:nudge .42s ease-out}
+@keyframes rise{from{transform:translate(-50%,24px);opacity:0}}
+body:has(#intro:not(.hide)) #hsw,body:has(#intro:not(.hide)) #np{opacity:0}
+</style>
+<div class="intro hide" id="intro" role="dialog" aria-labelledby="inN"><small class="tg">New shape · preview</small><b id="inN"></b><span id="inD"></span><button class="b1" id="bInGo"><span>Got it</span></button></div>
 
 <style>
 .ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:calc(env(safe-area-inset-top) + 56px) 20px calc(env(safe-area-inset-bottom) + 28px)}
@@ -1305,11 +1319,13 @@ function next(first){
   const n=G.res.length,lv=G.kind==='endless'&&n>0&&n%10===0;
   G.t0=v+(first===true?650:lv?1500:380);G.lv=lv?{n:n/10+1,t:v,e:G.t0}:null;if(first!==true)setPal(pi+1);
   // First meeting of a kind of shape (a PT key not yet in pulse_seen) in a Daily or Endless run: before the
-  // shape starts, a faint ghost of it moves over the target once, as it will (intro()), with its name.
-  // Only look and the time before the start (t0): spec(), the RNG and the tap times stay as they are.
+  // shape starts, a faint ghost of it moves over the target as it will (intro()), again and again, under a
+  // preview card with its name; the shape starts only after "Got it" (inGo()). Only look and the time
+  // before the start (t0): spec(), the RNG and the tap times stay as they are.
   G.intro=null;
   if(real()){const k=ptKeys(R).find(q=>{const i=PT.findIndex(p=>p[0]===q);return i>=0&&!(seenB()>>i&1)});
-    if(k){const ti=intro(R),d=(Math.max(...ti)+.45)/GK;G.intro={k,p:PT.find(q=>q[0]===k),t:G.t0,ti,e:G.t0+d*1000,tk:[]};G.t0=G.intro.e+350}}
+    if(k){const ti=intro(R),d=(Math.max(...ti)+.45)/GK*1000,p=PT.find(q=>q[0]===k);G.intro={k,p,t:G.t0,ti,d,L:d+900,li:0,tk:[]};G.t0=1e15;
+      $('inN').innerHTML=(ICO[k]?svgI(k):'')+p[1];$('inD').textContent=p[2]}}
   if(lv&&!CALM.matches){const now=performance.now();FL.flash=now;FL.wv.push({t:now,g:0,r:0,X:W/2,Y:H*.5},{t:now,g:0,r:S*.25,X:W/2,Y:H*.5})}
   if(G.kind==='tut')hint((G.retry?'Try again · ':'')+R.cap);
   // from level 5 in Endless the type is no longer named: it shows only in how the shape moves
@@ -1322,6 +1338,10 @@ function next(first){
 // First-meeting demo (G.intro): the ideal time (s) of every shape of R; a Decoy's is when it crosses the
 // target. GK: the ghost moves at this share of the real speed.
 const GK=.8;
+// "Got it" on the preview card: the shape comes in after a short breath
+function inGo(){const I=G.intro;if(!I||I.go||G.mode!=='play'||G.paused)return;I.go=1;G.t0=vt(performance.now())+700;G.labelT=G.t0;inUi()}
+function inNudge(){const c=$('intro');c.classList.remove('nudge');void c.offsetWidth;c.classList.add('nudge')}
+let INU=false;function inUi(){const on=!!(G.intro&&!G.intro.go&&G.mode==='play'&&!G.paused&&G.ring);if(on!==INU){INU=on;$('intro').classList.toggle('hide',!on)}}
 function intro(R){const n=R.type==='salvo'?R.n:1,ti=[];for(let i=0;i<n;i++)ti.push(idealT(R.type==='salvo'?u=>sr(R,i,u):u=>rad(R,u),R.rt));return ti}
 // the ghost of R, u s into its flight, at alpha A, shape i at P(i): drawn like the real one, but faint and
 // never graded; a shape flashes in the Perfect colour at its moment, a Decoy shrinks on and fades (let it
@@ -1346,6 +1366,7 @@ function ghost(R,u,A,P){
 function tap(){
   const n=performance.now();
   if(G.mode!=='play'||G.paused||G.phase!=='play'||n<G.resumeAt)return;
+  if(G.intro&&!G.intro.go){inNudge();return}   // preview: the run waits for "Got it"
   const t=(vt(n)-G.t0)/1000;if(t<0)return;G.tt=t;judge(G.ring.type==='salvo'?sr(G.ring,G.ring.k,t):rad(G.ring,t));
 }
 const real=()=>G.kind==='daily'||G.kind==='endless';   // runs that count: achievements, stats, Practice unlocks
@@ -1948,7 +1969,7 @@ function frame(now){
   let X=W/2,Y=H*.5;
   const sk=(now-G.shakeT)/320;if(sk<1){const m=12*(1-sk);X+=(Math.random()-.5)*m;Y+=(Math.random()-.5)*m}
   const fc=G.mode==='menu'?centre($('logo')):{x:X,y:Y};   // the field's glow sits behind the logo in the menu
-  field(now,fc.x,fc.y);FL.last=now;
+  field(now,fc.x,fc.y);FL.last=now;inUi();
   const tc=fieldOf(pal[0]).hex;if(tc!==FL.tc){FL.tc=tc;$('tc').setAttribute('content',tc)}
 
   for(let i=rip.length-1;i>=0;i--){const p=rip[i],k=(now-p.t)/750;if(k>=1){rip.splice(i,1);continue}
@@ -1988,14 +2009,16 @@ function frame(now){
     const m=G.morph&&!R.pos&&{sh:G.morph.sh,r:G.morph.r*S,k:1-(1-Math.max(0,mk))**3},pop=G.phase==='hit'||sub?Math.max(0,1-(v-G.hitT)/220):0;
     const P=i=>R.pos?[X+R.pos[i][0],Y+R.pos[i][1]]:[X,Y],hp=P(G.phase==='hit'||sub?G.hi:0);
     // first meeting (G.intro): until the shape starts, the targets follow the ghost's clock gu (Breath)
-    const I=G.intro&&G.phase==='play'&&t<0&&v>=G.intro.t?G.intro:null,gu=I?Math.min(I.e,v)-I.t:0,tg=I?gu/1000*GK:t;
+    // the ghost runs for d ms, then rests, in a loop of L ms, until "Got it"
+    const I=G.intro&&!G.intro.go&&G.phase==='play'&&v>=G.intro.t?G.intro:null,g0=I?v-I.t:0,li=I?Math.floor(g0/I.L):0,gu=I?g0-li*I.L:0,tg=I?Math.min(gu,I.d)/1000*GK:t;
+    if(I&&li!==I.li){I.li=li;I.tk=[]}
     if(R.pos){   // Scatter: a target at every spot still to come, the next one bright; the one just hit pops
       const sh=i=>R.ms?R.ms[i].sh:R.sh;
       if(pop>0)disc(hp[0],hp[1],ttg(R,G.hi,G.ht)*S,pop,sh(G.hi));
       const kk=I?Math.min(R.n-1,I.ti.filter(q=>q<tg).length):R.k;
       for(let i=R.n-1;i>=R.k;i--){const c=P(i);disc(c[0],c[1],ttg(R,i,tg)*S,0,sh(i),null,i===kk?1:.3)}}
     else disc(X,Y,tgt(R,G.phase==='hit'?G.ht:tg)*S,pop,R.sh,m);   // Breath: the target grows until the hit
-    if(I&&v<I.e)ghost(R,tg,.5*Math.min(1,gu/200,(I.e-v)/200),P);
+    if(I&&gu<I.d)ghost(R,tg,.5*Math.min(1,gu/200,(I.d-gu)/200),P);
     if(G.kind==='endless'&&!R.pos)shield(X,Y,tgt(R,G.phase==='hit'?G.ht:tg)*S,now);
     if(G.phase==='play'&&t>=0&&R.type==='salvo'){
       // a Decoy is passed as soon as it crosses the target; a growing member (Daily passage) passes outward
@@ -2036,10 +2059,7 @@ function frame(now){
     const lk=(v-G.labelT)/(R.f1||R.ex?1e9:1100);   // the first Decoy and the first Bounce keep their label all the way
     if(!G.paused&&now<G.resumeAt&&G.phase==='play')text('Ready',X,Y-R.rt*S-S*.14,S*.06,1,1);
     else if(G.lv&&v<G.lv.e){const k=(v-G.lv.t)/(G.lv.e-G.lv.t);text('Level '+G.lv.n,X,Y,S*.1,Math.min(1,k*5,(1-k)*4),1+.25*(1-Math.min(1,k*3))**3)}
-    else if(I){const p=I.p,a=Math.min(1,gu/250,(G.t0-v)/250),y=R.pos?150:Y-R.rt*S-S*.2,nm=p[1];   // Scatter: its spots fill the screen, so under the HUD   // first meeting: its icon and name, what it does under it
-      const fs=Math.min(S*.07,W/((nm.length+2)*.8)),iz=fs*1.25;x.font=`800 ${Math.round(fs)}px Unbounded, system-ui, sans-serif`;const tw=x.measureText(nm).width,l=X-(iz+fs*.4+tw)/2;
-      ico(p[0],l+iz/2,y,iz,a);text(nm,l+iz+fs*.4+tw/2,y,fs,a,1);
-      x.save();x.globalAlpha=Math.max(0,a*.85);x.fillStyle=INK;x.font=`600 ${Math.round(Math.min(S*.04,W/(p[2].length*.55)))}px "DM Sans",system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(p[2],X,y+S*.075);x.restore()}
+    else if(I){const a=Math.min(1,g0/250)*(.45+.2*Math.sin(v/320)),y=R.pos?150:Y-R.rt*S-S*.16;text('Preview',X,y,S*.05,a,1)}   // first meeting: the ghost is a demo; its name is on the card (#intro)
     else if(G.label&&lk>=0&&lk<1&&G.phase==='play')text(G.label,X,Y-R.rt*S-S*.14,S*.06,lk<.75?1:(1-lk)*4,1);
     if(G.icon&&lk>=0&&lk<1&&G.phase==='play'&&!I&&!(G.lv&&v<G.lv.e)&&!(now<G.resumeAt)){   // in the target (Scatter: its spots spread out, so where the word was)
       const n=G.icon.length,sz=Math.min(S*.14,(R.pos?S*.26:R.rt*S*1.5)/n/1.15),ia=Math.min(lk<.75?1:(1-lk)*4,R.pos?1:far(R,t));
@@ -2063,6 +2083,7 @@ function frame(now){
 addEventListener('pointerdown',e=>{audio();if(G.mode==='play'&&!G.paused&&!e.target.closest('button')){e.preventDefault();tap()}
   // a tap beside the buttons in the menu makes the buttons bounce: "pick one of these"
   else if(G.mode==='menu'&&!e.target.closest('button,a')){const m=$('menu');m.classList.remove('nudge');void m.offsetWidth;m.classList.add('nudge')}},{passive:false});
+$('bInGo').onclick=inGo;
 addEventListener('keydown',e=>{
   if((G.mode==='ach'||JBP)&&e.code==='Escape'){go(achBack,centre($('bBack')));return}
   if(LBF&&e.code==='Escape'){go(lbBack,centre($('bLbX')));return}
@@ -2071,6 +2092,7 @@ addEventListener('keydown',e=>{
   if(JBP)return;   // jukebox over a paused run: no pause keys
   if(G.mode!=='play')return;
   if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();G.paused?resume():pause();return}   // both from the pause button
+  if(!G.paused&&G.intro&&!G.intro.go&&e.code==='Enter'){e.preventDefault();audio();inGo();return}   // preview: Enter = "Got it", Space only nudges it
   if(!G.paused&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();audio();tap()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();if(ac)ac.suspend().catch(()=>{})}else if(ac&&MW)ac.resume().catch(()=>{})});   // phone locked, app switched
 const tutDone=()=>store.get('pulse_tut',0);

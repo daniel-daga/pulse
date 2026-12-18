@@ -34,9 +34,10 @@ Eine Form (Kreis oder 3–6 Ecken) läuft auf eine dünne Zielkontur zu; der Spi
 Bewertet wird immer der Radius; Form, Farbe, Drehung sind reine Optik. Reverse- und Blind-Formen drehen
 sich nicht.
 
-**Erste Begegnung:** trifft man eine Formart zum ersten Mal (Daily oder Endless), zieht vor ihrem Start
-einmal ein blasser Geist der Form über das Ziel, genau wie sie sich bewegen wird, mit Icon, Name und
-einem Satz, was sie tut.
+**Erste Begegnung:** trifft man eine Formart zum ersten Mal (Daily oder Endless), hält das Spiel vor ihrem
+Start an: ein blasser Geist der Form zieht in Schleife über das Ziel, genau wie sie sich bewegen wird
+(„Preview“ darüber), unten eine Karte „New shape · preview“ mit Icon, Name, einem Satz, was sie tut, und
+dem Button „Got it“. Erst danach kommt die Form; ein Tap aufs Feld lässt nur den Button wippen.
 
 ## Modi
 
