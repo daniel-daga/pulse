@@ -187,7 +187,7 @@ the code.
   accepts it (and `RTK`, `RSR`, `RBL`); they come into `rules.js` via `gen_rules.mjs`.
 - Storage: `localStorage` keys `pulse_hi` (Endless best points), `pulse_best` (Endless best shapes), `pulse_d<N>` (`{s,r}`; written after every shape, so
   fewer than 10 entries in `r` = a Daily left halfway, which the menu offers to continue — the RNG
-  is restored by replaying `spec()` for the shapes already played), `pulse_tut` (tutorial done), `pulse_ob` (`{r,h}`: onboarding, see there),
+  is restored by replaying `spec()` for the shapes already played), `pulse_tut` (tutorial done), `pulse_ob` (`{r,h,s}`: onboarding, see there; `s` the stats question),
   `pulse_ach` (achievement id -> unlock time), `pulse_achv` (`{a,l,m}`: when each tab of the Achievements screen was
   last opened; newer unlocks get a dot there, on the tab and on the menu link; old saves: one number), `pulse_stat` (`{p,c,sh,v,k,r,eh,dg}`: Perfects in total, longest Perfect run, shapes with a Perfect, `dg` Decoys let pass in a row, `k` per kind of shape (`kOf()`: PT keys plus `in` plain and `wob`) `[taps, Perfect, Great, Okay, Miss, timed taps, sum ms off signed, sum ms off]` written by `rec()` in `judge()` for real runs, `r` Endless runs, `eh` last 30 Endless runs `[points, shapes]`; `v` = `k` was rebuilt once from the Dailies' tap times in `retro()`),
   `pulse_look` (`{t,b,m}`: chosen theme, Perfect burst, jukebox song; no `m` = shuffle), `pulse_mut`
@@ -326,7 +326,10 @@ panel (`.res`) holding the grid and the grade tally (`.tally`: four columns, cou
 over a small label, zero counts dimmed; Endless counts the whole run, the grid shows its last 10),
 the timing type as a chip (`.chip`, `#eType`), then the buttons (Endless: "Challenge friends", `#bChF`,
 once the run is posted as a best, `G.lbp`: `/chal {p, seed}` makes it a challenge, then its link is
-shared like "Share challenge", `chShare()`). Keep it to these blocks; new info goes
+shared like "Share challenge", `chShare()`; without a name "Join the leaderboard", `#bLbJ`, in its place and
+in place of the Leaderboard link, `lbTag()`: opens the leaderboard with the name field focused), and, once
+or twice ever, the stats question (`#eAsk`, `statAsk()`, see Anonymous stats), which then takes the join
+button's place. Keep it to these blocks; new info goes
 into one of them, not into another line of text.
 "Share result" (`#bCopy`): on touch devices the native share sheet with a 1080x1350 PNG card (`card()`, drawn like the end screen at 3x: neon field, glowing Unbounded score, glowing panel with grid and tally, timing chip) plus the text; elsewhere it copies the text. The text (`G.share`) is the emoji grid with "can you beat it?" plus the site link (`URL_`), always; the card has no link.
 Timing type (`timing()`, `TYPES`): from the run's tap times (`G.taps`, Daily: `t` in `pulse_d<N>`) by
@@ -411,7 +414,10 @@ feed `lbAch()`. End screen: "Challenge · vs Name", sub line "You beat Name" / "
 `PULSE ⚔ …` with the link `?c=<id>` (`chLink()`), which opens the challenge view at load (the address
 is reset). Challenges go after 90 days (`KEEP_C`) and with `/forget` of their player.
 Anonymous stats (owner's OK 12-17): a switch at the bottom of the Stats tab ("Share anonymous stats",
-`#bData`, `pulse_data`, off by default, hidden without `LB_`, not tied to the name). When on, `sendStat()` in
+`#bData`, `pulse_data`, off by default, hidden without `LB_`, not tied to the name). The end screen of an
+Endless run that reached level 3 asks for it while it is off (`statAsk()`, at most twice, `pulse_ob.s`
+counts, 9 = answered): "Share stats" switches it on and sends that run (`statAns()`; its sums wait in memory
+only, `G.skq`, never stored), "No thanks" ends the asking. When on, `sendStat()` in
 `finish()` posts each finished Daily or Endless run without mutators to `/stat` once (`keepalive`, no
 retry): the run's sums per kind (`G.sk`, filled by `rec(...,G.sk)` like `ST.k`; null for a Daily
 resumed halfway), Endless `v` = rules bits, shapes, level and the kind that ended it, Daily `v` = its
