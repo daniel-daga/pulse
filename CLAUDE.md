@@ -173,8 +173,8 @@ the code.
   `m`): `rad()` stays one falling curve per shape, so grading, auto-miss, `timing()` and the server
   replay are unchanged; `pose(R,r,t)` turns it into what is drawn. Bounce (`bnc`): overshoots the
   target by `d`, bounces and comes back out; only the way back counts (`r0` is 2d further out, so the
-  first crossing is a Miss). On the way in it is drawn dim and thin like a Salvo shape not yet next,
-  so it reads as not to tap without its label; at the turn a click and a short flash light it up (`bnc()`,
+  first crossing is a Miss). On the way in it is drawn dim, thin and dashed (still, in its tint, 24
+  short dashes: not the Decoy's marching red), so it reads as not to tap without its label; at the turn it goes solid, a click and a short flash light it up (`bnc()`,
   look only, also for Daily Scatter members). Breath (`br`): the target grows once (`tgt(R,t)`), from `rt*(1-A)` (`A` = .5) to `rt`
   over the shape's way in (`g` s), and meets the shape there (owner, 12-13: the old breathing target was too hard); `rad()` = `rt` plus the gap between shape
   and target, falling throughout. No rules bit (prototype, see Hard constraints). Converge (one shape from

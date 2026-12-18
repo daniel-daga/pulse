@@ -1331,7 +1331,7 @@ function ghost(R,u,A,P){
     if(R.pos){if(b>M.r0+.05)continue;a*=Math.min(1,(M.r0+.05-b)/.07)}
     if(q[0]<=0)continue;
     const bq=bnc(M,b,false);let lw=0;if(bq){a*=bq[0];lw=bq[1]}
-    if(dc)decoy(c[0],c[1],sz(q[0]),a,q[2],q[1]);else{ring(c[0],c[1],sz(q[0]),a,tint(M,b),lw,q[2],q[1])}
+    if(dc)decoy(c[0],c[1],sz(q[0]),a,q[2],q[1]);else{ring(c[0],c[1],sz(q[0]),a,tint(M,b),lw,q[2],q[1],bq&&bq[2])}
   }
 }
 function tap(){
@@ -1742,21 +1742,28 @@ function disc(X,Y,r,pop,sh,m,al){
   tube(p,F.neon,INK,Math.max(2.5,S*.011,r*.05)*(1+.6*pop),(.38+.07*FL.beat+.62*pop)*al);
 }
 // Bounce (M: the shape or Daily member, r its graded radius): on its way in, before the turn, it is not to
-// be tapped yet, so it comes in dim and thin like a Salvo shape that is not next; at the turn it lights up
-// with a click (snd: the shape to tap next) and a short flash. [alpha factor, line width], or null. Look only.
+// be tapped yet, so it comes in dim, thin and dashed (still, in its own tint: not the Decoy's marching red)
+// like a Salvo shape that is not next; at the turn it turns solid, lights up with a click (snd: the shape
+// to tap next) and a short flash. [alpha factor, line width, dashed], or null. Look only.
 function bnc(M,r,snd){
-  if(M.type!=='bnc')return null;const e=M.rt+M.d;if(r>=e)return[.35,Math.max(2,S*.008)];
+  if(M.type!=='bnc')return null;const e=M.rt+M.d;if(r>=e)return[.45,Math.max(2,S*.008),1];
   if(snd&&!M.bk){M.bk=1;tone(1318,.06,'square',.05)}
   const g=CALM.matches?0:Math.max(0,1-(e-r)/((M.vb||M.v)*.18));return[1+.6*g,Math.max(3,S*.016)*(1+.8*g)]}
-// a moving shape: neon tube, halo in the field's neon (cream) or in the neon of its tint / grade colour
-function ring(X,Y,r,a,col,lw,sh,an){
+// a moving shape: neon tube, halo in the field's neon (cream) or in the neon of its tint / grade colour;
+// ds: dashed and still (a Bounce on its way in), 24 short dashes per outline
+function ring(X,Y,r,a,col,lw,sh,an,ds){
   if(a<=0||r<=0)return;
+  if(ds){const d=dsh(r,sh,24);x.save();x.setLineDash([d/2,d/2])}
   tube(()=>path(X,Y,r,sh,an||0),col===INK?F.neon:glowOf(col,.6),col,lw||Math.max(3,S*.016),Math.min(1,a));
+  if(ds)x.restore();
 }
+// length of one dash period for about c dashes per outline (a multiple of the sides on a polygon, so each
+// side holds whole periods and the pattern closes without a seam; it shrinks with the shape)
+function dsh(r,sh,c){const n=sh&&sh.n;if(n)c=n*Math.round(c/n);return(n?2*n*r*Math.sin(Math.PI/n):2*Math.PI*r)/c}
 // a Decoy: the same tube, dashed and in the Miss colour
 // A fixed number of dashes per outline (per side on a polygon), so the pattern shrinks with the shape
 // instead of sliding along it, and closes without a seam; it marches by a share of one period.
-function decoy(X,Y,r,a,sh,an){const n=sh&&sh.n,c=n?n*Math.round(18/n):18,P=n?2*n*r*Math.sin(Math.PI/n):2*Math.PI*r,d=P/c;
+function decoy(X,Y,r,a,sh,an){const d=dsh(r,sh,18);
   x.save();x.setLineDash([d*4/7,d*3/7]);x.lineDashOffset=-(performance.now()/450%1)*d;ring(X,Y,r,a,GR[3][3],0,sh,an);x.restore()}
 // Neon lettering. The glow (shadowBlur) is drawn once per word, size and colour into a small canvas and
 // reused (TXC, the 48 last): shadowBlur on every frame was slow in Firefox (hitches late in Endless runs,
@@ -1945,8 +1952,8 @@ function frame(now){
           let a=(R.pos||i===R.k?a0:a0*.4)*blind(M,b,dc);
           if(R.pos){if(b>M.r0+.05)continue;a=Math.min(1,(M.r0+.05-b)/.07)*blind(M,b)}   // comes in at its own spot when its turn nears
           if(q[0]<=0)continue;   // a growing member before its start
-          const bq=bnc(M,b,i===R.k),lw=bq?bq[1]:0;if(bq)a*=bq[0];   // Bounce: dim on its way in
-          const col=tint(M,b),dr=rr=>{if(!R.pos)rr=farR(rr);dc?decoy(c[0],c[1],rr*S,a,q[2],q[1]):ring(c[0],c[1],rr*S,a,col,lw,q[2],q[1])};
+          const bq=bnc(M,b,i===R.k),lw=bq?bq[1]:0;if(bq)a*=bq[0];   // Bounce: dim and dashed on its way in
+          const col=tint(M,b),dr=rr=>{if(!R.pos)rr=farR(rr);dc?decoy(c[0],c[1],rr*S,a,q[2],q[1]):ring(c[0],c[1],rr*S,a,col,lw,q[2],q[1],bq&&bq[2])};
           dr(q[0])}}
     }
     else if(G.phase==='play'&&t>=0){
@@ -1961,8 +1968,8 @@ function frame(now){
           const g=Math.max(0,1-(t-Math.min(R.N,Math.floor(t/R.P))*R.P)/.18);if(t>=R.P){a=Math.min(1,a*(1+.6*g));lw=Math.max(3,S*.012)*(1+.8*g)}}
         if(R.f1)ico('no',X,Y,R.rt*S*1.4,Math.min(1,t/.15),GR[3][3]);   // first Decoy: its icon in the target, in red
         if(R.st){const j=STB.filter(c=>stU(R,r)>=c-.02).length;if(j>(R.tk||0)){R.tk=j;tone(784,.05,'triangle',.06)}if(a>0)lw=Math.max(3,S*.014)}   // Strobe: a soft click on every flash
-        const bq=bnc(R,r,1);if(bq){a*=bq[0];lw=bq[1]}   // Bounce: dim on its way in, lights up at the turn
-        if(R.type==='no')decoy(X,Y,r*S,a,R.sh,ang(R,r));else{const q=pose(R,r,t);ring(X,Y,q[0]*S,a,tint(R,r),lw,fsh(R,r),q[1])}}
+        const bq=bnc(R,r,1);if(bq){a*=bq[0];lw=bq[1]}   // Bounce: dim and dashed on its way in, solid and lit at the turn
+        if(R.type==='no')decoy(X,Y,r*S,a,R.sh,ang(R,r));else{const q=pose(R,r,t);ring(X,Y,q[0]*S,a,tint(R,r),lw,fsh(R,r),q[1],bq&&bq[2])}}
     }
     if(G.phase==='hit'||sub){
       const k=(v-G.hitT)/560,q=G.hq;if(!G.shat&&!G.dodge){ring(hp[0],hp[1],q[0]*S,1-k*.6,GR[G.grade][3],0,q[2],q[1])}

@@ -88,7 +88,7 @@ einem Satz, was sie tut.
 | Scatter | Salvo aus kleinen Formen an eigenen Stellen | Endless ab Level 3, Daily ab #8 |
 | Decoy | rot, gestrichelt: nicht tippen | Endless ab Level 2, Daily ab #8 |
 | Lock | sitzt in Zielgröße, dreht sich ein | Endless ab Level 2, Daily ab #8 |
-| Bounce | kommt gedimmt herein, schießt übers Ziel, leuchtet an der Umkehr auf; erst der Rückweg zählt, in Endless langsamer; der erste eines Laufs sagt „Tap on the way back“ | Endless ab Level 2, Daily ab #8 |
+| Bounce | kommt gedimmt und gestrichelt herein, schießt übers Ziel, leuchtet an der Umkehr auf; erst der Rückweg zählt, in Endless langsamer; der erste eines Laufs sagt „Tap on the way back“ | Endless ab Level 2, Daily ab #8 |
 | Breath | das Ziel wächst einmal der Form entgegen | Endless ab Level 2, Daily ab #8 |
 
 Statt des Namens steht kurz das Icon der Art im Ziel (eigene Strich-Icons, wie im Practice-Sheet; die Mutators haben auch eigene); Worte nur, wo sie erklären (erster Decoy „Don't tap“, erster Bounce, Strobe) und im Warm-up. Ab Endless-Level 5 weder Icon noch Name: die Art zeigt sich nur an der Bewegung.
