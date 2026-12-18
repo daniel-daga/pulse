@@ -336,14 +336,16 @@ the code.
 ## Sharing
 
 End screen (`result()`): label, score, one sub line (Endless: shapes and "New best" or the best), then one
-panel (`.res`) holding the grid and the grade tally (`.tally`: four columns, count in the grade's colour
-over a small label, zero counts dimmed; Endless counts the whole run, the grid shows its last 10),
-the timing type as a chip (`.chip`, `#eType`), then the buttons (Endless: "Challenge friends", `#bChF`,
+panel (`.res`) holding the grid, the grade tally (`.tally`: four columns, count in the grade's colour
+over a small label, zero counts dimmed; Endless counts the whole run, the grid shows its last 10) and
+the timing type as its last line (`#eType`), then the buttons, one line each, no sub text (Endless: "Challenge friends", `#bChF`,
 once the run is posted as a best, `G.lbp`: `/chal {p, seed}` makes it a challenge, then its link is
-shared like "Share challenge", `chShare()`; without a name "Join the leaderboard", `#bLbJ`, in its place and
+shared like "Share challenge", `chShare()`; without a name "Post to the leaderboard" (Daily) / "Join the
+leaderboard" (Endless: only the next best can post), `#bLbJ`, in its place and
 in place of the Leaderboard link, `lbTag()`: opens the leaderboard with the name field focused), and, once
 or twice ever, the stats question (`#eAsk`, `statAsk()`, see Anonymous stats), which then takes the join
-button's place. Keep it to these blocks; new info goes
+button's place. No Daily countdown here (the menu's Daily card has it). Short phones (under 700 px high)
+get a smaller score and tighter buttons. Keep it to these blocks; new info goes
 into one of them, not into another line of text.
 "Share result" (`#bCopy`): on touch devices the native share sheet with a 1080x1350 PNG card (`card()`, drawn like the end screen at 3x: neon field, glowing Unbounded score, glowing panel with grid and tally, timing chip) plus the text; elsewhere it copies the text. The text (`G.share`) is the emoji grid with "can you beat it?" plus the site link (`URL_`), always; the card has no link.
 Timing type (`timing()`, `TYPES`): from the run's tap times (`G.taps`, Daily: `t` in `pulse_d<N>`) by

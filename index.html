@@ -180,7 +180,6 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 
 <style>
 #end{justify-content:center;gap:clamp(14px,2.8vh,22px)}
-#end .tiny:empty{display:none}
 .lab{font-weight:600;font-size:16px}
 .big{font:800 clamp(64px,22vw,104px)/1 Unbounded,system-ui,sans-serif;letter-spacing:-.03em}
 .grid{display:grid;grid-template-columns:repeat(5,34px);gap:8px;padding:14px;background:var(--panel);border-radius:20px;box-shadow:inset 0 0 0 1.5px var(--line),0 0 22px var(--soft)}
@@ -193,7 +192,10 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .tally b{display:block;font:800 17px/1.1 Unbounded,system-ui,sans-serif;text-shadow:0 0 10px currentColor}
 .tally small{display:block;font-size:12px;opacity:.7;margin-top:3px}
 .tally .z{opacity:.35}
-@media (max-height:700px){#bChF small,#bLbJ small{display:none}}
+/* the timing type sits in the panel as its last line, not a pill of its own (end screen was crowded) */
+.res .chip{background:none;box-shadow:none;padding:0 0 2px;margin-top:-4px;font-size:14px;opacity:.85}
+/* short phones: a smaller score and tighter buttons, so the stats question fits too */
+@media (max-height:700px){#end{gap:12px}#end .big{font-size:60px}#end .btns{gap:10px}#end .b1,#end .b2{min-height:50px;padding:10px 20px}#eAsk{padding:8px 12px 0;font-size:13px}}
 /* end screen: the one-time question for anonymous stats (after an Endless run into level 3), a quiet panel under the buttons */
 #eAsk{width:min(360px,100%);padding:12px 14px 4px;border-radius:18px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft);font-size:14px;line-height:1.4;text-wrap:pretty}
 #eAsk a{color:inherit;text-underline-offset:3px;opacity:.8}
@@ -230,18 +232,16 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 
 <section class="ov hide" id="end">
   <div><p class="lab" id="eLab">Daily Challenge</p><div class="big" id="eScore">0</div><p class="sub" id="eSub">out of 1000</p></div>
-  <div class="res"><div class="grid" id="eGrid"></div><div class="tally" id="eStats"></div></div>
-  <p class="chip hide" id="eType"></p>
+  <div class="res"><div class="grid" id="eGrid"></div><div class="tally" id="eStats"></div><p class="chip hide" id="eType"></p></div>
   <div class="btns">
     <button class="b1" id="bCopy"><span id="cT">Share result</span></button>
     <textarea id="eTxt" class="hide" readonly></textarea>
-    <button class="b2 hide" id="bChF"><span id="cfT">Challenge friends</span><small>Same shapes, against your score</small></button>
-    <button class="b2 hide" id="bLbJ"><span>Join the leaderboard</span><small id="ljS">Pick a name to post this score</small></button>
+    <button class="b2 hide" id="bChF"><span id="cfT">Challenge friends</span></button>
+    <button class="b2 hide" id="bLbJ"><span id="ljT">Join the leaderboard</span></button>
     <button class="b2" id="bAgain"><span id="aT">Play endless</span></button>
     <div class="row"><button class="b3 lbo" id="bLb">Leaderboard</button><button class="b3 hide" id="bPrO">Pick another</button><button class="b3" id="bHome">Menu</button></div>
   </div>
-  <div id="eAsk" class="hide"><p id="eAskT"><b>Help tune Pulse?</b> Share anonymous stats: hits and timing per shape, no name, no id. <a href="privacy.html#stats">What is sent</a></p><div class="row" id="eAskB"><button class="b3" id="bAskY">Share stats</button><button class="b3" id="bAskN">No thanks</button></div></div>
-  <p class="tiny" id="eNext"></p>
+  <div id="eAsk" class="hide"><p id="eAskT"><b>Help tune Pulse?</b> Anonymous stats, no name, no id. <a href="privacy.html#stats">What is sent</a></p><div class="row" id="eAskB"><button class="b3" id="bAskY">Share stats</button><button class="b3" id="bAskN">No thanks</button></div></div>
 </section>
 <style>
 /* online leaderboard: a scrolling sheet like the achievements screen */
@@ -1589,7 +1589,7 @@ function result(kind,score,res){
     $('eGrid').innerHTML=res.map(g=>`<i style="background:${GR[g][3]};color:${GR[g][3]}" title="${GR[g][1]}"></i>`).join('');
     $('eStats').innerHTML=c.map((k,i)=>`<span${k?'':' class="z"'}><b style="color:${GR[i][3]}">${k}</b><small>${GR[i][1].toLowerCase()}</small></span>`).join('');
     $('aT').textContent='Again';$('eTxt').classList.add('hide');$('bChF').classList.add('hide');$('bLbJ').classList.add('hide');$('eAsk').classList.add('hide');
-    tick();show('end');return}
+    show('end');return}
   const em=res.map(g=>GR[g][4]),perf=res.filter(g=>g===0).length;
   const best=store.get('pulse_hi',0),n=res.filter(g=>g<3).length,shown=kind==='daily'?res:res.slice(-10);
   const ty=kind==='daily'?timing('daily',SEED,(store.get('pulse_d'+DAY,null)||{}).t,0,DAY):timing('endless',G.seed,G.taps,G.m);
@@ -1608,7 +1608,7 @@ function result(kind,score,res){
   $('eStats').innerHTML=c.map((k,i)=>`<span${k?'':' class="z"'}><b style="color:${GR[i][3]}">${k}</b><small>${GR[i][1].toLowerCase()}</small></span>`).join('');
   $('aT').textContent=kind==='daily'||C?'Play endless':'Play again';
   $('cT').textContent='Share result';$('eTxt').classList.add('hide');statAsk(kind,res);lbTag();
-  tick();show('end');
+  show('end');
 }
 function nextIn(){   // '05:12:33' until the next daily, or '' once a new one is out
   const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n;
@@ -1618,8 +1618,6 @@ function nextIn(){   // '05:12:33' until the next daily, or '' once a new one is
 }
 function tick(){
   if(G.mode==='menu'&&$('bDaily').classList.contains('done')){const t=nextIn();$('dS').textContent=t?'Played today · next in '+t:'New challenge out · reload the page'}
-  if(G.mode!=='over'||G.kind!=='daily'){$('eNext').textContent='';return}
-  const t=nextIn();$('eNext').textContent=t?'Next daily in '+t:'A new daily is ready. Reload the page.';
 }
 setInterval(tick,1000);
 
@@ -2183,7 +2181,7 @@ async function card(){
     x.font='800 52px Unbounded,system-ui,sans-serif';x.fillStyle=x.shadowColor=GR[i][3];x.shadowBlur=30;x.fillText(k,cx,ly+30+48);x.shadowBlur=0;
     x.fillStyle=ink;x.globalAlpha*=.7;x.font='400 34px "DM Sans",system-ui,sans-serif';x.fillText(GR[i][1].toLowerCase(),cx,ly+30+52+14+28)});
   x.globalAlpha=1;
-  if(d.ty){   // the timing type as a pill under the panel, like the chip on the end screen
+  if(d.ty){   // the timing type as a pill under the panel (the end screen has it as the panel's last line)
     x.font='600 44px "DM Sans",system-ui,sans-serif';const w=x.measureText(d.ty.txt).width+80,cy=gy+ph+54;
     x.beginPath();x.roundRect(540-w/2,cy,w,84,42);x.fillStyle=css(f.neon,.08);x.fill();x.strokeStyle=css(f.neon,.32);x.lineWidth=3;x.stroke();
     x.fillStyle=ink;x.fillText(d.ty.txt,540,cy+57)}
@@ -2397,7 +2395,8 @@ function lbTag(){
   // A Daily posts once named; an Endless run without a name had no server seed, so only the next best counts.
   const j=G.mode==='over'&&LBON&&!L.n&&(G.kind==='daily'||G.kind==='endless'&&!G.ch)&&$('eAsk').classList.contains('hide');   // the stats question takes its place (room on small phones)
   $('bLbJ').classList.toggle('hide',!j);$('bLb').style.display=j||G.kind==='prac'?'none':'';
-  if(j)$('ljS').textContent=G.kind==='daily'?'Pick a name to post this score':'Pick a name · your next best goes up';
+  // one line each (end screen was crowded): a Daily posts this score once named, an Endless run only the next best
+  if(j)$('ljT').textContent=G.kind==='daily'?'Post to the leaderboard':'Join the leaderboard';
   $('bLb').textContent=G.mode==='over'&&r?`Leaderboard · ${place(r[0],r[2])}`+(r[0]?' of '+num(r[1]):'')+(G.kind==='daily'||G.ch?'':' this week'):'Leaderboard';
 }
 function lbScreen(t){
