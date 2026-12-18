@@ -73,7 +73,9 @@ body:has(#hint:not(.hide)) #hsw{opacity:0}
 #hs.on{opacity:1;filter:drop-shadow(0 0 4px #7cc8ff) drop-shadow(0 0 12px #7cc8ff)}
 #hq{font:700 11px/1 Unbounded,system-ui,sans-serif;opacity:.9;min-height:11px}
 .hud .up{animation:hxUp .45s cubic-bezier(.2,1.6,.4,1)}
+#hm.land{animation:hmLand .5s cubic-bezier(.2,1.6,.4,1)}
 .hud .bump{animation:bump .22s ease-out}
+@keyframes hmLand{from{transform:scale(2.1);filter:brightness(1.8)}to{transform:scale(1)}}
 @keyframes hxUp{from{transform:scale(1.7)}to{transform:scale(1)}}
 @keyframes bump{40%{transform:scale(1.09)}}
 #bPause{pointer-events:auto;margin-top:6px;min-height:0;width:44px;height:44px;padding:0;flex:none;flex-direction:row;gap:5px;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft)}
@@ -1234,8 +1236,8 @@ function hud(){
   const L=String(G.score).length;   // long scores shrink to keep clear of the pause button and leave room for the badge (#hm)
   sc.style.fontSize=k==='tut'||k==='prac'?'':`min(64px,14vw,calc((100vw - 190px) / ${(.84*L).toFixed(2)}))`;
   const P=G.P,e=k==='endless'&&P;$('hx').classList.toggle('hide',!e);$('hsw').classList.toggle('hide',!e||!!(G.m&8));
-  if(e){const m=mult(P.c),hm=$('hm'),hs=$('hs'),f=m>=4?5:P.c%5;
-    hm.textContent='×'+m;hm.classList.toggle('hide',m<2);for(const c of [2,3,4])hm.classList.toggle('m'+c,m===c);if(m>(G.hm||1))up(hm);G.hm=m;
+  if(e){const m=G.mup?Math.min(mult(P.c),G.hm||1):mult(P.c),hm=$('hm'),hs=$('hs'),f=m>=4?5:P.c%5;
+    hm.textContent='×'+m;hm.classList.toggle('hide',m<2);for(const c of [2,3,4])hm.classList.toggle('m'+c,m===c);if(m>(G.hm||1))up(hm,'land');G.hm=m;
     [...$('hx').children].forEach((d,i)=>d.classList.toggle('on',i<f));
     $('hsr').setAttribute('y',22-22*(P.sh?1:P.q/10));hs.classList.toggle('on',!!P.sh);if(P.sh&&!G.hsh)up(hs);G.hsh=P.sh;
     $('hq').textContent=P.sh?'Shield on':'Shield '+P.q+'/10';
@@ -1371,7 +1373,7 @@ function judge(r){
     see(ptKeys(R));   // Practice: a kind of shape met for the first time opens there
     const c=G.run;if((R.type==='wob'||R.type==='tick')&&g<3&&++c.wob>=3)ach('wob3');if(R.type==='out'&&g<3&&++c.out>=5)ach('out5');}
   // Endless: multiplier and shield (step()); the Daily stays a plain sum, at most 1000
-  let st='';if(G.kind==='daily')G.score+=GR[g][2];else if(G.kind==='endless'){const m0=mult(G.P.c);st=step(G.P,g,G.m);if(mult(G.P.c)>m0)G.mup={m:mult(G.P.c),t:v};G.score=G.P.s;if(g<3){G.rings++;milestones();if((G.m&MALL)===MALL&&G.rings>=25)ach('dare')}
+  let st='';if(G.kind==='daily')G.score+=GR[g][2];else if(G.kind==='endless'){const m0=mult(G.P.c);st=step(G.P,g,G.m);if(mult(G.P.c)>m0&&!CALM.matches)G.mup={m:mult(G.P.c),t:v};G.score=G.P.s;if(g<3){G.rings++;milestones();if((G.m&MALL)===MALL&&G.rings>=25)ach('dare')}
     if(G.P.c>=20)ach('x4');   // ×4 from 15 in a row, held for 5 more
     if(st==='save'){ach('shield');G.note={txt:'Shield saved you',t:v,c:SHC};G.shf={t:now,b:1}}else if(st==='shield'){if(G.res.length<=20)ach('shield1');G.note={txt:'Shield ready',t:v,c:SHC};G.shf={t:now,b:0}}}
   if(G.run.nt){G.note={txt:'Red = let it pass',t:v,c:GR[3][3]};G.run.nt=0}   // a tapped Decoy: say why
@@ -1872,18 +1874,49 @@ function field(now,X,Y){
   if(fk<1&&!calm){x.save();x.globalCompositeOperation='lighter';x.fillStyle=css(F.neon,.13*(1-fk)**2);x.fillRect(0,0,W,H);x.restore()}
 }
 
-// Endless shield (playtest 12-17: the icon at the bottom went unexplained): while one is held, a soft blue
-// glow rests around the target, never shrinking and without a crisp core (no outline to time, nothing
-// dashed like a Decoy), so it can't be taken for a shape. It closes in when the shield fills (G.shf.b = 0)
-// and, when it takes a Miss (b = 1), breaks into arcs that fly apart. r: the target's radius in px. Look only.
+// The icon in the target is for the way in (playtest 12-18: the middle got crowded): full while the shape
+// (Salvo: the one to tap next) is still far, gone once it has less than 30 % of its way left. Look only.
+function far(R,t){if(t<=0)return 1;const f=R.type==='salvo'?u=>sr(R,R.k,u):u=>rad(R,u),u0=R.type==='salvo'?R.at[R.k]:0;
+  const r0=f(u0),d=r0-R.rt;if(!d||t<=u0)return 1;return Math.max(0,Math.min(1,((f(t)-R.rt)/d-.3)/.25))}
+// Multiplier steps up (G.mup): its ×N pops at the target and flies on a curve to the badge (#hm), which takes
+// the new value and pops as it lands (hud() holds the old one until then). Keeps the target free. Look only.
+const MUPT=650;
+function mupFly(v,X,Y){
+  const M=G.mup,k=(v-M.t)/MUPT;if(k>=1){G.mup=null;hud();return}
+  if(!M.to){const hm=$('hm'),b=hm.getBoundingClientRect(),sc=$('score').getBoundingClientRect();
+    M.to=b.width?{x:b.left+b.width/2,y:b.top+b.height/2}:{x:sc.right+30,y:sc.top+sc.height/2}}
+  const fs=S*.075,end=21/fs,col=MC[M.m],P=u=>{const e=u<.2?0:((u-.2)/.8),q=e*e*(3-2*e),cx=Math.max(X,M.to.x)+S*.28,cy=Y-S*.02;
+    return[(1-q)**2*X+2*(1-q)*q*cx+q*q*M.to.x,(1-q)**2*Y+2*(1-q)*q*cy+q*q*M.to.y,q]};
+  if(k>.22){const g=glowOf(col,.6);x.save();x.globalCompositeOperation='lighter';x.lineCap='round';   // a short tail of light behind it
+    for(let j=0;j<8;j++){const a=P(Math.max(.2,k-(j+1)*.025)),b=P(Math.max(.2,k-j*.025)),f=1-j/8;x.strokeStyle=css(g,.35*f);x.lineWidth=S*.02*f;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()}
+    x.restore()}
+  const p=P(k),pop=k<.2?1+.5*(1-k/.2)**3:1;text('×'+M.m,p[0],p[1],fs,Math.min(1,k*12),pop*(1+(end-1)*p[2]),col)}
+// Endless shield (playtest 12-17: the icon at the bottom went unexplained): while one is held, a blue bubble
+// of light rests around the target (a faint wash brightening toward its rim, a soft band outside, three lit
+// arcs drifting slowly round the rim; owner 12-18: the plain glow looked stuck on). Never shrinking, never a
+// whole crisp line and not dashed like a Decoy, so it can't be taken for a shape. It closes in when the shield
+// fills (G.shf.b = 0) and, when it takes a Miss (b = 1), breaks into neon arcs that fly apart. r: the
+// target's radius in px. Look only.
 function shield(X,Y,r,now){
   const f=G.shf,br=f&&f.b,k=f?(now-f.t)/(br?700:450):1,calm=CALM.matches;
   if(!(G.P&&G.P.sh)&&!(br&&k<1))return;
-  const e=k<1?(br?k:1-k):0,gap=Math.max(12,S*.04),R=r+gap+(br?S*.3*(1-(1-e)**2):S*.15*e*e),a=br?(calm?0:(1-e)**1.5):(.75+.25*FL.beat)*(1-e*.8);
-  if(a<=0)return;const col=glowOf(SHC,.6),n=br?7:1,w=Math.max(3,S*.012);
+  const e=k<1?(br?k:1-k):0,gap=Math.max(12,S*.04),R=r+gap+(br?S*.3*(1-(1-e)**2):S*.15*e*e),a=br?(calm?0:(1-e)**1.5):(.8+.2*FL.beat)*(1-e*.8);
+  if(a<=0)return;const col=glowOf(SHC,.6),hi=glowOf(SHC,.86),w=Math.max(3,S*.012);
   x.save();x.globalCompositeOperation='lighter';x.lineCap='round';
-  for(const[m,o]of[[4,.07],[2.2,.13],[1,.22]]){x.strokeStyle=css(col,o*a);x.lineWidth=w*m;
-    for(let i=0;i<n;i++){x.beginPath();if(br){const q=i*2*Math.PI/n+e*(i%2?.5:-.5),L=2*Math.PI/n*(1-.75*e);x.arc(X,Y,R,q,q+L)}else x.arc(X,Y,R,0,2*Math.PI);x.stroke()}}
+  if(br){   // broken: seven arcs fly apart as neon tubes
+    for(const[m,o]of[...TUBE,[.5,1]]){x.strokeStyle=css(m<1?hi:col,o*a);x.lineWidth=w*m;
+      for(let i=0;i<7;i++){const q=i*2*Math.PI/7+e*(i%2?.5:-.5),L=2*Math.PI/7*(1-.75*e);x.beginPath();x.arc(X,Y,R,q,q+L);x.stroke()}}}
+  else{
+    // a bubble of light: a faint wash inside that thickens toward the rim, a soft band outside it
+    const i0=R*.55,o0=R+S*.06,sp=o0-i0,u=v=>Math.max(0,Math.min(1,(v-i0)/sp)),g=x.createRadialGradient(X,Y,i0,X,Y,o0);
+    g.addColorStop(0,css(col,0));g.addColorStop(u(R-S*.035),css(col,.06*a));g.addColorStop(u(R),css(col,.26*a));
+    g.addColorStop(u(R+S*.02),css(col,.08*a));g.addColorStop(1,css(col,0));
+    x.fillStyle=g;x.beginPath();x.arc(X,Y,o0,0,2*Math.PI);x.fill();
+    // on the rim three lit arcs drift slowly round: neon, but never a whole line to time against
+    if(x.createConicGradient){const q=x.createConicGradient(calm?0:now/2400,X,Y);
+      for(let j=0;j<3;j++){const b=j/3;q.addColorStop(b,css(hi,0));q.addColorStop(b+.1,css(hi,.75));q.addColorStop(b+.2,css(hi,.12));q.addColorStop(b+.333,css(hi,0))}
+      x.strokeStyle=q;x.beginPath();x.arc(X,Y,R,0,2*Math.PI);
+      for(const[m,o]of[[3,.12],[1.6,.25],[.55,.75]]){x.globalAlpha=o*a;x.lineWidth=w*m;x.stroke()}}}
   x.restore();
 }
 function frame(now){
@@ -1940,7 +1973,6 @@ function frame(now){
     else disc(X,Y,tgt(R,G.phase==='hit'?G.ht:tg)*S,pop,R.sh,m);   // Breath: the target grows until the hit
     if(I&&v<I.e)ghost(R,tg,.5*Math.min(1,gu/200,(I.e-v)/200),P);
     if(G.kind==='endless'&&!R.pos)shield(X,Y,tgt(R,G.phase==='hit'?G.ht:tg)*S,now);
-    if(G.mup){const k=(v-G.mup.t)/900;if(k>=1)G.mup=null;else text('×'+G.mup.m,X,Y,S*.11,Math.min(1,(1-k)*3),1+.6*(1-Math.min(1,k*4))**3,MC[G.mup.m])}   // multiplier steps up: its number in the target
     if(G.phase==='play'&&t>=0&&R.type==='salvo'){
       // a Decoy is passed as soon as it crosses the target; a growing member (Daily passage) passes outward
       const r=sr(R,R.k,t),up=R.ms&&R.ms[R.k].type==='out',w=R.k===R.no?0:.04;if(up?r>R.rt+w:r<R.rt-w){G.tt=null;judge(r)}
@@ -1986,8 +2018,10 @@ function frame(now){
       x.save();x.globalAlpha=Math.max(0,a*.85);x.fillStyle=INK;x.font=`600 ${Math.round(Math.min(S*.04,W/(p[2].length*.55)))}px "DM Sans",system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(p[2],X,y+S*.075);x.restore()}
     else if(G.label&&lk>=0&&lk<1&&G.phase==='play')text(G.label,X,Y-R.rt*S-S*.14,S*.06,lk<.75?1:(1-lk)*4,1);
     if(G.icon&&lk>=0&&lk<1&&G.phase==='play'&&!I&&!(G.lv&&v<G.lv.e)&&!(now<G.resumeAt)){   // in the target (Scatter: its spots spread out, so where the word was)
-      const n=G.icon.length,sz=Math.min(S*.14,(R.pos?S*.26:R.rt*S*1.5)/n/1.15);G.icon.forEach((k,i)=>ico(k,X+(i-(n-1)/2)*sz*1.15,R.pos?Y-R.rt*S-S*.14:Y,sz,lk<.75?1:(1-lk)*4))}
+      const n=G.icon.length,sz=Math.min(S*.14,(R.pos?S*.26:R.rt*S*1.5)/n/1.15),ia=Math.min(lk<.75?1:(1-lk)*4,R.pos?1:far(R,t));
+      if(ia>0)G.icon.forEach((k,i)=>ico(k,X+(i-(n-1)/2)*sz*1.15,R.pos?Y-R.rt*S-S*.14:Y,sz,ia))}
     if(G.note){const k=(v-G.note.t)/1400;if(k>=1)G.note=null;else{x.save();x.globalAlpha=Math.min(1,k*6,(1-k)*3);x.fillStyle=G.note.c;x.font=`700 ${Math.round(S*.042)}px Unbounded,system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(G.note.txt,X,Y+R.rt*S+S*.12);x.restore()}}
+    if(G.mup)mupFly(v,X,Y);
   }
 
   for(let i=shards.length-1;i>=0;i--){const d=shards[i],k=(now-d.t)/SHD;if(k>=1){shards.splice(i,1);continue}

@@ -123,7 +123,8 @@ the code.
   the target's shape between 30 % and 70 % of the way in (`fsh()`, drawn by `path()` via `morphPath()`).
 - Kind icons instead of words (playtest 12-17: labels too hard to read in time): `next()` sets `G.icon`
   (`icons()`: the `ICO` keys of `ptKeys(R)`, e.g. Salvo and Tick for a Salvo of Ticks), drawn by `ico()` in the target for
-  the label's 1.1 s (Scatter: where the word was); the word then goes (`G.label` ''), except in the
+  the label's 1.1 s, only on the way in (`far()`: gone once the shape has under 30 % of its way left; owner
+  12-18: the middle was crowded) (Scatter: where the word was); the word then goes (`G.label` ''), except in the
   warm-up (both). Words stay where they explain: the first Decoy ("Don't tap"), the first Bounce, Strobe,
   plain shapes have none. First meeting, warm-up, Practice sheet and Stats teach icon and name together.
   Icons (`ICO`, owner's design from an image model, 12-18, redrawn as vectors): one per `PT` key plus
@@ -145,13 +146,14 @@ the code.
   Great or better, up to ×4 (Okay or Miss start it over). Shield: 10 Perfect shapes fill one (one at a
   time); a Miss with a shield breaks it instead of the run. HUD (`hud()`): the score alone at the top
   centre (neon, bumps on every gain, shrinks only with its digit count), the multiplier as a badge right
-  of it (`#hm`, from ×2, coloured per step: `MC`, classes `m2`-`m4`; a step-up also shows big in the
-  target, `G.mup`), five pips under it for the shapes in a row toward the next step (`#hx`), then
+  of it (`#hm`, from ×2, coloured per step: `MC`, classes `m2`-`m4`; on a step-up `×N` pops at the target
+  and flies to the badge, `G.mup`, `mupFly()`; `hud()` holds the old value until it lands, then the badge pops), five pips under it for the shapes in a row toward the next step (`#hx`), then
   one sub line (`#hr`: Endless shapes · Best / New best, Daily #N · k / 10, Warm-up · k / 5). The
   shield sits alone at the bottom centre (`#hsw`: `#hs` fills from below, `#hq` = "Shield k/10" /
   "Shield on"), above the now-playing label and hidden while the hint shows. While a shield is held a
-  soft blue glow rests around the target (`shield()`: no crisp core, not dashed, never moving, so it
-  can't be read as a shape or Decoy); it closes in when one fills and breaks into arcs on a save
+  blue bubble of light rests around the target (`shield()`: faint wash brightening to the rim, three lit
+  arcs drifting round it; never a whole crisp line, not dashed, never changing size, so it can't be read
+  as a shape or Decoy); it closes in when one fills and breaks into arcs on a save
   (`G.shf`). Notes below the target (`G.note`). The run ends at
   the first Miss without a shield. The Daily stays a plain sum (max 1000).
 - Decoy (`type:'no'`, Endless from level 2, also one inside a non-Scatter Salvo of 4+ from level 3,
