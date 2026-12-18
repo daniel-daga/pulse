@@ -127,18 +127,21 @@ the code.
   12-18: the middle was crowded) (Scatter: where the word was); the word then goes (`G.label` ''), except in the
   warm-up (both). Words stay where they explain: the first Decoy ("Don't tap"), the first Bounce (with its icon, playtest 12-18), Strobe,
   plain shapes have none. First meeting, warm-up, Practice sheet and Stats teach icon and name together.
-  Icons (`ICO`, owner's design from an image model, 12-18, redrawn as vectors): one per `PT` key plus
+  Icons (`ICO`, part of the icon library; owner's design from an image model, 12-18, redrawn as vectors): one per `PT` key plus
   the mutators `m0`-`m3`, 24x24 strokes `[d, width, dash, opacity]`; `svgI(k)` gives inline SVG in the
   text colour (`.si`) for the DOM, `ico(k,...)` draws one on the canvas (light core, neon glow, cached
   in `TXC` like `text()`), `icoTo()` onto any context (the share card). No image files. Stats rows for plain and Wobble keep their characters (`KN`).
   Endless level 5 on: neither.
-- UI icons (icon library, owner 12-18): every icon of the DOM UI (corner buttons, menu tiles, locks,
-  jukebox note, challenge swords) comes from one table `UI` in `index.html`, one style (24x24, 2 px round
-  strokes in `currentColor`, class `.ui`). Source: Lucide (lucide.dev, ISC; the notice sits above `UI`):
-  take a new icon from `lucide-static` on npm (`package/icons/<name>.svg`) and copy its paths in, only the
-  ones in use; never load it from a CDN or add a package to the game. Own ones are marked (the bare `?`,
-  the mute slash). In JS `ui(k, cls)` gives the SVG; static markup writes `<svg data-ui="k">`, filled at
-  load. Shape and mutator icons stay `ICO` (canvas and DOM, own design); emoji stay where they are.
+- Icon library (owner 12-18): every icon of the game sits in one of two tables in `index.html`, all
+  24x24 strokes, no image files, nothing loaded. `ICO`: own designs for what is the game's own, the kinds
+  of shape (`PT` keys, the interactions) and the mutators (`m0`-`m3`); drawn on the canvas and in the DOM
+  (see Kind icons). `UI`: plain interface icons of the DOM (corner buttons, menu tiles, locks, jukebox
+  note, challenge swords), 2 px round strokes in `currentColor` (`.ui`), `ui(k, cls)` in JS, `<svg
+  data-ui="k">` in static markup (filled at load). Most of `UI` comes from Lucide (lucide.dev, ISC; the
+  notice sits above the tables): copy the paths from `lucide-static` on npm (`package/icons/<name>.svg`),
+  only the ones in use, never a CDN or a package in the game; own ones there are marked (the bare `?`, the
+  mute slash). A new kind of shape or mutator gets its own icon in `ICO`, in its style; a plain UI icon
+  comes from Lucide. Emoji stay where they are.
 - Grade windows (`GR`): radius error < 0.008 / 0.02 / 0.04 of the short screen side. Perfect is `PW`
   = 0.011 (playtest 12-17: too hard) with the rules bit `RBL` (Endless), in the Daily from #`DPF` (11)
   and in unscored runs: `grd(e,kind,m,d)`, shared with the server (`rules.js`); grade nothing else

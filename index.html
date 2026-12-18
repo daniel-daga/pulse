@@ -589,13 +589,13 @@ function mutOn(){const m=store.get('pulse_mut',0)|0;return MUT.reduce((a,q,i)=>a
 const mutN=()=>MUT.filter(q=>got(q[3])).length;
 const runM=()=>mutOn()|RV|RTK|RSR|RBL;   // m of a new Endless run: the picked mutators and the rules bits
 const mutTag=m=>(m&=MALL)?MUT.filter((q,i)=>m>>i&1).map(q=>q[0]).join('')+' +'+(mbon(m)-100)+' %':'';   // '🙈⏩ +80 %'
-// icons of the kinds of shape (PT keys) and the mutators (m0-m3), 24x24, strokes only: [d, width, dash, opacity]
-// UI icons (buttons, menu tiles, locks; the shape and mutator icons are ICO below): one table, one style
-// (24x24, 2 px round strokes in currentColor, class .ui). From Lucide (lucide.dev, lucide-static on npm),
-// paths copied in, never loaded: ISC License, Copyright (c) 2026 Lucide Icons and Contributors. Permission
-// to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby
-// granted, provided that the above copyright notice and this permission notice appear in all copies.
-// Own ones are marked. A new icon: take it from Lucide; add only the ones in use.
+// ── Icon library: two tables, every icon of the game is in one of them, 24x24 strokes, no image files.
+// ICO: own designs for what is the game's own (kinds of shape = PT keys, mutators m0-m3), canvas and DOM.
+// UI: plain interface icons (buttons, menu tiles, locks, note, swords), DOM only, 2 px round strokes in
+// currentColor (class .ui). Mostly from Lucide (lucide.dev, lucide-static on npm), paths copied in, never
+// loaded: ISC License, Copyright (c) 2026 Lucide Icons and Contributors. Permission to use, copy, modify,
+// and/or distribute this software for any purpose with or without fee is hereby granted, provided that the
+// above copyright notice and this permission notice appear in all copies. Own ones in UI are marked.
 const UI={
   back:'<path d="m15 18-6-6 6-6"/>',   // chevron-left
   help:'<path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.8.4-1.3 1.1-1.3 2v.9"/><circle cx="12" cy="18.3" r="1.4" fill="currentColor" stroke="none"/>',   // own: a bare "?"
@@ -609,6 +609,7 @@ const UI={
 // an icon of UI as inline SVG (cls: extra classes); static markup writes <svg data-ui="key"> and gets filled at load
 const ui=(k,cls)=>`<svg class="ui${cls?' '+cls:''}" viewBox="0 0 24 24" aria-hidden="true">${UI[k]}</svg>`;
 for(const e of document.querySelectorAll('svg[data-ui]')){e.classList.add('ui');e.setAttribute('viewBox','0 0 24 24');e.setAttribute('aria-hidden','true');e.innerHTML=UI[e.dataset.ui]}
+// own designs: the kinds of shape (PT keys) and the mutators (m0-m3), strokes only: [d, width, dash, opacity]
 const ICO=(()=>{const n=v=>+v.toFixed(2),pt=(r,a,cx=12,cy=12)=>[n(cx+r*Math.cos(a*Math.PI/180)),n(cy+r*Math.sin(a*Math.PI/180))],
   C=(x,y,r)=>`M${n(x-r)} ${y}a${r} ${r} 0 1 0 ${n(2*r)} 0a${r} ${r} 0 1 0 ${n(-2*r)} 0`,
   D=(r,k)=>{const l=2*Math.PI*r/k;return[n(l*.55),n(l*.45)]},   // k dashes round a circle of radius r
