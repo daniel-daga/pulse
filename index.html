@@ -240,7 +240,7 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 .lbl li.me{background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--neon),0 0 14px var(--soft)}
 .lbl .rk{flex:none;min-width:2.2em;font-weight:600;opacity:.8;text-align:right}
 .lbl .nm{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lbl .sc{flex:none;font:600 15px/1.2 Unbounded,system-ui,sans-serif}
+.lbl .sc{flex:none;min-width:3.6em;text-align:right;font:600 15px/1.2 Unbounded,system-ui,sans-serif}
 .lbl .mini{margin:0;gap:min(2px,.4vw)}.lbl .mini i{width:min(8px,1.75vw);height:min(8px,1.75vw);border-radius:2px;box-shadow:none}
 .lbl small{flex:none;font-size:13px;opacity:.8}
 .lbl .gap{justify-content:center;background:none;opacity:.6;padding:0}
@@ -368,10 +368,10 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 .sg span{padding:10px 6px 9px;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft);text-align:center}
 .sg b{display:block;font:700 19px/1.1 Unbounded,system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 0 10px var(--neon)}
 .sg small{display:block;font-size:12px;opacity:.75;margin-top:4px}
-.sc{display:flex;align-items:flex-end;justify-content:center;gap:4px;height:64px;margin-top:10px;padding:0 2px;border-bottom:1px solid var(--soft)}
-.sc i{flex:1;max-width:22px;min-height:2px;border-radius:3px 3px 0 0;background:color-mix(in srgb,var(--neon) 40%,transparent);box-shadow:inset 0 2px 0 var(--ink),0 0 10px var(--soft)}
-.sc i:last-child{background:color-mix(in srgb,var(--neon) 75%,transparent)}
-.sc i.o{background:none;box-shadow:none}
+.sch{display:flex;align-items:flex-end;justify-content:center;gap:4px;height:64px;margin-top:10px;padding:0 2px;border-bottom:1px solid var(--soft)}
+.sch i{flex:1;max-width:22px;min-height:2px;border-radius:3px 3px 0 0;background:color-mix(in srgb,var(--neon) 40%,transparent);box-shadow:inset 0 2px 0 var(--ink),0 0 10px var(--soft)}
+.sch i:last-child{background:color-mix(in srgb,var(--neon) 75%,transparent)}
+.sch i.o{background:none;box-shadow:none}
 .scl{display:flex;justify-content:space-between;font-size:12px;opacity:.6;margin-top:4px}
 .gs{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:12px;gap:2px}
 .gs i{display:block;box-shadow:0 0 8px currentColor}
@@ -1665,7 +1665,7 @@ function stats(){
   for(let d=1;d<=DAY;d++){const v=store.get('pulse_d'+d,null);if(v&&v.r.length>=10)days.push([d,v.s])}
   let lg=0,run=0,pd=0;for(let d=1;d<=DAY;d++){if(dayDone(d)){run++;lg=Math.max(lg,run)}else run=0}
   const ds=days.map(q=>q[1]),avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):'–';
-  const chart=(vals,max,l0,l1)=>`<div class="sc" aria-hidden="true">${vals.map(v=>v==null?'<i class="o"></i>':`<i style="height:${Math.max(3,v/max*100)}%"></i>`).join('')}</div><div class="scl"><span>${l0}</span><span>${l1}</span></div>`;
+  const chart=(vals,max,l0,l1)=>`<div class="sch" aria-hidden="true">${vals.map(v=>v==null?'<i class="o"></i>':`<i style="height:${Math.max(3,v/max*100)}%"></i>`).join('')}</div><div class="scl"><span>${l0}</span><span>${l1}</span></div>`;
   const K=ST.k||{},keys=['in'].concat(PT.map(q=>q[0]),['wob']).filter(k=>K[k]&&K[k][0]),tot=[0,1,2,3].map(i=>keys.reduce((s,k)=>s+K[k][1+i],0)),n=tot.reduce((a,b)=>a+b,0);
   const opt=LB_?`<h3>Help tune Pulse</h3><ul class="mlist"><li><button type="button" role="switch" id="bData" aria-checked="${dataOn()}"><span class="ic" aria-hidden="true">📊</span><span class="tx"><b>Share anonymous stats</b><small>After each run: hits and timing per shape. No name, no id.</small></span></button></li></ul><p class="dnote"><a href="privacy.html#stats">What is sent</a></p>`:'';
   if(!days.length&&!ST.r&&!n){$('tabS').innerHTML='<p class="snone">Play a Daily or an Endless run to fill this in.</p>'+opt;return}
