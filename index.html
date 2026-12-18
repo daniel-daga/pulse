@@ -1296,7 +1296,10 @@ function saveBest(){
   G.newBest=G.score>store.get('pulse_hi',0);if(G.newBest)store.set('pulse_hi',G.score);
   if(G.rings>store.get('pulse_best',0))store.set('pulse_best',G.rings);
 }
-function show(id){for(const s of ['menu','end','pause','ach','lb','mut','prac'])$(s).classList.toggle('hide',id!==s);$('bMus').classList.toggle('hide',!id)}
+function show(id){for(const s of ['menu','end','pause','ach','lb','mut','prac'])$(s).classList.toggle('hide',id!==s);$('bMus').classList.toggle('hide',!id);if(id!=='menu')guard()}
+// Back button: every screen but the menu sits on one extra history entry, so Back steps back in the
+// game (popstate below) instead of leaving the page; only Back in the menu leaves.
+function guard(){try{if(!(history.state&&history.state.pulse))history.pushState({pulse:1},'')}catch(e){}}
 function hint(txt){$('hint').textContent=txt;$('hint').classList.toggle('hide',!txt)}
 
 function start(kind){
@@ -2105,6 +2108,16 @@ addEventListener('pointerdown',e=>{audio();if(G.mode==='play'&&!G.paused&&!e.tar
   // a tap beside the buttons in the menu makes the buttons bounce: "pick one of these"
   else if(G.mode==='menu'&&!e.target.closest('button,a')){const m=$('menu');m.classList.remove('nudge');void m.offsetWidth;m.classList.add('nudge')}},{passive:false});
 $('bInGo').onclick=inGo;
+addEventListener('popstate',()=>{   // Back: one step back in the game, like the screen's own Back/Esc
+  if(G.mode==='menu'){try{history.back()}catch(e){}return}   // the guard of an earlier screen: leave the page
+  if(JBP)go(achBack,centre($('bBack')));
+  else if(LBF){if(LBT==='c'&&LBP)guard();go(lbBack,centre($('bLbX')))}
+  else if(G.mode==='ach')go(achBack,centre($('bBack')));
+  else if(G.mode==='mut')go(menu,centre($('bMutX')));
+  else if(G.mode==='pr')go(menu,centre($('bPrX')));
+  else if(G.mode==='over')go(menu);
+  else if(G.mode==='play'){if(G.paused)go(quit);else{guard();pause()}}   // a run pauses first; Back on pause = Menu
+  else go(menu)});
 addEventListener('keydown',e=>{
   if((G.mode==='ach'||JBP)&&e.code==='Escape'){go(achBack,centre($('bBack')));return}
   if(LBF&&e.code==='Escape'){go(lbBack,centre($('bLbX')));return}
