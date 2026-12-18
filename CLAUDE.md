@@ -206,7 +206,7 @@ the code.
   shapes with all on. Screen `mutScreen()` (mode `mut`, switch rows, "Play endless"), reached from a
   third menu tile (`#bMutM`, shown once one is unlocked: the picked bonus, else just the icon, new-dot via
   `pulse_achv.x`). Shown as icons by `mutH()` on the Endless button, HUD sub line, pause, Mutators
-  screen, leaderboard and end label, drawn as icons on the share card (`icoTo()`); as emoji by
+  screen, leaderboard and end label, drawn as icons on the share card (`icoTo()`), each in its own colour (`MCOL`, `mutI()`: Blind violet, Fast yellow, Decoys red, No shield blue); as emoji by
   `mutTag()` (`🙈⏩ +80 %`) only in the share text. Leaderboard: same boards; the post carries `m`, the server replays
   with it, and `/start {m}` signs it into the token (`'r|seed|t|m'`; `m` = 0 signs as before), so a
   run can't be posted with mutators it didn't have (Blind and No shield would be free points). Each
