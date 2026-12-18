@@ -37,13 +37,24 @@
   /* set from the palette by setPal(): --bg the dark field, --neon its neon colour */
   --line:color-mix(in srgb,var(--neon) 60%,transparent);--soft:color-mix(in srgb,var(--neon) 32%,transparent);
   --panel:color-mix(in srgb,var(--neon) 8%,rgba(0,0,0,.3));
-  --tglow:0 0 4px var(--neon),0 0 18px var(--neon),0 0 44px color-mix(in srgb,var(--neon) 60%,transparent)}
+  --tglow:0 0 4px var(--neon),0 0 18px var(--neon),0 0 44px color-mix(in srgb,var(--neon) 60%,transparent);
+  /* the design system: use these, not new values (UI audit 12-18) */
+  --fd:Unbounded,system-ui,sans-serif;--fb:"DM Sans",system-ui,sans-serif;   /* display, body */
+  --col:400px;   /* one column for every screen: buttons, sheets, panels, floating cards */
+  --r1:10px;--r2:14px;--r3:20px;   /* radii: small controls; rows, tiles, corner buttons; buttons, panels, cards */
+  --o1:inset 0 0 0 1px var(--soft);   /* quiet outline: corner buttons, chips, tiles */
+  --o2:inset 0 0 0 1.5px var(--line),0 0 18px var(--soft);   /* glowing panel, secondary button */
+  --o3:inset 0 0 0 1.5px var(--neon),0 0 14px var(--soft);   /* selected: tab, chip, pick, own row */
+  --sel:color-mix(in srgb,var(--neon) 22%,transparent);   /* fill of a selected tab or chip */
+  --row:rgba(255,255,255,.04);   /* a list row or tile at rest */
+  --float:color-mix(in srgb,var(--bg) 88%,transparent)}   /* toast, banner, preview card, bot check */
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;margin:0;padding:0}
 html,body{height:100%}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transition:background-color .45s}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--fb);overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transition:background-color .45s}
 canvas{position:fixed;inset:0;display:block}
 .hide{display:none!important}
+a{color:inherit;text-underline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -56,11 +67,11 @@ canvas{position:fixed;inset:0;display:block}
 /* centre column: score (with the multiplier badge beside it), combo pips, one sub line */
 .hc{grid-column:2;display:flex;flex-direction:column;align-items:center}
 .hsc{position:relative;display:flex}
-.hud #score{font:800 clamp(46px,14vw,64px)/1 Unbounded,system-ui,sans-serif;text-align:center;text-shadow:var(--tglow)}
+.hud #score{font:800 clamp(46px,14vw,64px)/1 var(--fd);text-align:center;text-shadow:var(--tglow)}
 .hud #hr{margin-top:7px;font-size:13px;letter-spacing:.02em;opacity:.72;white-space:nowrap}
 .hc:has(#score:empty) #hr{margin-top:20px}   /* warm-up: no score, line sits level with the pause button */
 /* Endless (step()): multiplier badge right of the score, pips = shapes in a row toward the next step */
-#hm{position:absolute;left:100%;top:calc(50% - 17px);margin-left:8px;padding:6px 8px 5px;border-radius:12px;font:800 21px/1 Unbounded,system-ui,sans-serif;--mc:var(--ink);color:var(--mc);text-shadow:0 0 6px var(--mc),0 0 16px var(--mc);box-shadow:inset 0 0 0 2px var(--mc),0 0 16px color-mix(in srgb,var(--mc) 55%,transparent)}
+#hm{position:absolute;left:100%;top:calc(50% - 17px);margin-left:8px;padding:6px 8px 5px;border-radius:12px;font:800 21px/1 var(--fd);--mc:var(--ink);color:var(--mc);text-shadow:0 0 6px var(--mc),0 0 16px var(--mc);box-shadow:inset 0 0 0 2px var(--mc),0 0 16px color-mix(in srgb,var(--mc) 55%,transparent)}
 /* a colour per step (playtest 12-17: the badge went unnoticed), the same as the step-up at the target (MC) */
 #hm.m2{--mc:#ffe066}#hm.m3{--mc:#ffa94d}#hm.m4{--mc:#ff7ad9}
 #hx{display:flex;gap:7px;margin-top:9px}
@@ -71,14 +82,14 @@ canvas{position:fixed;inset:0;display:block}
 body:has(#hint:not(.hide)) #hsw{opacity:0}
 #hs{width:40px;height:44px;opacity:.7;transition:opacity .3s,filter .3s}
 #hs.on{opacity:1;filter:drop-shadow(0 0 4px #7cc8ff) drop-shadow(0 0 12px #7cc8ff)}
-#hq{font:700 11px/1 Unbounded,system-ui,sans-serif;opacity:.9;min-height:11px}
+#hq{font:700 11px/1 var(--fd);opacity:.9;min-height:11px}
 .hud .up{animation:hxUp .45s cubic-bezier(.2,1.6,.4,1)}
 #hm.land{animation:hmLand .5s cubic-bezier(.2,1.6,.4,1)}
 .hud .bump{animation:bump .22s ease-out}
 @keyframes hmLand{from{transform:scale(2.1);filter:brightness(1.8)}to{transform:scale(1)}}
 @keyframes hxUp{from{transform:scale(1.7)}to{transform:scale(1)}}
 @keyframes bump{40%{transform:scale(1.09)}}
-#bPause{pointer-events:auto;margin-top:6px;min-height:0;width:44px;height:44px;padding:0;flex:none;flex-direction:row;gap:5px;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft)}
+#bPause{pointer-events:auto;margin-top:6px;flex:none;flex-direction:row;gap:5px}
 #bPause i{display:block;width:5px;height:16px;border-radius:2px;background:var(--ink)}
 .hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 40px);text-align:center;font-weight:600;font-size:16px;opacity:.9;pointer-events:none;padding:0 24px;animation:breathe 1.6s ease-in-out infinite}
 @keyframes breathe{50%{opacity:.45}}
@@ -87,8 +98,8 @@ body:has(#hint:not(.hide)) #hsw{opacity:0}
 <p class="hint hide" id="hint">Tap anywhere when the shapes line up</p>
 <style>
 /* warm-up banner: makes clear the tutorial is practice, not the Daily the player just picked */
-.banner{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 76px);transform:translateX(-50%);width:min(340px,calc(100% - 40px));display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 18px 13px;border-radius:18px;background:color-mix(in srgb,var(--bg) 82%,transparent);color:var(--ink);text-align:center;pointer-events:none;box-shadow:inset 0 0 0 1.5px var(--line),0 0 22px var(--soft);animation:drop .45s cubic-bezier(.3,1.4,.5,1)}
-.banner b{font:800 19px/1.2 Unbounded,system-ui,sans-serif}
+.banner{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 76px);transform:translateX(-50%);width:min(var(--col),calc(100% - 40px));display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 18px 13px;border-radius:var(--r3);background:var(--float);color:var(--ink);text-align:center;pointer-events:none;box-shadow:var(--o2);animation:drop .45s cubic-bezier(.3,1.4,.5,1)}
+.banner b{font:800 19px/1.2 var(--fd)}
 .banner small{font-size:14px;opacity:.85}
 @keyframes drop{from{transform:translate(-50%,-24px);opacity:0}}
 </style>
@@ -96,9 +107,9 @@ body:has(#hint:not(.hide)) #hsw{opacity:0}
 <style>
 /* first meeting (G.intro): a preview card, so the looping ghost reads as a demo, not as play. The run
    waits until "Got it" (playtest 12-18: taps seemed lost, and starting on its own came too soon) */
-.intro{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);transform:translateX(-50%);z-index:3;width:min(340px,calc(100% - 40px));display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 18px 16px;border-radius:20px;background:color-mix(in srgb,var(--bg) 82%,transparent);color:var(--ink);text-align:center;box-shadow:inset 0 0 0 1.5px var(--line),0 0 22px color-mix(in srgb,var(--neon) 25%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:rise .3s ease-out}
-.intro .tg{font:700 11px/1 Unbounded,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;opacity:.6}
-.intro b{font:800 21px/1.2 Unbounded,system-ui,sans-serif}
+.intro{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);transform:translateX(-50%);z-index:3;width:min(var(--col),calc(100% - 40px));display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 18px 16px;border-radius:var(--r3);background:var(--float);color:var(--ink);text-align:center;box-shadow:var(--o2);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:rise .3s ease-out}
+.intro .tg{font:700 11px/1 var(--fd);letter-spacing:.14em;text-transform:uppercase;opacity:.6}
+.intro b{font:800 21px/1.2 var(--fd)}
 .intro b .si{margin-right:.3em}
 .intro span{font-size:15px;opacity:.88;text-wrap:balance}
 .intro button{width:100%;margin-top:6px}
@@ -110,14 +121,14 @@ body:has(#intro:not(.hide)) #hsw,body:has(#intro:not(.hide)) #np{opacity:0}
 
 <style>
 .ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:calc(env(safe-area-inset-top) + 56px) 20px calc(env(safe-area-inset-bottom) + 28px)}
-h1{font:800 clamp(52px,17vw,76px)/1.05 Unbounded,system-ui,sans-serif;letter-spacing:-.02em}
+h1{font:800 clamp(52px,17vw,76px)/1.05 var(--fd);letter-spacing:-.02em}
 .sub{font-size:17px;opacity:.92;margin-top:8px;text-wrap:balance}
-.btns{display:flex;flex-direction:column;gap:14px;width:min(360px,100%)}
-button{font:inherit;color:inherit;border:0;cursor:pointer;border-radius:20px;min-height:56px;padding:14px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .08s,box-shadow .08s}
-button span{font:600 18px/1.2 Unbounded,system-ui,sans-serif}
+.btns{display:flex;flex-direction:column;gap:14px;width:min(var(--col),100%)}
+button{font:inherit;color:inherit;border:0;cursor:pointer;border-radius:var(--r3);min-height:56px;padding:14px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .08s,box-shadow .08s}
+button span{font:600 18px/1.2 var(--fd)}
 button small{font-size:14px;opacity:.8;margin-top:3px}
 .b1{background:color-mix(in srgb,var(--neon) 18%,transparent);color:var(--ink);text-shadow:0 0 12px var(--neon);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--neon) 55%,#fff),0 0 0 1px var(--neon),0 0 24px color-mix(in srgb,var(--neon) 55%,transparent),inset 0 0 20px color-mix(in srgb,var(--neon) 40%,transparent)}
-.b2{background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line),0 0 14px var(--soft)}
+.b2{background:var(--panel);color:var(--ink);box-shadow:var(--o2)}
 .b1:active,.b2:active{transform:scale(.97);filter:brightness(1.3)}
 h1,.big,.pt,.hud #score{text-shadow:var(--tglow)}   /* titles and scores: neon lettering */
 .b3{background:none;min-height:44px;text-decoration:underline;text-underline-offset:4px;font-weight:600}
@@ -144,7 +155,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
    the bottom; the menu keeps room for it so the centred buttons never overlap it */
 #menu{padding-bottom:calc(env(safe-area-inset-bottom) + 96px)}
 @media (max-height:700px){.logo{width:76px;margin-bottom:8px}#menu{gap:28px}#menu .b1,#menu .b2{min-height:72px}}
-.bmc{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 38px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft);color:var(--ink);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
+.bmc{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 38px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:var(--panel);box-shadow:var(--o1);color:var(--ink);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
 .bmc:active{transform:translateX(-50%) scale(.96)}
 .bmc:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 /* privacy policy and imprint (privacy.html): a quiet text link under the coffee link */
@@ -154,9 +165,9 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 /* menu: Leaderboard and Achievements are two quiet tiles under the mode buttons (icon + count or
    rank on top, label below); How to play is the "?" in the top-left corner */
 .duo{display:flex;gap:12px}
-.duo button{flex:1;min-height:64px;padding:9px 8px;gap:3px;border-radius:18px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft);font-size:14px;font-weight:600;line-height:1.2}
+.duo button{flex:1;min-height:64px;padding:9px 8px;gap:3px;border-radius:var(--r3);background:var(--panel);box-shadow:var(--o1);font-size:14px;font-weight:600;line-height:1.2}
 .duo button:active{transform:scale(.97);filter:brightness(1.3)}
-.duo b{display:flex;align-items:center;gap:6px;font:600 13px/1 Unbounded,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.duo b{display:flex;align-items:center;gap:6px;font:600 13px/1 var(--fd);font-variant-numeric:tabular-nums}
 .duo svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px var(--neon))}
 .duo .dot{width:7px;height:7px;margin-left:1px}
 .duo:has(#bMutM:not(.hide)) button{padding:9px 4px;font-size:13px}   /* three tiles once a mutator is unlocked */
@@ -165,7 +176,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px var(--soft),0 0 10px var(--neon)}
 </style>
 <section class="ov" id="menu">
-  <button id="bHow" aria-label="Practice"><svg data-ui="help"></svg></button>
+  <button class="cb" id="bHow" aria-label="Practice"><svg data-ui="help"></svg></button>
   <div id="coach" class="hide" aria-hidden="true">Warm-up &amp; practice</div>
   <div><div class="logo" id="logo"></div><h1>Pulse</h1><p class="sub">A one-tap timing game.</p></div>
   <div class="btns">
@@ -181,15 +192,15 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 <style>
 #end{justify-content:center;gap:clamp(14px,2.8vh,22px)}
 .lab{font-weight:600;font-size:16px}
-.big{font:800 clamp(64px,22vw,104px)/1 Unbounded,system-ui,sans-serif;letter-spacing:-.03em}
-.grid{display:grid;grid-template-columns:repeat(5,34px);gap:8px;padding:14px;background:var(--panel);border-radius:20px;box-shadow:inset 0 0 0 1.5px var(--line),0 0 22px var(--soft)}
+.big{font:800 clamp(64px,22vw,104px)/1 var(--fd);letter-spacing:-.03em}
+.grid{display:grid;grid-template-columns:repeat(5,34px);gap:8px;padding:14px;background:var(--panel);border-radius:var(--r3);box-shadow:var(--o2)}
 .grid i{display:block;width:34px;height:34px;border-radius:9px;box-shadow:0 0 12px currentColor,inset 0 0 0 1.5px rgba(255,255,255,.45)}
 /* end screen: the grid and the grade tally are one panel; the tally is four columns, count in the
    grade's colour over a small label, so the grid explains itself without a sentence of stats */
-.res{display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 14px 10px;background:var(--panel);border-radius:20px;box-shadow:inset 0 0 0 1.5px var(--line),0 0 22px var(--soft)}
+.res{width:min(var(--col),100%);display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 14px 10px;background:var(--panel);border-radius:var(--r3);box-shadow:var(--o2)}
 .res .grid{padding:0;background:none;box-shadow:none;border-radius:0}
 .tally{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-self:stretch;padding-top:9px;border-top:1px solid var(--soft)}
-.tally b{display:block;font:800 17px/1.1 Unbounded,system-ui,sans-serif;text-shadow:0 0 10px currentColor}
+.tally b{display:block;font:800 17px/1.1 var(--fd);text-shadow:0 0 10px currentColor}
 .tally small{display:block;font-size:12px;opacity:.7;margin-top:3px}
 .tally .z{opacity:.35}
 /* the timing type sits in the panel as its last line, not a pill of its own (end screen was crowded) */
@@ -197,29 +208,36 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 /* short phones: a smaller score and tighter buttons, so the stats question fits too */
 @media (max-height:700px){#end{gap:12px}#end .big{font-size:60px}#end .btns{gap:10px}#end .b1,#end .b2{min-height:50px;padding:10px 20px}#eAsk{padding:8px 12px 0;font-size:13px}}
 /* end screen: the one-time question for anonymous stats (after an Endless run into level 3), a quiet panel under the buttons */
-#eAsk{width:min(360px,100%);padding:12px 14px 4px;border-radius:18px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft);font-size:14px;line-height:1.4;text-wrap:pretty}
-#eAsk a{color:inherit;text-underline-offset:3px;opacity:.8}
+#eAsk{width:min(var(--col),100%);padding:12px 14px 4px;border-radius:var(--r3);background:var(--panel);box-shadow:var(--o1);font-size:14px;line-height:1.4;text-wrap:pretty}
+#eAsk a{opacity:.8}
 #eAsk .row{display:flex;justify-content:center;gap:8px}
 #eAsk p:only-child{padding-bottom:8px}   /* short screens: the end screen's buttons stay clear of the score */
-.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 13px 7px;border-radius:999px;font-weight:600;font-size:15px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 13px 7px;border-radius:999px;font-weight:600;font-size:15px;background:var(--panel);box-shadow:var(--o1)}
 .nb{font-weight:700;text-shadow:0 0 10px var(--neon)}
-textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,sans-serif;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft);color:var(--ink);border:0;border-radius:14px;padding:10px 12px;resize:none;user-select:text;-webkit-user-select:text}
+textarea{width:min(var(--col),100%);height:92px;font:15px/1.4 var(--fb);background:var(--panel);box-shadow:var(--o1);color:var(--ink);border:0;border-radius:var(--r2);padding:10px 12px;resize:none;user-select:text;-webkit-user-select:text}
 </style>
 <style>
 #pause{justify-content:center;gap:32px}
 /* every screen above the field (pause, end, achievements, leaderboard) sits on the same frosted
    glass: the field (or the frozen run) shows through blurred; only the menu shows it sharp */
-#pause,#end,#ach,#lb,#mut,#prac{background:color-mix(in srgb,var(--bg) 80%,transparent)}
+#pause,#end,.sheet{background:color-mix(in srgb,var(--bg) 80%,transparent)}
 @supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){
-  #pause,#end,#ach,#lb,#mut,#prac{background:color-mix(in srgb,var(--bg) 52%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}}
+  #pause,#end,.sheet{background:color-mix(in srgb,var(--bg) 52%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}}
 /* scrolling sheets: a strip under the corner buttons, so the list fades out instead of running
    under them (sticky inside the scroller, in place of the top padding) */
-#ach::before,#lb::before,#mut::before,#prac::before{content:'';position:sticky;top:0;z-index:3;flex:none;align-self:stretch;height:calc(env(safe-area-inset-top) + 72px);margin:0 -20px;background:linear-gradient(color-mix(in srgb,var(--bg) 92%,transparent) 62%,transparent);pointer-events:none}
+.sheet::before{content:'';position:sticky;top:0;z-index:3;flex:none;align-self:stretch;height:calc(env(safe-area-inset-top) + 72px);margin:0 -20px;background:linear-gradient(color-mix(in srgb,var(--bg) 92%,transparent) 62%,transparent);pointer-events:none}
 /* every screen change is a circle growing out of where it was triggered: go() in JS runs it as a
    View Transition and animates the new view's clip-path; the old view stays put underneath */
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 .vt body{transition:none}   /* the circle brings the new colour; no fade inside it */
-.pt{font:800 clamp(40px,13vw,60px)/1.05 Unbounded,system-ui,sans-serif;letter-spacing:-.02em;margin-top:4px}
+.pt{font:800 clamp(40px,13vw,60px)/1.05 var(--fd);letter-spacing:-.02em;margin-top:4px}
+/* sheets (leaderboard, achievements, mutators, practice): one scrolling column, the same for all:
+   title, tabs or chips, one sub line, the content, Back. Everything in it spans the column (--col) */
+.sheet{justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;padding-top:0}
+.sheet .in{width:min(var(--col),100%);display:flex;flex-direction:column;gap:10px;text-align:left}
+.sheet .pt{font-size:clamp(30px,9vw,44px);text-align:center;margin-bottom:6px}
+.sheet .in>.sub{text-align:center;margin:0 0 4px;font-size:15px}
+.sheet .btns{width:100%;margin:22px 0 0}
 </style>
 <section class="ov hide" id="pause">
   <div><p class="lab" id="pLab">Daily Challenge</p><h2 class="pt">Paused</h2><p class="sub" id="pSub"></p></div>
@@ -245,43 +263,38 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 </section>
 <style>
 /* online leaderboard: a scrolling sheet like the achievements screen */
-#lb{justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;padding-top:0}
-#lb .in{width:min(440px,100%);display:flex;flex-direction:column;gap:10px;text-align:left}
-#lb .pt{font-size:clamp(30px,9vw,44px);text-align:center;margin-bottom:6px}
-#lbS{text-align:center;margin:2px 0 4px;font-size:15px;min-height:1.5em}
-.lbl{list-style:none;display:flex;flex-direction:column;gap:6px}
-.lbl li{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:14px;background:rgba(255,255,255,.04);font-variant-numeric:tabular-nums}
-.lbl li.me{background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--neon),0 0 14px var(--soft)}
+#lbS{min-height:1.5em}
+.lbl{list-style:none;display:flex;flex-direction:column;gap:8px}
+.lbl li{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:var(--r2);background:var(--row);font-variant-numeric:tabular-nums}
+.lbl li.me{background:var(--panel);box-shadow:var(--o3)}
 .lbl .rk{flex:none;min-width:2.2em;font-weight:600;opacity:.8;text-align:right}
 .lbl .nm{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lbl .sc{flex:none;min-width:3.6em;text-align:right;font:600 15px/1.2 Unbounded,system-ui,sans-serif}
+.lbl .sc{flex:none;min-width:3.6em;text-align:right;font:700 15px/1.2 var(--fd)}
 .lbl .mini{margin:0;gap:min(2px,.4vw)}.lbl .mini i{width:min(8px,1.75vw);height:min(8px,1.75vw);border-radius:2px;box-shadow:none}
 .lbl small{flex:none;font-size:13px;opacity:.8}
 .lbl .gap{justify-content:center;background:none;opacity:.6;padding:0}
-#lbJ{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:18px;background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--line),0 0 14px var(--soft)}
-#lbJ input{font:600 17px "DM Sans",system-ui,sans-serif;color:var(--ink);background:rgba(0,0,0,.25);border:0;border-radius:12px;padding:12px 14px;box-shadow:inset 0 0 0 1.5px var(--line);user-select:text;-webkit-user-select:text}
+#lbJ{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:var(--r3);background:var(--panel);box-shadow:var(--o2)}
+#lbJ input{font:600 17px var(--fb);color:var(--ink);background:rgba(0,0,0,.25);border:0;border-radius:var(--r1);padding:12px 14px;box-shadow:inset 0 0 0 1.5px var(--line);user-select:text;-webkit-user-select:text}
 #lbJ input:focus{outline:2px solid var(--neon)}
 #lbJ small,#lbW{font-size:13px;opacity:.85;text-align:center}
-#lbJ a,#lbW a{color:inherit;text-underline-offset:3px}
 #lbW button{display:inline;background:none;min-height:0;padding:0 2px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
-#lb .btns{margin:22px auto 0}
-#lbF,#prD{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#lbF,#prD{display:flex;flex-wrap:wrap;gap:8px}   /* filter chips: the groups fill the column, like the tabs */
 #lbF:empty{display:none}
 #lbF.rsv:empty{display:block;height:38px}   /* the chips' place, kept while the first board loads */
-#lbF span,#prD span{display:flex;gap:2px;padding:3px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--soft)}
-#lbF button,#prD button{min-height:32px;padding:4px 12px;border-radius:999px;background:none;flex-direction:row;font-size:13px;font-weight:600;white-space:nowrap}
-#lbF button[aria-pressed="true"],#prD button[aria-pressed="true"]{background:color-mix(in srgb,var(--neon) 22%,transparent);box-shadow:inset 0 0 0 1.5px var(--neon)}
+#lbF span,#prD span{flex:1 1 auto;display:flex;gap:2px;padding:3px;border-radius:999px;box-shadow:var(--o1)}
+#lbF button,#prD button{flex:1 1 auto;min-height:32px;padding:4px 12px;border-radius:999px;background:none;flex-direction:row;font-size:13px;font-weight:600;white-space:nowrap}
+#lbF button[aria-pressed="true"],#prD button[aria-pressed="true"]{background:var(--sel);box-shadow:var(--o3)}
 .lbl .fl{margin-right:7px}
 .lbl .mu{display:block;font-size:11px;line-height:1.2;letter-spacing:.05em;opacity:1}   /* mutators of an Endless run, as emoji under the name */
 /* challenges: a swords button at the end of each Endless row that can be challenged, with the
    number of challengers once there are some; the challenge view (LBT 'c') puts the run on top */
-.lbl .cx{flex:none;min-height:0;width:auto;min-width:36px;height:32px;padding:0 7px;margin:-4px -8px -4px -2px;border-radius:10px;flex-direction:row;gap:3px;background:none;box-shadow:inset 0 0 0 1px var(--soft);font-size:12px;font-weight:600}
-.lbl .cx.on{box-shadow:inset 0 0 0 1.5px var(--neon),0 0 10px var(--soft)}
+.lbl .cx{flex:none;min-height:0;width:auto;min-width:36px;height:32px;padding:0 7px;margin:-4px -8px -4px -2px;border-radius:var(--r1);flex-direction:row;gap:3px;background:none;box-shadow:var(--o1);font-size:12px;font-weight:600}
+.lbl .cx.on{box-shadow:var(--o3)}
 .lbl .cx:active{transform:scale(.94);filter:brightness(1.3)}
 .sw2{width:16px;height:16px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px var(--neon))}
 .lbl .cx .sw2{width:19px;height:19px;stroke-width:1.8}
 .lbl .nm .sw2{width:13px;height:13px;margin-right:6px;vertical-align:-1px}
-#lbC{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:16px 14px;border-radius:20px;background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--line),0 0 22px var(--soft)}
+#lbC{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:16px 14px;border-radius:var(--r3);background:var(--panel);box-shadow:var(--o2)}
 #lbC .lab{display:flex;align-items:center;gap:7px}
 #lbC .big{font-size:clamp(52px,17vw,76px)}
 #lbC .btns{margin:8px 0 0;width:100%;gap:10px}
@@ -311,8 +324,8 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 #lbCs{position:relative}
 #lbCs .ld{position:absolute;left:50%;top:50%;translate:-50% -50%;width:1.4em;height:1.4em;stroke-width:1.5}
 </style>
-<section class="ov hide" id="lb">
-  <button id="bLbX" aria-label="Back"><svg data-ui="back"></svg></button>
+<section class="ov sheet hide" id="lb">
+  <button class="cb" id="bLbX" aria-label="Back"><svg data-ui="back"></svg></button>
   <div class="in">
     <h2 class="pt" id="lbH">Leaderboard</h2>
     <div id="lbC" class="hide"><p class="lab"><svg class="sw2" data-ui="swords"></svg><span id="lbCn"></span></p><div class="big" id="lbCs"></div><p class="sub" id="lbCh"></p>
@@ -328,61 +341,58 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 </section>
 <style>
 /* achievements + looks: a scrolling sheet on the neon field; picking a theme recolours it at once */
-#ach{justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;padding-top:0}
-#ach .in{width:min(440px,100%);display:flex;flex-direction:column;gap:10px;text-align:left}
-#ach .head{text-align:center;margin-bottom:6px}
-#ach .pt{font-size:clamp(30px,9vw,44px)}
 #pkB{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-#ach h3{font:600 15px/1.2 Unbounded,system-ui,sans-serif;margin-top:16px;opacity:.92}
-#bBack,#bLbX,#bHow,#bMutX,#bPrX{position:fixed;top:calc(env(safe-area-inset-top) + 16px);left:20px;z-index:5;min-height:0;width:44px;height:44px;padding:0;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft)}
+#ach h3{font:600 15px/1.2 var(--fd);margin-top:16px;opacity:.92}
+/* corner buttons (back, ?, music; the pause button in the HUD looks the same) */
+.cb,#bPause{min-height:0;width:44px;height:44px;padding:0;border-radius:var(--r2);background:var(--panel);box-shadow:var(--o1)}
+.cb{position:fixed;top:calc(env(safe-area-inset-top) + 16px);left:20px;z-index:5}
+.cb.r{left:auto;right:20px}
 #bHow circle{fill:var(--ink);stroke:none}
-#bBack svg,#bLbX svg,#bHow svg,#bMutX svg,#bPrX svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.cb svg{width:22px;height:22px;stroke:var(--ink);stroke-width:2.4}
 .picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.pk{min-height:0;padding:10px 4px 8px;border-radius:16px;background:var(--panel);gap:6px;font-size:12px;font-weight:600;line-height:1.2}
+.pk{min-height:0;padding:10px 4px 8px;border-radius:var(--r2);background:var(--row);gap:6px;font-size:12px;font-weight:600;line-height:1.2}
 .pk .sw{position:relative;display:block;width:44px;height:44px;border-radius:50%;box-shadow:0 0 14px var(--soft)}
-.pk .sw canvas{position:static;display:block;width:100%;height:100%;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 1px var(--soft)}
-.pk.on,.jk.on{box-shadow:inset 0 0 0 2px var(--neon),0 0 16px var(--soft)}
+.pk .sw canvas{position:static;display:block;width:100%;height:100%;border-radius:50%;background:var(--bg);box-shadow:var(--o1)}
+.pk.on,.jk.on{box-shadow:var(--o3)}
 .pk.lock{opacity:.55}
 .pk.lock .sw::after{content:'';position:absolute;inset:0;border-radius:50%;background:rgba(0,0,0,.5)}
 .pk .lk{position:absolute;z-index:1;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;color:var(--ink)}
 .jb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.jk{min-height:44px;padding:8px 12px;border-radius:14px;background:var(--panel);flex-direction:row;justify-content:flex-start;gap:8px;font-size:14px;font-weight:600;line-height:1.2;text-align:left}
+.jk{min-height:44px;padding:8px 12px;border-radius:var(--r2);background:var(--row);flex-direction:row;justify-content:flex-start;gap:8px;font-size:14px;font-weight:600;line-height:1.2;text-align:left}
 .jk.lock{opacity:.55}
 .jk svg{flex:none;width:16px;height:16px;color:var(--ink)}
 #pkH{min-height:1.5em;font-size:14px;opacity:.9;text-align:center}
 .alist{list-style:none;display:flex;flex-direction:column;gap:8px}
-.alist li{display:flex;gap:12px;align-items:center;padding:10px 14px 10px 10px;border-radius:16px;background:rgba(255,255,255,.04)}
-.alist li.got{background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--line),0 0 14px var(--soft)}
+.alist li{display:flex;gap:12px;align-items:center;padding:10px 14px 10px 10px;border-radius:var(--r2);background:var(--row)}
+.alist li.got{background:var(--panel);box-shadow:var(--o2)}
 .alist .ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:19px;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ink) 40%,transparent);opacity:.7}
 .ui{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}   /* icons of UI (ui()) */
 .si{width:1.2em;height:1.2em;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.25em}   /* icons of ICO (svgI()) */
 .ic .si{width:24px;height:24px;vertical-align:0}
 .alist .got .ic{background:var(--ink);color:var(--bg);box-shadow:0 0 0 2px var(--neon),0 0 14px var(--neon);opacity:1}
 .alist .tx{flex:1}
-.alist b{display:block;font:600 15px/1.25 Unbounded,system-ui,sans-serif}
+.alist b{display:block;font:600 15px/1.25 var(--fd)}
 .alist small{display:block;font-size:13px;opacity:.85;line-height:1.35}
 .alist .rw{opacity:1;font-weight:600}
 .pr{display:flex;align-items:center;gap:10px;margin-top:6px}
 .pr small{flex:none;font-weight:600;font-variant-numeric:tabular-nums}
 .bar{flex:1;display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.1)}
 .bar i{display:block;height:100%;border-radius:3px;background:var(--ink);box-shadow:0 0 0 1px var(--neon),0 0 10px var(--neon)}
-.tabs{display:flex;gap:4px;padding:4px;border-radius:18px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft)}
-.tabs button{flex:1 1 auto;min-height:42px;padding:8px 10px;border-radius:14px;background:transparent;flex-direction:row;gap:6px;font:600 clamp(11px,3.4vw,13px)/1.1 Unbounded,system-ui,sans-serif;white-space:nowrap}
-.tabs button[aria-selected="true"]{background:color-mix(in srgb,var(--neon) 22%,transparent);text-shadow:0 0 10px var(--neon);box-shadow:inset 0 0 0 1.5px var(--neon),0 0 14px var(--soft)}
+.tabs{display:flex;gap:4px;padding:4px;border-radius:calc(var(--r2) + 4px);background:var(--panel);box-shadow:var(--o1)}
+.tabs button{flex:1 1 auto;min-height:42px;padding:8px 10px;border-radius:var(--r2);background:transparent;flex-direction:row;gap:6px;font:600 clamp(11px,3.4vw,13px)/1.1 var(--fd);white-space:nowrap}
+.tabs button[aria-selected="true"]{background:var(--sel);text-shadow:0 0 10px var(--neon);box-shadow:var(--o3)}
 .tabs .dot,.alist .dot,.jk .dot{background:currentColor;box-shadow:none;width:8px;height:8px}
-#aSub{text-align:center;margin:2px 0 4px;font-size:15px}
 .alist b .dot{margin-left:8px;vertical-align:2px}
 .pk{position:relative}
 .pk .dot{position:absolute;top:7px;right:7px}
 .jk .dot{margin-left:auto}
 #tabL h3:first-child{margin-top:4px}
-#ach .btns{margin:22px auto 0}
 /* stats tab: tiles, two small bar charts, then one row per kind of shape */
 #tabS h3:first-child{margin-top:4px}
 #tabS .alist{margin-top:8px}
 .sg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
-.sg span{padding:10px 6px 9px;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft);text-align:center}
-.sg b{display:block;font:700 19px/1.1 Unbounded,system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 0 10px var(--neon)}
+.sg span{padding:10px 6px 9px;border-radius:var(--r2);background:var(--panel);box-shadow:var(--o1);text-align:center}
+.sg b{display:block;font:700 19px/1.1 var(--fd);font-variant-numeric:tabular-nums;text-shadow:0 0 10px var(--neon)}
 .sg small{display:block;font-size:12px;opacity:.75;margin-top:4px}
 .sch{display:flex;align-items:flex-end;justify-content:center;gap:4px;height:64px;margin-top:10px;padding:0 2px;border-bottom:1px solid var(--soft)}
 .sch i{flex:1;max-width:22px;min-height:2px;border-radius:3px 3px 0 0;background:color-mix(in srgb,var(--neon) 40%,transparent);box-shadow:inset 0 2px 0 var(--ink),0 0 10px var(--soft)}
@@ -392,28 +402,28 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 .gs{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:12px;gap:2px}
 .gs i{display:block;box-shadow:0 0 8px currentColor}
 #tabS .tally{border-top:0;padding-top:6px;text-align:center}
-.alist .ac{flex:none;font:700 15px/1 Unbounded,system-ui,sans-serif;font-variant-numeric:tabular-nums}
-.alist .ac small{display:block;font:400 11px/1 "DM Sans",system-ui,sans-serif;opacity:.65;margin-top:4px;text-align:right}
+.alist .ac{flex:none;font:700 15px/1 var(--fd);font-variant-numeric:tabular-nums}
+.alist .ac small{display:block;font:400 11px/1 var(--fb);opacity:.65;margin-top:4px;text-align:right}
 .alist li.wk{flex-wrap:wrap;box-shadow:inset 0 0 0 1.5px var(--line)}
-.alist .pg{flex-basis:100%;min-height:38px;margin-top:2px;border-radius:12px;background:color-mix(in srgb,var(--neon) 22%,transparent);box-shadow:inset 0 0 0 1.5px var(--neon);flex-direction:row;gap:8px;font:600 13px/1 Unbounded,system-ui,sans-serif}
+.alist .pg{flex-basis:100%;min-height:38px;margin-top:2px;border-radius:var(--r1);background:var(--sel);box-shadow:var(--o3);flex-direction:row;gap:8px;font:600 13px/1 var(--fd)}
 .alist .pg:active{transform:scale(.98)}
 .snone{text-align:center;opacity:.8;margin-top:24px}
 .dnote{text-align:center;font-size:13px;margin:8px 0 0;opacity:.85}
 /* unlock toast: drops in under the HUD, one at a time */
-.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 76px);transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 40px);padding:10px 18px 11px 10px;border-radius:18px;background:color-mix(in srgb,var(--bg) 88%,transparent);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line),0 0 24px var(--soft);pointer-events:none;animation:drop .45s cubic-bezier(.3,1.4,.5,1);transition:opacity .25s,transform .25s}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 76px);transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 40px);padding:10px 18px 11px 10px;border-radius:var(--r3);background:var(--float);color:var(--ink);box-shadow:var(--o2);pointer-events:none;animation:drop .45s cubic-bezier(.3,1.4,.5,1);transition:opacity .25s,transform .25s}
 .toast.out{opacity:0;transform:translate(-50%,-14px)}
 .toast.lo{top:calc(env(safe-area-inset-top) + 122px)}   /* during a run: below the score, pips and sub line */
 /* Turnstile, only when Cloudflare wants a click before a post (tsToken()) */
-#ts{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);z-index:7;width:min(340px,calc(100% - 40px));padding:12px 12px 10px;border-radius:18px;background:color-mix(in srgb,var(--bg) 92%,transparent);box-shadow:inset 0 0 0 1.5px var(--line),0 0 24px var(--soft);text-align:center}
+#ts{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);z-index:7;width:min(var(--col),calc(100% - 40px));padding:12px 12px 10px;border-radius:var(--r3);background:var(--float);box-shadow:var(--o2);text-align:center}
 #ts small{display:block;margin-top:6px;font-size:12px;font-weight:600;opacity:.8}
 .toast .ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);box-shadow:0 0 14px var(--neon);font-size:19px}
-.toast b{display:block;font:800 16px/1.2 Unbounded,system-ui,sans-serif}
+.toast b{display:block;font:800 16px/1.2 var(--fd)}
 .toast small{display:block;font-size:13px;font-weight:600;opacity:.8}
 </style>
-<section class="ov hide" id="ach">
-  <button id="bBack" aria-label="Back"><svg data-ui="back"></svg></button>
+<section class="ov sheet hide" id="ach">
+  <button class="cb" id="bBack" aria-label="Back"><svg data-ui="back"></svg></button>
   <div class="in">
-    <div class="head"><h2 class="pt" id="achT">Achievements</h2></div>
+    <h2 class="pt" id="achT">Achievements</h2>
     <div class="tabs" role="tablist"><button role="tab" data-tab="a">Achievements</button><button role="tab" data-tab="l">Looks</button><button role="tab" data-tab="m">Music</button><button role="tab" data-tab="s">Stats</button></div>
     <p class="sub" id="aSub"></p>
     <div class="tab" id="tabA"><ul class="alist" id="aList"></ul></div>
@@ -426,28 +436,23 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 </section>
 <style>
 /* mutators: risks for Endless, each a switch row; the total bonus sits on the Play button */
-#mut{justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;padding-top:0}
-#mut .in{width:min(440px,100%);display:flex;flex-direction:column;gap:10px;text-align:left}
-#mut .pt{font-size:clamp(30px,9vw,44px);text-align:center}
-#mSub{text-align:center;margin:0 0 6px;font-size:15px}
 .mlist{list-style:none;display:flex;flex-direction:column;gap:8px}
-.mlist button{width:100%;min-height:0;padding:11px 14px 11px 10px;border-radius:16px;background:rgba(255,255,255,.04);flex-direction:row;justify-content:flex-start;gap:12px;text-align:left}
-.mlist button[aria-checked="true"]{background:var(--panel);box-shadow:inset 0 0 0 2px var(--neon),0 0 16px var(--soft)}
+.mlist button{width:100%;min-height:0;padding:11px 14px 11px 10px;border-radius:var(--r2);background:var(--row);flex-direction:row;justify-content:flex-start;gap:12px;text-align:left}
+.mlist button[aria-checked="true"]{background:var(--panel);box-shadow:var(--o3)}
 .mlist .ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:19px;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ink) 40%,transparent)}
 .mlist [aria-checked="true"] .ic{box-shadow:0 0 0 2px var(--neon),0 0 14px var(--neon)}
 .mlist .tx{flex:1}
-.mlist b{display:block;font:600 15px/1.25 Unbounded,system-ui,sans-serif}
-.mlist .tx{font:400 13px/1.35 "DM Sans",system-ui,sans-serif}
+.mlist b{display:block;font:600 15px/1.25 var(--fd)}
+.mlist .tx{font:400 13px/1.35 var(--fb)}
 .mlist small{display:block;font-size:13px;opacity:.85;line-height:1.35;margin:0}
-.mlist .pc{flex:none;font:700 14px/1 Unbounded,system-ui,sans-serif;opacity:.6}
+.mlist .pc{flex:none;font:700 15px/1 var(--fd);opacity:.6}
 .mlist [aria-checked="true"] .pc{opacity:1;text-shadow:0 0 10px var(--neon)}
 .mlist .lock{opacity:.55}
 .mlist .lock .ic svg{width:18px;height:18px;color:var(--ink)}
 .mlist b .dot{margin-left:8px;vertical-align:2px;background:currentColor;box-shadow:none;width:8px;height:8px}
-#mut .btns{margin:18px auto 0}
 </style>
-<section class="ov hide" id="mut">
-  <button id="bMutX" aria-label="Back"><svg data-ui="back"></svg></button>
+<section class="ov sheet hide" id="mut">
+  <button class="cb" id="bMutX" aria-label="Back"><svg data-ui="back"></svg></button>
   <div class="in">
     <h2 class="pt">Mutators</h2>
     <p class="sub" id="mSub">Harder Endless runs, more points</p>
@@ -457,48 +462,40 @@ textarea{width:min(360px,100%);height:92px;font:15px/1.4 "DM Sans",system-ui,san
 </section>
 <style>
 /* practice: the warm-up, then one row per kind of shape (PT); kinds not met yet are locked */
-#prac{justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;padding-top:0}
-#prac .in{width:min(440px,100%);display:flex;flex-direction:column;gap:10px;text-align:left}
-#prac .pt{font-size:clamp(30px,9vw,44px);text-align:center}
-#prSub{text-align:center;margin:0 0 6px;font-size:15px}
-#prD{margin:0 0 8px}   /* Practice difficulty: chips like the leaderboard's */
-.mlist .go{flex:none;font:700 13px/1 Unbounded,system-ui,sans-serif;opacity:.7}
-.mlist .seen .ic{box-shadow:0 0 0 2px var(--neon),0 0 12px var(--soft);font-family:"DM Sans",system-ui,sans-serif;font-weight:700}
+.mlist .go{flex:none;font:700 13px/1 var(--fd);opacity:.7}
+.mlist .seen .ic{box-shadow:0 0 0 2px var(--neon),0 0 12px var(--soft);font-family:var(--fb);font-weight:700}
 #bHow{overflow:visible}
 #bHow .dot{position:absolute;top:-3px;right:-3px;width:10px;height:10px}
 /* onboarding: once, on the first menu after the warm-up, a label points at the ? (pulse_ob.h) */
-#coach{position:fixed;top:calc(env(safe-area-inset-top) + 72px);left:12px;z-index:5;height:44px;display:flex;align-items:center;padding:0 14px;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--line),0 0 18px var(--soft);font-weight:600;font-size:14px;white-space:nowrap;pointer-events:none;animation:coach .5s ease-out .5s both}
+#coach{position:fixed;top:calc(env(safe-area-inset-top) + 72px);left:12px;z-index:5;height:44px;display:flex;align-items:center;padding:0 14px;border-radius:var(--r2);background:var(--panel);box-shadow:var(--o2);font-weight:600;font-size:14px;white-space:nowrap;pointer-events:none;animation:coach .5s ease-out .5s both}
 #coach::before{content:"";position:absolute;top:-7px;left:23px;border:7px solid transparent;border-top:0;border-bottom-color:var(--neon);filter:drop-shadow(0 0 4px var(--neon))}
 @keyframes coach{from{opacity:0;transform:translateY(-8px)}}
 #bHow.pulse{animation:hpulse 1.6s ease-in-out .5s 3}
 @keyframes hpulse{50%{box-shadow:inset 0 0 0 1.5px var(--neon),0 0 22px var(--neon)}}
-#prac .btns{margin:18px auto 0}
 </style>
-<section class="ov hide" id="prac">
-  <button id="bPrX" aria-label="Back"><svg data-ui="back"></svg></button>
+<section class="ov sheet hide" id="prac">
+  <button class="cb" id="bPrX" aria-label="Back"><svg data-ui="back"></svg></button>
   <div class="in">
     <h2 class="pt">Practice</h2>
-    <p class="sub" id="prSub"></p>
     <div id="prD" role="group" aria-label="Difficulty"></div>
+    <p class="sub" id="prSub"></p>
     <ul class="mlist" id="prList"></ul>
-    <div class="btns"><button class="b3" id="bPrB">Back</button></div>
+    <div class="btns"><button class="b2" id="bPrB"><span>Back</span></button></div>
   </div>
 </section>
 <div id="ts" class="hide"><div id="tsW"></div><small>Quick check before your score is posted</small></div>
 <div class="toast hide" id="toast" role="status"><span class="ic" aria-hidden="true" id="toI">★</span><span><b id="toT"></b><small id="toS"></small></span></div>
-<button id="bMus" class="hide" aria-label="Music" aria-pressed="true"><svg data-ui="mus"></svg></button>
+<button id="bMus" class="cb r hide" aria-label="Music" aria-pressed="true"><svg data-ui="mus"></svg></button>
 <button id="np" class="hide" aria-label="Now playing"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><b id="npT"></b></button>
 <style>
 /* music toggle: corner icon on menu, pause and end screens (in play the HUD owns the corners) */
-#bMus{position:fixed;top:calc(env(safe-area-inset-top) + 16px);right:20px;z-index:5;min-height:0;width:44px;height:44px;padding:0;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft)}
-#bMus svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #bMus circle{fill:var(--ink)}
 #bMus .x{display:none}
 #bMus[aria-pressed="false"]{opacity:.6}
 #bMus[aria-pressed="false"] .x{display:inline}
 /* now playing: song name at the bottom edge. In a run it is only a label (the whole screen is the
    tap target); on menu and pause it is a button that opens the jukebox */
-#np{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);z-index:4;min-height:0;max-width:calc(100% - 40px);padding:7px 14px 7px 12px;border-radius:999px;flex-direction:row;gap:9px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--soft);font-size:13px;font-weight:600;white-space:nowrap}
+#np{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);z-index:4;min-height:0;max-width:calc(100% - 40px);padding:7px 14px 7px 12px;border-radius:999px;flex-direction:row;gap:9px;background:var(--panel);box-shadow:var(--o1);font-size:13px;font-weight:600;white-space:nowrap}
 #np b{overflow:hidden;text-overflow:ellipsis;font-weight:600}
 #np[data-at="play"]{pointer-events:none;background:none;box-shadow:none;opacity:.55}
 #np[data-at="menu"],#np[data-at="pause"]{top:calc(env(safe-area-inset-top) + 21px);bottom:auto;max-width:calc(100% - 176px)}
@@ -1678,7 +1675,7 @@ function picks(){
   const j=jbox(),NOTE=ui('note');
   $('pkM').innerHTML=[{id:'',n:'Shuffle'}].concat(POOL.map(k=>({id:k,n:SONG[k][0],need:(BONUS.find(q=>q.id===k)||{}).need}))).map(it=>{
     const on=(j||'')===it.id,ok=got(it.need);
-    return`<button class="jk${on?' on':''}${ok?'':' lock'}" data-k="m" data-id="${it.id}" aria-pressed="${on}">${ok?(it.id?NOTE:'🔀'):ui('lock')}${it.n}${fresh(it.need,SEEN0.m)?DOT:''}</button>`}).join('');
+    return`<button class="jk${on?' on':''}${ok?'':' lock'}" data-k="m" data-id="${it.id}" aria-pressed="${on}">${ok?(it.id?NOTE:'<span aria-hidden="true">🔀</span>'):ui('lock')}${it.n}${fresh(it.need,SEEN0.m)?DOT:''}</button>`}).join('');
   // still preview of each burst style in its swatch
   for(const c of $('pkB').querySelectorAll('canvas')){
     const D=Math.min(devicePixelRatio||1,2.5),cx=c.getContext('2d'),st=c.dataset.st;c.width=c.height=Math.round(44*D);cx.scale(D,D);

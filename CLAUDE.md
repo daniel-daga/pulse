@@ -292,6 +292,16 @@ the code.
 - Menu: logo, Daily, Endless, then two quiet tiles (`.duo`: Leaderboard with today's rank, Achievements
   with count and the new-dot); Practice (with the warm-up) is the `?` top left (`#bHow`), mute top right, now playing
   between them, coffee link at the bottom. Without `LB_` only the Achievements tile shows (full width).
+- Design system (UI audit 12-18): tokens in `:root`, use them instead of new values. `--col` (400px):
+  one column width for every screen (`.btns`, sheets, `.res`, `#eAsk`, banner, preview card, bot check),
+  so nothing in a column is narrower or wider than the rest. Radii `--r1` 10 (small controls), `--r2` 14
+  (rows, tiles, corner buttons, inner tabs), `--r3` 20 (buttons, panels, cards); a nested outer radius
+  is the inner one plus the padding (`.tabs`). Outlines `--o1` quiet, `--o2` glowing panel (also `.b2`),
+  `--o3` selected (tab, chip, pick, switch row, own leaderboard row), `--sel` the fill of a selected tab
+  or chip, `--row` a row or tile at rest, `--float` the floating cards. Fonts `--fd` (Unbounded), `--fb`
+  (DM Sans). Sheets (`#lb`, `#ach`, `#mut`, `#prac`) share `.sheet`: title, tabs or chips (filling the
+  row), one `.sub` line, content, Back as `.b2` over the column (a `.b3` link only under a primary
+  button, as in pause and Mutators). Corner buttons are `.cb` (`.cb.r` top right).
 - Backgrounds: the menu shows the field sharp; every other screen (pause, end, achievements,
   leaderboard) sits on the same frosted glass (one CSS rule: 52 % `--bg` + 22 px blur). The scrolling
   sheets (`#ach`, `#lb`) have a sticky strip (`::before`) under the corner buttons so lists fade out
