@@ -35,9 +35,10 @@ Bewertet wird immer der Radius; Form, Farbe, Drehung sind reine Optik. Reverse- 
 sich nicht.
 
 **Erste Begegnung:** trifft man eine Formart zum ersten Mal (Daily oder Endless), hält das Spiel vor ihrem
-Start an: ein blasser Geist der Form zieht in Schleife über das Ziel, genau wie sie sich bewegen wird
-(„Preview“ darüber), unten eine Karte „New shape · preview“ mit Icon, Name, einem Satz, was sie tut, und
-dem Button „Got it“. Erst danach kommt die Form; ein Tap aufs Feld lässt nur den Button wippen.
+Start an und zeigt ein Popup über dem abgedunkelten Feld: oben „New shape“ mit Icon und Name, in der
+Mitte ein Fenster, in dem die Form verkleinert in Schleife vorspielt, wie sie sich bewegen wird, unten
+ein Satz, was sie tut, und der Button „Got it“. Erst danach kommt die Form; ein Tap daneben lässt nur den
+Button wippen.
 
 ## Modi
 

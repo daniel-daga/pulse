@@ -94,19 +94,27 @@ body:has(#hint:not(.hide)) #hsw{opacity:0}
 </style>
 <div class="banner hide" id="ban" role="status"><b id="banT">Warm-up first</b><small id="banS"></small></div>
 <style>
-/* first meeting (G.intro): a preview card, so the looping ghost reads as a demo, not as play. The run
-   waits until "Got it" (playtest 12-18: taps seemed lost, and starting on its own came too soon) */
-.intro{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);transform:translateX(-50%);z-index:3;width:min(340px,calc(100% - 40px));display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 18px 16px;border-radius:20px;background:color-mix(in srgb,var(--bg) 82%,transparent);color:var(--ink);text-align:center;box-shadow:inset 0 0 0 1.5px var(--line),0 0 22px color-mix(in srgb,var(--neon) 25%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:rise .3s ease-out}
+/* first meeting (G.intro): a popup over the dimmed field, the ghost demo playing small in its window
+   (#inW, drawn on the canvas below it, inDemo()), so it reads as a demo, not as play. The run waits until
+   "Got it" (playtest 12-18: taps seemed lost, starting on its own came too soon, then: more like a popup) */
+.intro{position:fixed;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:20px}
+.ip{width:min(340px,100%);display:flex;flex-direction:column;border-radius:24px;color:var(--ink);text-align:center;box-shadow:0 0 0 1.5px var(--line),0 0 30px color-mix(in srgb,var(--neon) 30%,transparent),0 0 0 100vmax color-mix(in srgb,var(--bg) 80%,transparent);animation:pop .28s cubic-bezier(.2,1.3,.4,1)}
+.ih,.if{position:relative;background:color-mix(in srgb,var(--bg) 94%,#000);display:flex;flex-direction:column;align-items:center;gap:6px}
+.ih{padding:14px 18px 12px;border-radius:24px 24px 0 0;box-shadow:0 1px 0 var(--soft)}
+.if{padding:12px 18px 16px;border-radius:0 0 24px 24px;box-shadow:0 -1px 0 var(--soft)}
+.iw{aspect-ratio:1;max-height:calc(100dvh - 330px);min-height:140px}
 .intro .tg{font:700 11px/1 Unbounded,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;opacity:.6}
 .intro b{font:800 21px/1.2 Unbounded,system-ui,sans-serif}
 .intro b .si{margin-right:.3em}
 .intro span{font-size:15px;opacity:.88;text-wrap:balance}
 .intro button{width:100%;margin-top:6px}
 .intro.nudge button{animation:nudge .42s ease-out}
-@keyframes rise{from{transform:translate(-50%,24px);opacity:0}}
+@keyframes pop{from{transform:scale(.86);opacity:0}}
 body:has(#intro:not(.hide)) #hsw,body:has(#intro:not(.hide)) #np{opacity:0}
+body:has(#intro:not(.hide)) .hud{z-index:4}   /* pause stays in reach above the dim */
+body:has(#intro:not(.hide)) .hud .hc{opacity:0}
 </style>
-<div class="intro hide" id="intro" role="dialog" aria-labelledby="inN"><small class="tg">New shape · preview</small><b id="inN"></b><span id="inD"></span><button class="b1" id="bInGo"><span>Got it</span></button></div>
+<div class="intro hide" id="intro" role="dialog" aria-labelledby="inN"><div class="ip"><div class="ih"><small class="tg">New shape</small><b id="inN"></b></div><div class="iw" id="inW"></div><div class="if"><span id="inD"></span><button class="b1" id="bInGo"><span>Got it</span></button></div></div></div>
 
 <style>
 .ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:calc(env(safe-area-inset-top) + 56px) 20px calc(env(safe-area-inset-bottom) + 28px)}
@@ -1368,6 +1376,23 @@ const GK=.8;
 function inGo(){const I=G.intro;if(!I||I.go||G.mode!=='play'||G.paused)return;I.go=1;G.t0=vt(performance.now())+700;G.labelT=G.t0;inUi()}
 function inNudge(){const c=$('intro');c.classList.remove('nudge');void c.offsetWidth;c.classList.add('nudge')}
 let INU=false;function inUi(){const on=!!(G.intro&&!G.intro.go&&G.mode==='play'&&!G.paused&&G.ring);if(on!==INU){INU=on;$('intro').classList.toggle('hide',!on)}}
+// the demo in the popup's window (#inW): targets and ghost drawn as on the field, scaled down (S for the
+// moment) and clipped to the window; shapes come in from its edge. Scatter: its spots fit inside.
+function inDemo(R,I,tg,gu){
+  const w=$('inW').getBoundingClientRect();if(w.width<20)return;
+  const cx=w.left+w.width/2,cy=w.top+w.height/2,b=Math.min(w.width,w.height)/2,S0=S;
+  let k=Math.min(1,b/(S*Math.max(R.rt,R.lr||0)*2.4));
+  if(R.pos){const r0=S*Math.max(...(R.ms||[R]).map(M=>M.rt||R.rt))*1.3;let ex=0,ey=0;R.pos.forEach(q=>{ex=Math.max(ex,Math.abs(q[0])+r0);ey=Math.max(ey,Math.abs(q[1])+r0)});k=Math.min(k,w.width/2*.9/ex,w.height/2*.9/ey)}
+  const P=i=>R.pos?[cx+R.pos[i][0]*k,cy+R.pos[i][1]*k]:[cx,cy];
+  x.save();x.beginPath();x.roundRect?x.roundRect(w.left,w.top,w.width,w.height,0):x.rect(w.left,w.top,w.width,w.height);x.clip();
+  S=S0*k;
+  try{
+    if(R.pos){const sh=i=>R.ms?R.ms[i].sh:R.sh,kk=Math.min(R.n-1,I.ti.filter(q=>q<tg).length);
+      for(let i=R.n-1;i>=0;i--){const c=P(i);disc(c[0],c[1],ttg(R,i,tg)*S,0,sh(i),null,i===kk?1:.3)}}
+    else disc(cx,cy,tgt(R,tg)*S,0,R.sh);
+    if(gu<I.d)ghost(R,tg,.9*Math.min(1,gu/200,(I.d-gu)/200),P);
+  }finally{S=S0;x.restore()}
+}
 function intro(R){const n=R.type==='salvo'?R.n:1,ti=[];for(let i=0;i<n;i++)ti.push(idealT(R.type==='salvo'?u=>sr(R,i,u):u=>rad(R,u),R.rt));return ti}
 // the ghost of R, u s into its flight, at alpha A, shape i at P(i): drawn like the real one, but faint and
 // never graded; a shape flashes in the Perfect colour at its moment, a Decoy shrinks on and fades (let it
@@ -2036,14 +2061,14 @@ function frame(now){
     // the ghost runs for d ms, then rests, in a loop of L ms, until "Got it"
     const I=G.intro&&!G.intro.go&&G.phase==='play'&&v>=G.intro.t?G.intro:null,g0=I?v-I.t:0,li=I?Math.floor(g0/I.L):0,gu=I?g0-li*I.L:0,tg=I?Math.min(gu,I.d)/1000*GK:t;
     if(I&&li!==I.li){I.li=li;I.tk=[]}
-    if(R.pos){   // Scatter: a target at every spot still to come, the next one bright; the one just hit pops
+    if(I)inDemo(R,I,tg,gu);
+    else if(R.pos){   // Scatter: a target at every spot still to come, the next one bright; the one just hit pops
       const sh=i=>R.ms?R.ms[i].sh:R.sh;
       if(pop>0)disc(hp[0],hp[1],ttg(R,G.hi,G.ht)*S,pop,sh(G.hi));
       const kk=I?Math.min(R.n-1,I.ti.filter(q=>q<tg).length):R.k;
       for(let i=R.n-1;i>=R.k;i--){const c=P(i);disc(c[0],c[1],ttg(R,i,tg)*S,0,sh(i),null,i===kk?1:.3)}}
     else disc(X,Y,tgt(R,G.phase==='hit'?G.ht:tg)*S,pop,R.sh,m);   // Breath: the target grows until the hit
-    if(I&&gu<I.d)ghost(R,tg,.5*Math.min(1,gu/200,(I.d-gu)/200),P);
-    if(G.kind==='endless'&&!R.pos)shield(X,Y,tgt(R,G.phase==='hit'?G.ht:tg)*S,now);
+    if(G.kind==='endless'&&!R.pos&&!I)shield(X,Y,tgt(R,G.phase==='hit'?G.ht:tg)*S,now);
     if(G.phase==='play'&&t>=0&&R.type==='salvo'){
       // a Decoy is passed as soon as it crosses the target; a growing member (Daily passage) passes outward
       const r=sr(R,R.k,t),up=R.ms&&R.ms[R.k].type==='out',w=R.k===R.no?0:.04;if(up?r>R.rt+w:r<R.rt-w){G.tt=null;judge(r)}
@@ -2083,7 +2108,6 @@ function frame(now){
     const lk=(v-G.labelT)/(R.f1||R.ex?1e9:1100);   // the first Decoy and the first Bounce keep their label all the way
     if(!G.paused&&now<G.resumeAt&&G.phase==='play')text('Ready',X,Y-R.rt*S-S*.14,S*.06,1,1);
     else if(G.lv&&v<G.lv.e){const k=(v-G.lv.t)/(G.lv.e-G.lv.t);text('Level '+G.lv.n,X,Y,S*.1,Math.min(1,k*5,(1-k)*4),1+.25*(1-Math.min(1,k*3))**3)}
-    else if(I){const a=Math.min(1,g0/250)*(.45+.2*Math.sin(v/320)),y=R.pos?150:Y-R.rt*S-S*.16;text('Preview',X,y,S*.05,a,1)}   // first meeting: the ghost is a demo; its name is on the card (#intro)
     else if(G.label&&lk>=0&&lk<1&&G.phase==='play')text(G.label,X,Y-R.rt*S-S*.14,S*.06,lk<.75?1:(1-lk)*4,1);
     if(G.icon&&lk>=0&&lk<1&&G.phase==='play'&&!I&&!(G.lv&&v<G.lv.e)&&!(now<G.resumeAt)){   // in the target (Scatter: its spots spread out, so where the word was)
       const n=G.icon.length,sz=Math.min(S*.14,(R.pos?S*.26:R.rt*S*1.5)/n/1.15),ia=Math.min(lk<.75?1:(1-lk)*4,R.pos?1:far(R,t));
