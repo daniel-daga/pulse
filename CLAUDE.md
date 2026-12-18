@@ -129,7 +129,7 @@ the code.
   Icons (`ICO`, owner's design from an image model, 12-18, redrawn as vectors): one per `PT` key plus
   the mutators `m0`-`m3`, 24x24 strokes `[d, width, dash, opacity]`; `svgI(k)` gives inline SVG in the
   text colour (`.si`) for the DOM, `ico(k,...)` draws one on the canvas (light core, neon glow, cached
-  in `TXC` like `text()`). No image files. Stats rows for plain and Wobble keep their characters (`KN`).
+  in `TXC` like `text()`), `icoTo()` onto any context (the share card). No image files. Stats rows for plain and Wobble keep their characters (`KN`).
   Endless level 5 on: neither.
 - Grade windows (`GR`): radius error < 0.008 / 0.02 / 0.04 of the short screen side. Perfect is `PW`
   = 0.011 (playtest 12-17: too hard) with the rules bit `RBL` (Endless), in the Daily from #`DPF` (11)
@@ -206,7 +206,8 @@ the code.
   shapes with all on. Screen `mutScreen()` (mode `mut`, switch rows, "Play endless"), reached from a
   third menu tile (`#bMutM`, shown once one is unlocked: the picked bonus, else just the icon, new-dot via
   `pulse_achv.x`). Shown as icons by `mutH()` on the Endless button, HUD sub line, pause, Mutators
-  screen and leaderboard; as emoji by `mutTag()` (`🙈⏩ +80 %`) in the end label, card and share text. Leaderboard: same boards; the post carries `m`, the server replays
+  screen, leaderboard and end label, drawn as icons on the share card (`icoTo()`); as emoji by
+  `mutTag()` (`🙈⏩ +80 %`) only in the share text. Leaderboard: same boards; the post carries `m`, the server replays
   with it, and `/start {m}` signs it into the token (`'r|seed|t|m'`; `m` = 0 signs as before), so a
   run can't be posted with mutators it didn't have (Blind and No shield would be free points). Each
   row keeps the mutators of its best run (`mut` column, `/top` answers `m`), shown as icons under the

@@ -1527,8 +1527,8 @@ function result(kind,score,res){
   if(C)G.share=`PULSE ⚔ ${score} vs ${C.n} ${C.s} · ${rings(n)}${G.m&MALL?' · '+mutTag(G.m):''} · can you beat it?\n${em.slice(-10).join('')}`+(ty?'\n'+ty.txt:'');
   G.share+='\n'+(C?chLink(C.id):URL_);G.card={kind,score,res:shown,cs:[0,1,2,3].map(i=>res.filter(g=>g===i).length),perf,sub:kind==='daily'?'out of 1000':C?rings(n)+' · '+vs:rings(n),ty};
   $('eType').textContent=ty?ty.txt:'';$('eType').classList.toggle('hide',!ty);
-  const mt=kind==='endless'&&G.m&MALL?' · '+mutTag(G.m):'',lab=kind==='daily'?'Daily Challenge #'+DAY:(C?'Challenge · vs '+C.n:'Endless')+mt;G.card.lab=lab;
-  $('eLab').textContent=C?'Challenge · vs '+(C.c?flag(C.c)+' ':'')+C.n+mt:lab;
+  const mt=kind==='endless'?G.m&MALL:0,lab=kind==='daily'?'Daily Challenge #'+DAY:C?'Challenge · vs '+C.n:'Endless';G.card.lab=lab;G.card.m=mt;   // the card draws the mutators as icons
+  $('eLab').innerHTML=esc(C?'Challenge · vs '+(C.c?flag(C.c)+' ':'')+C.n:lab)+(mt?' · '+mutH(mt):'');
   $('eScore').textContent=score;
   $('eSub').innerHTML=kind==='daily'?'out of 1000':C?rings(n)+' · '+(score>C.s?`<b class="nb">${esc(vs)}</b>`:esc(vs)):rings(n)+(G.newBest&&score>0?' · <b class="nb">New best</b>':' · best '+best);
   $('eGrid').innerHTML=shown.map(g=>`<i style="background:${GR[g][3]};color:${GR[g][3]}" title="${GR[g][1]}"></i>`).join('');
@@ -1774,14 +1774,16 @@ function text(s,X,Y,size,a,scale,col){
   x.save();x.globalAlpha=a;x.translate(X,Y);x.scale(scale||1,scale||1);x.drawImage(im.cv,-im.w/2,-im.h/2,im.w,im.h);x.restore();
 }
 
+// strokes icon k of ICO onto context g, centred on X,Y, sz wide, in colour col (shadow as g has it)
+function icoTo(g,k,X,Y,sz,col){g.save();g.translate(X,Y);g.scale(sz/24,sz/24);g.translate(-12,-12);g.lineCap=g.lineJoin='round';g.strokeStyle=col;
+  const a=g.globalAlpha;for(const[d,lw,ds,o]of ICO[k]){g.lineWidth=lw;g.setLineDash(ds||[]);g.globalAlpha=a*(o==null?1:o);g.stroke(new Path2D(d))}g.restore()}
 // an icon of ICO (key k) on the canvas, sz px wide, centred on X,Y: a light core with a neon glow (col: both in that colour), cached like text()
 function ico(k,X,Y,sz,a,col){
   a=Math.max(0,Math.min(1,a));if(a<=0||!ICO[k])return;
   sz=Math.max(4,Math.round(sz));const c=col||css(F.neon.map(v=>Math.round(v/6)*6)),key='\u0001'+k+'|'+sz+'|'+c+'|'+DPR;
   let im=TXC.get(key);
   if(!im){const w=sz*1.6,cv2=document.createElement('canvas');cv2.width=cv2.height=Math.ceil(w*DPR);const g=cv2.getContext('2d');
-    g.setTransform(DPR*sz/24,0,0,DPR*sz/24,w/2*DPR,w/2*DPR);g.translate(-12,-12);g.lineCap=g.lineJoin='round';g.strokeStyle=col||INK;g.shadowColor=c;g.shadowBlur=sz*.3;
-    for(const[d,lw,ds,o]of ICO[k]){g.lineWidth=lw;g.setLineDash(ds||[]);g.globalAlpha=o==null?1:o;g.stroke(new Path2D(d))}
+    g.setTransform(DPR,0,0,DPR,0,0);g.shadowColor=c;g.shadowBlur=sz*.3;icoTo(g,k,w/2,w/2,sz,col||INK);
     im={cv:cv2,w,h:w};TXC.set(key,im);if(TXC.size>48)TXC.delete(TXC.keys().next().value);
   }else{TXC.delete(key);TXC.set(key,im)}
   x.save();x.globalAlpha=a;x.drawImage(im.cv,X-im.w/2,Y-im.h/2,im.w,im.h);x.restore();
@@ -2047,7 +2049,12 @@ async function card(){
   let gr=x.createRadialGradient(540,y+200,0,540,y+200,900);gr.addColorStop(0,css(f.glow,.7));gr.addColorStop(1,css(f.glow,0));x.fillStyle=gr;x.fillRect(0,0,1080,1350);
   gr=x.createRadialGradient(540,675,400,540,675,980);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=gr;x.fillRect(0,0,1080,1350);
   x.textAlign='center';x.fillStyle=ink;
-  x.font='600 48px "DM Sans",system-ui,sans-serif';x.fillText(d.lab,540,y+40);
+  x.font='600 48px "DM Sans",system-ui,sans-serif';
+  if(d.m){const a=d.lab+' · ',b=' +'+(mbon(d.m)-100)+' %',ks=MUT.map((q,i)=>d.m>>i&1?'m'+i:'').filter(Boolean),iz=50,gap=8,wa=x.measureText(a).width,wb=x.measureText(b).width,wi=ks.length*(iz+gap)-gap;   // label · mutator icons +N %
+    let l=540-(wa+wi+wb)/2;x.textAlign='left';x.fillText(a,l,y+40);l+=wa;
+    for(const k of ks){icoTo(x,k,l+iz/2,y+40-17,iz,ink);l+=iz+gap}
+    x.fillText(b,l-gap,y+40);x.textAlign='center'}
+  else x.fillText(d.lab,540,y+40);
   x.font='800 250px Unbounded,system-ui,sans-serif';glow(70);x.fillText(d.score,540,y+78+220);glow(18);x.fillText(d.score,540,y+78+220);x.shadowBlur=0;
   x.globalAlpha=.92;x.font='400 51px "DM Sans",system-ui,sans-serif';x.fillText(d.sub,540,y+338+42);x.globalAlpha=1;
   const gy=y+443,gx=540-pw/2;
