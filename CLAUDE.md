@@ -266,11 +266,15 @@ the code.
   tiles (`.duo`) after the first finished Daily or Endless round (`finish()`, `OB.r`); the warm-up's achievement unlocks without a toast (its dot waits on the tile); Mutators as
   before, once one is unlocked. Saves from before it with play in them start with both set.
 - First meeting (`G.intro`, playtest 12-17): when a Daily or Endless run deals a kind of shape whose
-  `PT` key is not yet in `pulse_seen.b`, its start (`t0`) waits while a faint ghost of the shape moves
-  over the target once as it will (`ghost()`, at `GK` = 0.8 of its speed; a Perfect-coloured flash at
-  each shape's ideal time from `intro()`, a Decoy shrinks on and fades), with the kind's icon, name and
-  description from `PT`. Only look and time before the start: `spec()`, the RNG and tap times (measured
-  from the start) are unchanged. `see()` marks the kind seen after the shape, as before.
+  `PT` key is not yet in `pulse_seen.b`, its start waits (`t0` far off) while a faint ghost of the shape
+  moves over the target as it will, in a loop (`ghost()`, at `GK` = 0.8 of its speed, `I.d` ms, then a
+  rest, `I.L`; a Perfect-coloured flash at each shape's ideal time from `intro()`, a Decoy shrinks on
+  and fades), "Preview" above the target and a preview card at the bottom (`#intro`, `inUi()`: "New
+  shape · preview", the kind's icon, name and description from `PT`, button "Got it"). Playtest 12-18:
+  the ghost looked like play (taps seemed lost) and starting on its own came too soon, so the shape
+  starts only 700 ms after "Got it" (`inGo()`, also Enter); a tap or Space meanwhile only nudges the
+  button (`inNudge()`). The card hides while paused. Only look and time before the start: `spec()`, the
+  RNG and tap times (measured from the start) are unchanged. `see()` marks the kind seen after the shape.
 - Practice (kind `prac`, `G.pt`): one kind of shape (`PT`: Reverse, Tick, Blind, Salvo, Scatter, Decoy,
   Lock, Bounce, Breath) for 10 shapes, not scored. Sheet `prScreen()` (mode `pr`, `#prac`)
   behind the `?` in the menu: Warm-up first, then one row per kind. A kind opens when the player first
