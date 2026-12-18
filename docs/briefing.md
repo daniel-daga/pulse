@@ -43,16 +43,18 @@ einem Satz, was sie tut.
 - **Daily Challenge #N:** 10 Passagen, für alle gleich (Seed = Datum), ein Versuch pro Tag, maximal
   1000 Punkte. Teilen als Emoji-Raster. Neue Formtypen kommen nur mit Stichtag hinein (sonst
   ändern sich vergangene Dailies). Ab #8 (16.12.2026) ist jeder Daily komponiert wie ein Level,
-  *erst beibringen, dann prüfen*: zwei Achsen, *Bewegungen* (Reverse, Tick, Lock, Bounce, Breath,
-  Converge: wie sich eine Form bewegt) und *Operatoren* (Verdichten = Salvo, Verteilen = Scatter,
+  *erst beibringen, dann prüfen*: zwei Achsen, *Bewegungen* (Reverse, Tick, Lock, Bounce, Breath:
+  wie sich eine Form bewegt) und *Operatoren* (Verdichten = Salvo, Verteilen = Scatter,
   Verblassen = Blind, Täuschen = Decoy/Finte: wie eine Passage gebaut ist). Das Datum wählt einen
-  Operator und zwei Bewegungen. Akte: Einstieg (einfache Formen) → die zwei Bewegungen allein →
-  der Operator einmal an einer einfachen Form → Wendung (Operator auf jede Bewegung, evtl. eine
-  dritte, schwerere) → evtl. Atempause (eine langsame Form) → Finale (Operator auf beide gemischt).
+  Operator und, was der Owner im Daily-Lab (18.12.) dafür freigegeben hat: Salvo nur mit Reverse,
+  Finte nur mit Tick, Blind nur als Einzelformen mit Bounce und Lock, Scatter mit einem der Paare
+  Reverse+Lock, Reverse+Breath, Tick+Lock oder mit Bounce allein. Akte: Einstieg (einfache Formen) →
+  die Bewegungen allein (nie Lock: allein zu leicht, er kommt erst in der Wendung) → der Operator
+  einmal an einer einfachen Form → Wendung (Operator auf jede Bewegung, evtl. eine dritte, schwerere)
+  → evtl. Atempause (eine langsame Form) → Finale: ein Paar gemischt in einer Reihe; bei nur einer
+  Bewegung und bei Blind schwerere Reihen bzw. schnellere Einzelformen, die letzte am schwersten.
   Aktlängen und Größe des Finales wechseln per Datum. Eine Passage ist eine Form oder eine Reihe
-  und bleibt ein Quadrat im Raster. Verdichten nur mit Reverse und Tick; Bounce und Breath nie in
-  einer Reihe auf einem Ziel, nur allein und im Scatter; Lock nur allein und im Scatter; Converge nur
-  allein. Reihen auf einem Ziel (Salve, Finte, Blind-Reihe) gibt es also nur mit Reverse und Tick.
+  und bleibt ein Quadrat im Raster. Bounce und Breath nie in einer Reihe auf einem Ziel.
 - **Endless:** bis zum ersten Miss. Level à 10 Formen, Tempo als Sägezahn (steigt im Level, fällt
   zum nächsten). Punkte × Multiplikator (bis ×4 für Serien ab Great), Shield aus 10 Perfects fängt
   einen Miss ab (gehalten: blaues Leuchten ums Ziel, zerspringt beim Retten). Der Multiplikator steht
@@ -88,9 +90,8 @@ einem Satz, was sie tut.
 | Lock | sitzt in Zielgröße, dreht sich ein | Endless ab Level 2, Daily ab #8 |
 | Bounce | kommt gedimmt herein, schießt übers Ziel, leuchtet an der Umkehr auf; erst der Rückweg zählt, in Endless langsamer; der erste eines Laufs sagt „Tap on the way back“ | Endless ab Level 2, Daily ab #8 |
 | Breath | das Ziel wächst einmal der Form entgegen | Endless ab Level 2, Daily ab #8 |
-| Converge | eine Form von außen, eine von innen | Endless ab Level 2, Daily ab #8 |
 
-Statt des Namens steht kurz das Icon der Art im Ziel (↗ ♩ ◌ ⋯ ∴ ✕ ↻ ↩ ◎ ⇄, wie im Practice-Sheet); Worte nur, wo sie erklären (erster Decoy „Don't tap“, erster Bounce, Strobe) und im Warm-up. Ab Endless-Level 5 weder Icon noch Name: die Art zeigt sich nur an der Bewegung.
+Statt des Namens steht kurz das Icon der Art im Ziel (↗ ♩ ◌ ⋯ ∴ ✕ ↻ ↩ ◎, wie im Practice-Sheet); Worte nur, wo sie erklären (erster Decoy „Don't tap“, erster Bounce, Strobe) und im Warm-up. Ab Endless-Level 5 weder Icon noch Name: die Art zeigt sich nur an der Bewegung.
 
 ## Teilen
 

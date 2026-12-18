@@ -53,23 +53,25 @@ const lab = String.raw`
 <div id="labP"></div><button id="labB">Lab</button>
 <script>
 (function(){
-  const NM={out:'Reverse',tick:'Tick',lock:'Lock',bnc:'Bounce',br:'Breath',cv:'Converge'};
+  const NM={out:'Reverse',tick:'Tick',lock:'Lock',bnc:'Bounce',br:'Breath'};
   const OP={salvo:'Salvo (Verdichten)',sp:'Scatter (Verteilen)',ghost:'Blind (Verblassen)',no:'Finte / Decoy (Täuschen)'};
   // the Daily's own rules (plan() in index.html), so the lab marks what a Daily can deal today
-  const OK={salvo:['out','tick'],sp:['out','tick','lock','bnc','br'],ghost:['out','tick'],no:['out','tick']};
+  // (DAYS in plan(), owner's verdicts 12-18): one movement, or a pair the finale mixes; Blind single shapes only
+  const DAYS={salvo:[['out']],sp:[['out','lock'],['out','br'],['tick','lock'],['bnc']],ghost:[['bnc','lock']],no:[['tick']]};
+  const OK={};for(const o in DAYS)OK[o]=[...new Set(DAYS[o].flat())];
   const one=(pos,e)=>()=>{const r=mulberry(Math.floor(Math.random()*2**31)+1);r.pl=[];r.pl[pos]=e;return pas(pos,r)};
   const L=[],add=(g,id,name,sub,n,mk,note,v)=>L.push({g,id,name,sub,n,mk,note,v});
-  // 1. each movement alone, as the Daily teaches it (middle of a Daily: passage 3)
-  for(const m in NM)add('Bewegung allein','m:'+m,NM[m],'eine Form, mittleres Tempo',4,i=>one(3,[m])());
+  // 1. each movement alone, as the Daily teaches it (middle of a Daily: passage 3); never Lock
+  for(const m in NM)if(m!=='lock')add('Bewegung allein','m:'+m,NM[m],'eine Form, mittleres Tempo',4,i=>one(3,[m])());
   // 2. each operator once on a plain shape, as the Daily introduces it
   for(const o in OP)add('Operator an einfacher Form','o:'+o,OP[o].split(' (')[0],'wie der Daily ihn einführt',4,i=>one(5,['op',o])());
   // 3. the twist: the operator on one movement; the round plays two normal passages, then two hard ones
   for(const o in OP)for(const m of OK[o])add('Wendung: '+OP[o],'w:'+o+':'+m,OP[o].split(' (')[0]+' · '+NM[m],'2 normal, dann 2 schwer',4,i=>one(6,[o,[m],i>=2?1:0])());
-  // 4. the finale: the operator on both movements mixed; two small, then two big
-  for(const o in OP){const ms=OK[o];for(let a=0;a<ms.length;a++)for(let b=a+1;b<ms.length;b++){const p=[ms[a],ms[b]];
-    add('Finale: '+OP[o],'f:'+o+':'+p.join('+'),OP[o].split(' (')[0]+' · '+NM[p[0]]+' + '+NM[p[1]],'2 klein, dann 2 groß',4,i=>one(8,[o,p,i>=2?1:0])())}}
-  // 5. not in the Daily today: Blind on the movements the Blind days leave out (singles, no row)
-  for(const m of ['bnc','br','cv','lock'])add('Kandidaten (heute nicht im Daily)','c:ghost:'+m,'Blind · '+NM[m],'Einzelform, ausgeblendet',4,i=>{const R=one(6,['ghost',[m],i>=2?1:0])();return R},m==='lock'?'Blind-Mutator lässt Locks sichtbar':'');
+  // 4. the finale: a pair mixed in one row (two small, then two big); one movement, or Blind: harder rows
+  // (Blind: faster single shapes, taking turns), the last one hardest
+  for(const o in OP)for(const p of DAYS[o]){
+    if(p.length>1&&o!=='ghost')add('Finale: '+OP[o],'f:'+o+':'+p.join('+'),OP[o].split(' (')[0]+' · '+NM[p[0]]+' + '+NM[p[1]],'2 klein, dann 2 groß',4,i=>one(8,[o,p,i>=2?1:0])());
+    else add('Finale: '+OP[o],'f2:'+o+':'+p.join('+'),OP[o].split(' (')[0]+' · '+p.map(m=>NM[m]).join(' / ')+' (schwer)','2 schwer, dann 2 am schwersten',4,i=>one(8,[o,[p[i%p.length]],i>=2?2:1])())}
   // 6. whole Dailies from #8 on, as they will come
   const days=[];for(let d=8;d<=__D().DAY+14;d++)days.push(d);
   for(const d of days){const t=new Date(2026,11,8+d),s=t.getFullYear()*1e4+(t.getMonth()+1)*100+t.getDate();
@@ -99,7 +101,6 @@ const lab = String.raw`
     ['mittel','feint3','✕ 3 Feints clean','3 Finten: Decoy durchgelassen, echte Form Great oder besser',8,()=>mix(2,4,pk('no',4),R=>R.fe),(R,g)=>R.fe&&g<=1,3],
     ['mittel','bnc3','↩ 3 Bounces Great+','3 Bounces Great oder besser',8,()=>mix(2,4,pk('bnc',4)),(R,g)=>R.type==='bnc'&&g<=1,3],
     ['mittel','br3','◎ 3 Breaths Perfect','3 Perfects auf Breath',8,()=>mix(2,4,pk('br',4)),(R,g)=>R.type==='br'&&g===0,3],
-    ['mittel','cv2','⇄ 2 Converges Perfect','2 Perfects auf Converge',6,()=>mix(2,4,pk('cv',4)),(R,g)=>(R.type==='cv'||R.cv)&&g===0,2],
     ['mittel','salvo4','⋯ A Salvo of 4, no Miss','eine Salve mit 4+ Formen ohne Miss',4,()=>mix(2,4,i=>ps('salvo',i,4),R=>R.n>=4),(R,g)=>isS(R)&&R.n>=4&&!R.sub.includes(3),1],
     ['mittel','shift3','3 Shapeshifts Perfect','3 Perfects auf mutierende Formen',8,()=>{LAB.mu=1;return mix(2,4,()=>ps('in',0,4))},(R,g)=>!!R.mu&&g===0,3],
     ['mittel','x4l2','×4 in level 2','15 Formen in Folge Great oder besser, in Level 2',20,()=>end(2),(R,g)=>g<=1,15,'row'],

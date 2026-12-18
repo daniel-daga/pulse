@@ -64,17 +64,19 @@ the code.
   `dayOf(seed)`), as the Wobble does (`d >= 5`).
 - Daily passages (from `DP` = Daily #8): `spec()` hands the Daily to `pas()`. `plan()` composes the
   day on the Daily's RNG before shape 0 (`rnd.pl`, so a replay from 0 finds it): one operator (`salvo`
-  Verdichten, `sp` Scatter, `ghost` Blind, `no` Decoy/Feint) and two movements it works with (`OK`;
-  `out`, `tick`, `lock`, `bnc`, `br`, `cv`), acts warm-up / movements alone / operator on a plain shape
-  / twist / breather / finale, lengths from the RNG. Each passage is one square (max 1000 stays). Rows
+  Verdichten, `sp` Scatter, `ghost` Blind, `no` Decoy/Feint) and what it works with (`DAYS`: one
+  movement or a pair; `out`, `tick`, `lock`, `bnc`, `br`), acts warm-up / movements alone (never Lock)
+  / operator on a plain shape / twist / breather / finale (a pair mixed in one row; one movement or
+  Blind: harder rows, `hard` 1-2, Blind singles at 1.15x / 1.3x), lengths from the RNG. Each passage is one square (max 1000 stays). Rows
   are Salvos whose members carry their own movement (`R.ms`, field `mv`; `gh` Blind, `sp` Scatter, `bt`
   Breath target, growing once): `sr()` reads `mr()` (`mb()` plus what the Breath target has left to grow) shifted onto `R.rt`, so grading,
   `timing()`, `rec()` and `server/replay.js` stay as for any Salvo; `at` is set from when members
-  arrive, not start. One Decoy per row (`no`). Drawing: `mpose()` (member pose, inner Converge),
+  arrive, not start. One Decoy per row (`no`). Drawing: `mpose()` (member pose),
   `ttg()` (Scatter member targets), `G.hq` (pose at the hit); `mlab()` labels ("Salvo · Tick").
-  Owner's rules (`OK` in `plan()`): Bounce and Breath never in a row on one target, only alone and in a
-  Scatter (own targets, `bt` per member); Converge only alone; so rows on one target (Salvo, Feint,
-  Blind row) are Reverse and Tick only.
+  Owner's rules (Daily-Lab 12-18, `DAYS` in `plan()`; `tools/lab.mjs` plays them): Salvo only Reverse,
+  Decoy/Feint only Tick, Blind only single Bounce and Lock (no Blind rows), Scatter Reverse+Lock,
+  Reverse+Breath, Tick+Lock or Bounce alone; Bounce and Breath never in a row on one target (Scatter:
+  own targets, `bt` per member).
 - Tick (`type:'tick'`, replaced the Wobble 2026-12-12; playtest: Wobble too hard, a Brake tried in
   between was dull): drawn in `N` = 4 jumps, one every `P` s (.32-.5 s from the speed; `pose()`, each
   jump eases in over 90 ms and lands on the tick), the 4th lands on the target; a click on every jump
@@ -163,19 +165,16 @@ the code.
   other targets) and turns into place by less than one symmetry step, so outlines match once. `rad()`
   returns `rt` plus the arc its corners still travel, so grading, auto-miss and replay are unchanged;
   `pose()` turns that into size and angle for drawing. Sides `sd` come from `spec()`.
-- Bounce, Breath, Converge (Endless from level 2, 6 % each, only with the rules bit `RV` = 1024 in
+- Bounce, Breath (Endless from level 2, 6 % each, only with the rules bit `RV` = 1024 in
   `m`): `rad()` stays one falling curve per shape, so grading, auto-miss, `timing()` and the server
-  replay are unchanged; `pose(R,r,t,i)` turns it into what is drawn. Bounce (`bnc`): overshoots the
+  replay are unchanged; `pose(R,r,t)` turns it into what is drawn. Bounce (`bnc`): overshoots the
   target by `d`, bounces and comes back out; only the way back counts (`r0` is 2d further out, so the
   first crossing is a Miss). On the way in it is drawn dim and thin like a Salvo shape not yet next,
   so it reads as not to tap without its label; at the turn a click and a short flash light it up (`bnc()`,
   look only, also for Daily Scatter members). Breath (`br`): the target grows once (`tgt(R,t)`), from `rt*(1-A)` (`A` = .5) to `rt`
-  over the shape's way in (`g` s), and meets the shape there, like Converge with the target as the inner
-  one (owner, 12-13: the old breathing target was too hard); `rad()` = `rt` plus the gap between shape
-  and target, falling throughout. No rules bit (prototype, see Hard constraints). Converge (`cv`): one shape
-  from outside, one growing from the middle (`inner()`, mirrored, look only); together one tap,
-  apart a Salvo of 2 with `cv` and `up` (index of the inner one), label "Converge", no Salvo
-  achievements. `RV` is no mutator: `runM()` = picked mutators | `RV` for every new Endless run, it
+  over the shape's way in (`g` s), and meets the shape there (owner, 12-13: the old breathing target was too hard); `rad()` = `rt` plus the gap between shape
+  and target, falling throughout. No rules bit (prototype, see Hard constraints). Converge (one shape from
+  outside, one from the middle) is gone everywhere (owner, Lab 12-18: one tap anyway). `RV` is no mutator: `runM()` = picked mutators | `RV` for every new Endless run, it
   is signed into the token and stored with the run (`scores.mut`, `chal.mut`) like one, never shown
   (`mutTag()` masks it, display checks use `G.m&MALL`). `RTK` (Tick) and `RSR` (Salvo ramp) work the same way. Without it `spec()` is as before, so older
   seeds, tokens, pending posts and challenges keep their shapes. `mutOk()` in `server/replay.js`
@@ -256,7 +255,7 @@ the code.
   description from `PT`. Only look and time before the start: `spec()`, the RNG and tap times (measured
   from the start) are unchanged. `see()` marks the kind seen after the shape, as before.
 - Practice (kind `prac`, `G.pt`): one kind of shape (`PT`: Reverse, Tick, Blind, Salvo, Scatter, Decoy,
-  Lock, Bounce, Breath, Converge) for 10 shapes, not scored. Sheet `prScreen()` (mode `pr`, `#prac`)
+  Lock, Bounce, Breath) for 10 shapes, not scored. Sheet `prScreen()` (mode `pr`, `#prac`)
   behind the `?` in the menu: Warm-up first, then one row per kind. A kind opens when the player first
   finishes one in a Daily/Endless/challenge run (`see(ptKeys(R))` in `judge()`, toast "New in
   Practice"); the warm-up's three open with it, `retro()` credits Salvo/Lock/Decoy from achievements.

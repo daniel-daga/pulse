@@ -20,7 +20,6 @@ kein Rules-Bit; nur `server/rules.js` neu erzeugen und den Worker mit deployen.
 
 | Was | Warum / Stand | Quelle |
 | --- | --- | --- |
-| **Daily-Passagen nach dem Lab umbauen** (`entscheiden`) | Lab 12-18 (Owner, Artefakt „Pulse Daily-Lab“): Operatoren auf einfacher Form alle 👍. Bewegung allein: Lock 👎 (zu leicht), Converge 👎 (ist ohnehin ein Tap: raus). Wendungen 👍 nur: Salvo·Reverse, Decoy·Tick, Scatter mit jeder der fünf Bewegungen; 👎 Salvo·Tick (zu chaotisch), Blind·Reverse (zu schnell), Blind·Tick (sinnlos), Decoy·Reverse (zu schwer). Finale 👍 nur Scatter·Reverse+Lock, Reverse+Breath, Tick+Lock; alle anderen 👎 (Salvo, Blind und Decoy mit Reverse+Tick, Scatter mit Bounce in jeder Paarung: „alle Scatter sollten dieselbe Interaktion sein“, Tick+Breath, Lock+Breath, Bounce+Breath: „zu viel“). Kandidaten: Blind·Bounce und Blind·Lock 👍 (als Einzelformen), Blind·Breath und Blind·Converge 👎. Folge: `plan()` braucht pro Operator erlaubte Paare statt zwei beliebiger Bewegungen aus `OK`; Salvo (nur Reverse) und Decoy (nur Tick) haben nur noch eine Bewegung, Blind nur Einzelformen (Bounce und Lock in einer Reihe auf einem Ziel gehen nicht). Offen: wie ein Tag mit nur einer Bewegung aussieht, was das Blind-Finale ist, ob Lock allein schwerer wird oder wegfällt, ob Converge auch aus Endless fliegt. Ganze Dailies (#8–#24) noch nicht bewertet: nach dem Umbau neu im Lab | Lab 12-18 |
 | **Firefox nachtesten** | Hänger in Endless, Level 10 (Firefox, PC). Hier nicht nachstellbar (kein Firefox in der Umgebung; Chromium läuft bis Level 10 ohne Ruckler). Entschärft wurden die bekannten Firefox-Bremsen (siehe Gebaut 17.12.). Owner: in Firefox bis Level 10 spielen; falls es noch hängt, Profiler (about:profiling) | Playtest 12-12 |
 | **Perfect zu schwer** (Playtest offen) | Umgesetzt: Perfect-Fenster 0,011 statt 0,008 der kurzen Seite (`PW`, `grd()`), Endless hinter Rules-Bit `RBL`, Daily ab #11 (`DPF`), Practice/Warm-up sofort; Server-Replay zieht mit. Offen: im Playtest prüfen (Vorschlag war 0,010–0,012); Shield und Perfect-Achievements werden damit leichter. | Playtest 12-17 |
 | **Tick zu schwer, Rampe** (Playtest offen) | Umgesetzt (`RBL`): die ersten Ticks eines Endless-Laufs mit mindestens 0,56 s pro Sprung, jeder weitere 0,05 s schneller, bis das normale Tempo greift. Offen: reicht das, oder Tick erst ab Level 2 | Playtest 12-17 |
@@ -33,9 +32,8 @@ kein Rules-Bit; nur `server/rules.js` neu erzeugen und den Worker mit deployen.
 
 | Was | Warum / Stand | Quelle |
 | --- | --- | --- |
-| **Endless-Verträge** | Arbeitsteilung: Daily = was alle teilen, Endless = worin man besser wird. Jeden Tag 3 Verträge, für alle gleich (aus dem Datum), über mehrere Läufe zu erfüllen, aber nur über Qualität, nicht Masse („5 Locks Perfect“, „3 Finten ohne Fehltipp“, „eine 4er-Salve nur Perfect“). Ein Vertrag kann Level verlangen (Lock erst ab Level 2): Grund, tiefer zu kommen. Kein drittes Fortschrittssystem: Fortschritt als Toast im Lauf, erfüllte Verträge zählen auf Achievements, ein nicht geschaffter Vertrag führt mit einem Tap in Practice zu genau dieser Art. Nur lokal (`pulse_q`), kein Server. Katalog: Entwurf unten (12-17), im Lab 12-18 bis auf zwei abgesegnet. Offen: wo sie im Menü stehen (minimaler Text) | Playtest 12-12, Owner 12-12 |
+| **Endless-Verträge** | Arbeitsteilung: Daily = was alle teilen, Endless = worin man besser wird. Jeden Tag 3 Verträge, für alle gleich (aus dem Datum), über mehrere Läufe zu erfüllen, aber nur über Qualität, nicht Masse („5 Locks Perfect“, „3 Finten ohne Fehltipp“, „eine 4er-Salve nur Perfect“). Ein Vertrag kann Level verlangen (Lock erst ab Level 2): Grund, tiefer zu kommen. Kein drittes Fortschrittssystem: Fortschritt als Toast im Lauf, erfüllte Verträge zählen auf Achievements, ein nicht geschaffter Vertrag führt mit einem Tap in Practice zu genau dieser Art. Nur lokal (`pulse_q`), kein Server. Katalog: Entwurf unten (12-17), im Lab 12-18 abgesegnet (zwei verworfen, Converge gestrichen). Offen: wo sie im Menü stehen (minimaler Text) | Playtest 12-12, Owner 12-12 |
 | **Feste Levels als längeres Onboarding** | Owner 12-17: etwa 20 feste Level (fest gebaute Formfolgen, für alle gleich), Endless wird nach Level 3 freigeschaltet. Ersetzt bzw. verlängert den Warm-up, bringt jede Formart einzeln bei und deckt so auch das Mini-Tutorial ab. Owner 12-17: auch der Daily erst nach Level 3 (nicht ins kalte Wasser werfen, gängiges Muster bei Puzzle- und Arcade-Spielen); Sterne-Wertung pro Level. Geteilte Links (Owner 12-17, Mischform): wer über einen Link kommt, spielt nach dem Warm-up sofort den geteilten Lauf (Challenge `?c=`, Daily); danach das Menü mit den Leveln, Daily und Endless gesperrt bis Level 3. Der Daily-Share-Text verlinkt heute nur die Seite (`URL_`): braucht einen eigenen Marker (z. B. `?d`), sonst landet ein Neuer vor Level 1. Offen: Menü (noch zu erarbeiten), Schwellen für die Sterne. Alte Saves mit Endless-Spiel gleich freischalten. Level fest im Code, nicht aus `spec()` | Playtest 12-17, Owner 12-17 |
-| **Converge überarbeiten** | Was genau stört, offen: beim Tester nachfragen. Owner, Lab 12-18: „ergibt keinen Sinn, ist eh nur ein Tap, raus“ (aus dem Daily sicher; Endless und Practice offen, siehe P1 Daily-Passagen) | Playtest 12-17 |
 | **Eigene Domain** | Nötig für Auto-Clip und App-Store; og-Tags, `TS_HOSTS` und Turnstile-Hostname ziehen mit. `entscheiden`: bleibt der Name Pulse? | Roadmap, offene Frage |
 
 ### P3
@@ -68,7 +66,7 @@ Regeln für den Katalog:
   der ist nicht bei allen freigeschaltet, und die Verträge sind für alle gleich.
 - **Spielertext Englisch, kurz:** Icon der Art plus eine Zeile, z. B. „↻ 3 Locks Perfect“.
 - **Im Lab anspielbar:** `node tools/lab.mjs`, Abschnitt „Verträge“ (Artefakt „Pulse Daily-Lab“): jeder Vertrag als Runde aus Endless-Formen seines Levels, die verlangte Art jede zweite Form, Stand live im HUD; 👍/👎 pro Vertrag.
-- **Lab 12-18 (Owner):** 19 von 21 👍; 👎 `snipe` und `lv4x` (beide „very hard“). Geschafft im Lab: rev3, tick3, outl, lock3, feint3, bnc3, salvo4, scat; die übrigen 👍 ohne Abschluss. `cv2` hängt an der Converge-Frage.
+- **Lab 12-18 (Owner):** 👍 alle bis auf `snipe` und `lv4x` (verworfen, siehe unten); `cv2` fällt mit Converge weg. Geschafft im Lab: rev3, tick3, outl, lock3, feint3, bnc3, salvo4, scat; die übrigen 👍 ohne Abschluss. Bleiben 5 leicht, 8 mittel, 5 schwer.
 - **Zahlen später aus den Anonymous Stats ziehen:** Ein Vertrag soll an einem Abend mit 3–5 Läufen
   schaffbar sein. Startwerte unten geschätzt, dann pro Art über die Trefferquote (`stat`, `p/taps`)
   nachstellen.
@@ -82,7 +80,6 @@ Leicht (Level 1):
 | `blind2` | ◌ 2 Blind shapes Perfect | 2 Perfects auf Blind (ab Form 9, also eher selten: nur 2) | Blind |
 | `row8` | 8 Perfects in a row | 8 Perfect-Formen hintereinander in einem Lauf | – |
 | `outl` | ○△□⬠⬡ Perfect on every outline | an einem Tag ein Perfect auf Kreis, 3, 4, 5 und 6 Seiten | – |
-| `snipe` | 🎯 10 taps within 10 ms | 10 gewertete Taps höchstens 10 ms neben der Idealzeit, über Läufe. 👎 Lab 12-18: zu schwer | – |
 
 Mittel (Level 2):
 
@@ -92,7 +89,6 @@ Mittel (Level 2):
 | `feint3` | ✕ 3 Feints clean | 3 Finten: Decoy durchgelassen, die echte Form Great oder besser | Decoy |
 | `bnc3` | ↩ 3 Bounces Great+ | 3 Bounces Great oder besser | Bounce |
 | `br3` | ◎ 3 Breaths Perfect | 3 Perfects auf Breath | Breath |
-| `cv2` | ⇄ 2 Converges Perfect | 2 Perfects auf Converge (zusammen oder als 2er-Salve, Mittel der Noten Perfect) | Converge |
 | `salvo4` | ⋯ A Salvo of 4, no Miss | eine Salve mit 4+ Formen ohne Miss | Salvo |
 | `shift3` | 3 Shapeshifts Perfect | 3 Perfects auf mutierende Formen | – |
 | `x4l2` | ×4 in level 2 | den ×4-Multiplikator innerhalb von Level 2 erreichen | – |
@@ -106,7 +102,6 @@ Schwer (Level 3+):
 | `strobe2` | ◌ 2 Strobes Perfect | 2 Perfects auf Strobe | Blind |
 | `salvoP` | ⋯ A Salvo of 4, all Perfect | eine Salve mit 4+ Formen nur Perfect | Salvo |
 | `clean3` | Level 3 without a Miss | Level 1–3 (30 Formen) in einem Lauf ohne Miss, also ohne Shield-Rettung | – |
-| `lv4x` | Enter level 4 at ×3+ | Level 4 erreichen, mit mindestens ×3 beim Levelwechsel. 👎 Lab 12-18: zu schwer | – |
 | `dark5` | 5 Perfects in level 5 | 5 Perfects ab Level 5, wo keine Icons mehr helfen | – |
 
 Belohnung und Bindung, ohne drittes Fortschrittssystem:
@@ -133,6 +128,8 @@ Kurz, mit Datum (2026); Details in `CLAUDE.md` und im Code.
 
 | Idee | Gebaut als | Wann |
 | --- | --- | --- |
+| Daily-Lab: Passagen nach Owner-Urteil | `plan()` zieht pro Operator, was im Lab 👍 bekam (`DAYS`): Salvo nur Reverse, Finte nur Tick, Blind nur Einzelformen Bounce und Lock (keine Blind-Reihen mehr), Scatter Reverse+Lock, Reverse+Breath, Tick+Lock oder Bounce allein. Lock nie allein (zu leicht), kommt erst in der Wendung. Finale bei einem Paar wie bisher gemischt; bei einer Bewegung und bei Blind schwerere Reihen bzw. schnellere Einzelformen (1,15× / 1,3×), die letzte am schwersten. Ändert alle Dailies ab #8 (Prototyp). Lab zeigt die neuen Finals; ganze Dailies dort neu bewerten | 18.12. |
+| Converge gestrichen | Owner, Lab 12-18: „ergibt keinen Sinn, ist eh nur ein Tap“. Raus aus Endless (die 6 % fallen weg, Bounce und Breath bleiben), Practice, Daily, Stats-Arten (`/stat`) und Lab | 18.12. |
 | Playtest: Icons statt Text | Das `PT`-Icon der Art (Salve aus Ticks: „⋯♩“) 1,1 s im Ziel statt des Schriftzugs; Worte bleiben beim ersten Decoy, ersten Bounce, Strobe und im Warm-up (dort beides). Farbe pro Formart (P3) bewusst nicht mitgebaut | 17.12. |
 | Opt-in Datensammlung (Owner-OK) | Schalter „Share anonymous stats“ unten im Stats-Tab (`pulse_data`, aus, ohne Namen). Nach jedem fertigen Daily/Endless-Lauf ohne Mutators: Summen pro Formart (Treffer, Noten, ms daneben), Endless dazu Rules-Bits, Formen, Level und woran der Lauf endete. Worker `/stat` addiert nur zu Tagessummen (`stat`, keine Zeile pro Lauf, keine ID, kein Land), 400 Tage; Abfragen in `server/README.md`. `privacy.html`, `processing.md`, README nachgezogen. Live seit 17.12. (Schema + Worker deployt) | 17.12. |
 | Playtest: Mutators per Können freischalten | Jede Freischaltung ist Können, kein Glück mit den Formen eines Laufs: Blind = eine Blind-Practice-Runde auf Normal/Hard ohne Miss (Night vision), Fast = ×4 fünf Formen lang gehalten (Full power), Decoys = 10 Decoys in Folge durchgelassen, über Läufe (Steady hand, `ST.dg`, ein getippter setzt zurück), No shield = Shield in den ersten 20 Formen gefüllt (neu: Shield up). Owner 12-17: etwas schwerer als zuerst gebaut | 17.12. |
@@ -179,6 +176,9 @@ Kurz, mit Datum (2026); Details in `CLAUDE.md` und im Code.
 
 | Idee | Warum | Wann |
 | --- | --- | --- |
+| Converge (eine Form von außen, eine von innen) | Owner, Lab 12-18: nur ein Tap, ergibt keinen Sinn | 12-18 |
+| Daily-Kombinationen aus dem Lab | 👎 12-18: Lock allein (zu leicht), Salvo·Tick (zu chaotisch), Blind·Reverse (zu schnell), Blind·Tick (sinnlos), Blind·Breath, Decoy·Reverse (zu schwer), jedes Finale mit Reverse+Tick, Scatter-Paare mit Bounce („alle Scatter sollten dieselbe Interaktion sein“), Tick+Breath, Lock+Breath | 12-18 |
+| Verträge `snipe` (10 Taps innerhalb 10 ms), `lv4x` (Level 4 mit ×3+) | Lab 12-18: viel zu schwer | 12-18 |
 | Ring-Kette (Rangliste im URL-`#`) | überholt durch Daily-Board und Challenges (Vorschlag) | – |
 | Ghost des eigenen Bestlaufs / Geist-Duell | durch Challenges ersetzt | 12-12 |
 | Stall (Form hält kurz an), Rush/Drift (nicht lineares Tempo) | verworfen beim Design der neuen Formarten | 12-12 |

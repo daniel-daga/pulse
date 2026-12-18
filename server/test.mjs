@@ -392,19 +392,21 @@ await t('endless rules: Decoy, Lock, multiplier and shield replay like the game'
   assert.equal(replay('endless', seed, lt).res[iL], 3);
 });
 
-await t('rules bit: Bounce, Breath and Converge replay like the game; without it nothing changes', async () => {
+await t('rules bit: Bounce and Breath replay like the game; without it nothing changes', async () => {
   // without RV the shapes are those of before (old seeds, tokens and challenges); with it the new types come
   const a = mulberry(5), b = mulberry(5);
   for (let n = 0; n < 9; n++) assert.deepEqual(spec(n, a, 'endless', RV), spec(n, b, 'endless'));   // level 1: none yet
   let seed = 0, sp = null;
   for (let s = 1; s < 2000 && !sp; s++) {
     const rng = mulberry(s), l = Array.from({ length: 30 }, (_, n) => spec(n, rng, 'endless', RV));
-    if (['bnc', 'br', 'cv'].every(k => l.some(R => R.type === k)) && l.some(R => R.cv)) { seed = s; sp = l; }
+    if (['bnc', 'br'].every(k => l.some(R => R.type === k))) { seed = s; sp = l; }
   }
   assert.ok(sp, 'no seed with all of them');
-  assert.ok(!Array.from({ length: 200 }, (_, n) => spec(n, mulberry(seed), 'endless')).some(R => ['bnc', 'br', 'cv'].includes(R.type) || R.cv));
+  assert.ok(!Array.from({ length: 200 }, (_, n) => spec(n, mulberry(seed), 'endless')).some(R => ['bnc', 'br'].includes(R.type)));
+  // Converge is gone (owner, Lab 12-18): no seed deals it, with or without the bit
+  for (let s = 1; s < 300; s++) { const rng = mulberry(s); assert.ok(!Array.from({ length: 60 }, (_, n) => spec(n, rng, 'endless', RV | RTK | RSR | RBL)).some(R => R.type === 'cv' || R.cv)); }
   // the new curves keep falling (the replay's ideal() bisects), Breath too
-  for (const R of sp) if (['bnc', 'br', 'cv'].includes(R.type)) for (let t = 0; t < 4; t += .005) assert.ok(rad(R, t + .005) < rad(R, t), R.type + ' not falling');
+  for (const R of sp) if (['bnc', 'br'].includes(R.type)) for (let t = 0; t < 4; t += .005) assert.ok(rad(R, t + .005) < rad(R, t), R.type + ' not falling');
   const r = make('endless', seed, 30, 0, RV), q = replay('endless', seed, r.taps, RV);
   assert.deepEqual(q.res, Array(30).fill(0));
   assert.equal(typeof replay('endless', seed, r.taps), 'string', 'played without the bit it is another run');
@@ -440,7 +442,7 @@ await t('rules bit RTK: a Wobble is a Tick, landing on its 4th jump; without it 
 });
 
 await t('rules bit RSR: Salvos grow one shape at a time, and the replay agrees', async () => {
-  const sizes = (seed, m) => { const rng = mulberry(seed); return Array.from({ length: 80 }, (_, n) => spec(n, rng, 'endless', m)).filter(R => R.type === 'salvo' && !R.fe && !R.cv).map(R => R.n); };
+  const sizes = (seed, m) => { const rng = mulberry(seed); return Array.from({ length: 80 }, (_, n) => spec(n, rng, 'endless', m)).filter(R => R.type === 'salvo' && !R.fe).map(R => R.n); };
   for (let s = 1; s <= 300; s++) {
     let big = 1;
     for (const n of sizes(s, RV | RTK | RSR)) { assert.ok(n >= 2 && n <= Math.min(6, big + 1), 'seed ' + s + ': ' + n + ' after ' + big); big = Math.max(big, n); }
@@ -510,7 +512,14 @@ await t('daily passages: from #DP ten composed passages, teach then test, replay
     const at = k => p.findIndex(e => e[0] === k), op = p.find(e => e[0] === 'op')[1], rows = p.map((e, i) => e[0] === op && Array.isArray(e[1]) ? i : -1).filter(i => i >= 0);
     assert.ok(at('in') === 0 && p.filter(e => e[0] === 'in').length <= 3, 'warm-up ' + d);
     assert.ok(rows.length >= 3 && rows[0] > at('op'), 'twist after its operator ' + d);
-    for (const i of rows) for (const mv of p[i][1]) assert.ok(p.findIndex(e => e.length === 1 && e[0] === mv) < at('op'), mv + ' taught first, day ' + d);
+    // every movement but Lock (too easy alone, owner Lab 12-18) is taught alone first; Lock never alone
+    for (const i of rows) for (const mv of p[i][1]) if (mv !== 'lock') assert.ok(p.findIndex(e => e.length === 1 && e[0] === mv) < at('op'), mv + ' taught first, day ' + d);
+    assert.ok(!p.some(e => e.length === 1 && (e[0] === 'lock' || e[0] === 'cv')), 'no Lock or Converge alone, day ' + d);
+    // only what the owner approved in the Lab (12-18): Salvo on Reverse, Decoy on Tick, Blind on Bounce and
+    // Lock as single shapes, Scatter on Reverse+Lock, Reverse+Breath, Tick+Lock or Bounce alone
+    const OKR = { salvo: ['out'], no: ['tick'], ghost: ['bnc', 'lock'], sp: ['lock+out', 'br+out', 'lock+tick', 'out', 'lock', 'br', 'tick', 'bnc'] };
+    for (const i of rows) { const k = [...p[i][1]].sort().join('+'); assert.ok(OKR[op].includes(k), op + ' with ' + k + ', day ' + d); if (op === 'ghost') assert.equal(p[i][1].length, 1); }
+    for (const R of Rs) if (R.gh || R.type === 'ghost') assert.ok(R.type !== 'salvo', 'no Blind row, day ' + d);
     kinds.add(op + ':' + p[rows.at(-1)][1].join('+'));
     for (const R of Rs) {
       if (!R.ms) continue;
@@ -527,7 +536,7 @@ await t('daily passages: from #DP ten composed passages, teach then test, replay
     const r = make('daily', seed, 10, 0), q = replay('daily', seed, r.taps);
     assert.equal(q.score, 1000, 'day ' + d); assert.deepEqual(q.res, Array(10).fill(0));
   }
-  assert.ok(kinds.size > 15, 'variety: ' + kinds.size);
+  assert.ok(kinds.size >= 10, 'variety: ' + kinds.size);
   // before DP the Daily stays as it was: no passages
   const g = mulberry(seedOf(DP - 1));
   for (let n = 0; n < 10; n++) assert.ok(!spec(n, g, 'daily', 0, DP - 1).ms);

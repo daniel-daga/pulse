@@ -62,19 +62,15 @@ function spec(n,rnd,kind,m,d){
     // the way back counts. rad() runs as for a plain shape that starts 2d further out (r0), so the
     // first crossing is 2d (more than a Miss) away from the target.
     // Breath (br): the target grows once, from rt*(1-A) to rt over the shape's way in (g s), to meet
-    // the shape (owner, 12-13: the breathing was too hard); like Converge, but the target is the one
-    // from inside. rad() is rt plus the gap between shape and target, so a tap is graded against the
+    // the shape (owner, 12-13: the breathing was too hard): the target is the one that comes from
+    // inside. rad() is rt plus the gap between shape and target, so a tap is graded against the
     // target as it is at that moment, and it keeps falling.
-    // Converge (cv): one shape from outside and one growing from the middle. Together: one tap (the
-    // inner one mirrors the outer, look only). Apart: a Salvo of 2 (cv), shape up grows from inside;
-    // its sr() is that of a shrinking shape, drawn mirrored (inner()), so it is graded by time like one.
-    if(m&RV&&L>=1&&s<dc+.27){
+    // (Converge, one shape from outside and one from inside, went: owner, Lab 12-18.)
+    if(m&RV&&L>=1&&s<dc+.21){
       // With RBL the way back runs at vb (60 %, rad()), so the window to tap lasts longer, and the first
       // Bounce of a run keeps its label all the way (ex, rnd.bc on the run's RNG like rnd.dc).
       if(s<dc+.15){const d=.05+(rt-.1)*.3,B={type:'bnc',rt,d,r0:.62+2*d,v};if(m&RBL){B.vb=v*.6;if(!rnd.bc){rnd.bc=1;B.ex=1}}return B}
-      if(s<dc+.21){const br=.13+(rt-.1)*.5;return{type:'br',rt:br,A:.5,g:(.62-br)/v,r0:.62,v}}
-      if(rnd()<.5)return{type:'cv',rt,r0:.62,v};
-      const up=rnd()<.5?0:1;return{type:'salvo',cv:1,up,rt,r0:.62,v:v*.8,n:2,at:[0,.3+rnd()*.15],no:-1,k:0,sub:[]};
+      const br=.13+(rt-.1)*.5;return{type:'br',rt:br,A:.5,g:(.62-br)/v,r0:.62,v};
     }
   }
   // Tick (Endless with the rules bit RTK, Daily from #5 on; playtest: the Wobble was too hard): drawn in
@@ -89,18 +85,21 @@ function spec(n,rnd,kind,m,d){
   return{type,rt,r0:.62,v:type==='out'?v*.55:v};
 }
 function plan(rnd){
-  // Bounce and Breath never in a row on one target (owner, 12-12: nobody could follow), only alone and
-  // in a Scatter, where every shape has its own target; Converge only alone (owner); so every row on one
-  // target (Salvo, Feint, Blind row) is Reverse and Tick
-  const pk=a=>a[Math.floor(rnd()*a.length)],OK={salvo:['out','tick'],sp:['out','tick','lock','bnc','br'],ghost:['out','tick'],no:['out','tick']};
-  const op=pk(['salvo','sp','ghost','no']),m=OK[op].slice(),a=m.splice(Math.floor(rnd()*m.length),1)[0],b=pk(m);
+  // Owner, Lab 12-18: Salvo only with Reverse (with Tick too chaotic), Decoy only with Tick (with
+  // Reverse too hard), Blind only on Bounce and Lock as single shapes (Reverse too fast, Tick no use;
+  // rows of them on one target don't work), Scatter mixes only Reverse+Lock, Reverse+Breath, Tick+Lock
+  // (Bounce in a mixed Scatter: too much), or has Bounce on its own. Bounce and Breath never in a row on
+  // one target (owner, 12-12). Converge is gone.
+  const pk=a=>a[Math.floor(rnd()*a.length)],DAYS={salvo:[['out']],sp:[['out','lock'],['out','br'],['tick','lock'],['bnc']],ghost:[['bnc','lock']],no:[['tick']]};
+  const op=pk(['salvo','sp','ghost','no']),m=pk(DAYS[op]).slice();if(m.length>1&&rnd()<.5)m.reverse();
+  const a=m[0],b=m[1]||a,al=m.filter(x=>x!=='lock'),mixF=m.length>1&&op!=='ghost';
   let E,I,W,Pa,F;do{I=2+Math.floor(rnd()*3);W=rnd()<.4?3:2;Pa=rnd()<.35?1:0;F=rnd()<.5?2:1;E=9-I-W-Pa-F}while(E<1||E>3);
   const p=[];for(let i=0;i<E;i++)p.push(['in']);
-  for(let i=0;i<I;i++)p.push([i%2?b:a]);
+  for(let i=0;i<I;i++)p.push([al[i%al.length]]);
   p.push(['op',op]);
   for(let i=0;i<W;i++)p.push([op,[i%2?b:a],i>=2?1:0]);
   if(Pa)p.push(['calm']);
-  for(let i=0;i<F;i++)p.push([op,[a,b],i===F-1&&W<3?1:0]);
+  for(let i=0;i<F;i++){const top=i===F-1&&W<3;p.push(mixF?[op,m.slice(),top?1:0]:[op,[i%2?b:a],top?2:1])}
   return p;
 }
 function solo(t,rt,v,rnd){
@@ -108,8 +107,7 @@ function solo(t,rt,v,rnd){
   if(t==='tick'){const P=Math.min(.5,Math.max(.32,(.62-rt)/(4*v)));return{type:'tick',rt,r0:.62,v:(.62-rt)/(4*P),P,N:4}}
   if(t==='lock'){const sd=3+Math.floor(rnd()*2),A=2*Math.PI/sd*(.8+rnd()*.15),T=Math.max(.75,1.3-.6*v),lr=.17+(rt-.1)*.6;return{type:'lock',sd,rt:lr,r0:lr*(1+A),v:lr*A/T}}
   if(t==='bnc'){const d=.05+(rt-.1)*.3;return{type:'bnc',rt,d,r0:.62+2*d,v}}
-  if(t==='br'){const br=.13+(rt-.1)*.5;return{type:'br',rt:br,A:.5,g:(.62-br)/v,r0:.62,v}}
-  return{type:'cv',rt,r0:.62,v};
+  const br=.13+(rt-.1)*.5;return{type:'br',rt:br,A:.5,g:(.62-br)/v,r0:.62,v};
 }
 function pas(n,rnd){
   if(!rnd.pl)rnd.pl=plan(rnd);
@@ -123,7 +121,7 @@ function pas(n,rnd){
     return{type:'no',rt,r0:.62,v,f1:1}}
   if(e.length===1)return solo(k,rt,v,rnd);
   const mv=e[1],hard=e[2],mix=mv.length>1;
-  if(k==='ghost'&&!mix){const R=solo(mv[0],rt,v*(hard?1.15:1),rnd);R.gh=1;return R}
+  if(k==='ghost'&&!mix){const R=solo(mv[0],rt,v*[1,1.15,1.3][hard],rnd);R.gh=1;return R}
   const sp=k==='sp',c=k==='ghost'?2+hard:k==='no'?(mix?4+hard:2+hard):mix?3+2*hard:3+hard;
   const r0=sp?.24:.62,vv=v*(sp?.35:.8),ms=[];
   for(let i=0;i<c;i++){const t=mv[i%mv.length],q=sp?.06+rnd()*.04:rt;let M;
@@ -131,7 +129,7 @@ function pas(n,rnd){
     else if(t==='tick'){const P=Math.min(.5,Math.max(.32,(r0-q)/(4*vv)));M={type:'tick',rt:q,r0,v:(r0-q)/(4*P),P,N:4}}
     else if(t==='lock'){const sd=3+Math.floor(rnd()*2),A=2*Math.PI/sd*(.8+rnd()*.15),T=Math.max(.7,1.2-.5*v),lr=q*1.5;M={type:'lock',sd,rt:lr,r0:lr*(1+A),v:lr*A/T}}
     else if(t==='bnc'){const d=sp?q*.5:.05+(q-.1)*.3;M={type:'bnc',rt:q,d,r0:r0+2*d,v:vv}}
-    else M={type:t==='cv'?'cv':'in',rt:q,r0,v:vv};
+    else M={type:'in',rt:q,r0,v:vv};
     M.mv=t;if(sp)M.sp=1;if(k==='ghost')M.gh=1;ms.push(M)}
   // Breath (Scatter only): each Breath shape's own target grows once to meet it (as tgt()), so it
   // arrives as a plain shape would

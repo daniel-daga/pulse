@@ -497,8 +497,8 @@ const GR=[[.008,'Perfect',100,'#8af5a8','🟩'],[.02,'Great',60,'#ffe066','🟨'
 // per bit, summed (mbon()); shared with the leaderboard server (rules.js) like GR. Without mutators
 // (m = 0) spec() and step() give exactly what they gave before, so no past run changes.
 const MB=[50,30,20,20];
-// Rules bit RV in m (every Endless run since 2026-12-12, set by runM()): spec() deals Bounce, Breath and
-// Converge only with it, so seeds, tokens and challenges from before keep their shapes. Not a mutator:
+// Rules bit RV in m (every Endless run since 2026-12-12, set by runM()): spec() deals Bounce and Breath
+// only with it, so seeds, tokens and challenges from before keep their shapes. Not a mutator:
 // no bonus, never shown (mutTag() masks it), signed into the token and stored with the run like one.
 const RV=1024;
 // Rules bit RTK (every Endless run since 2026-12-13, runM()): a Wobble is a Tick (type 'tick', see spec()).
@@ -517,7 +517,7 @@ const PW=.011;
 const DPF=11;
 const MC=['','','#ffe066','#ffa94d','#ff7ad9'];   // colour of each multiplier step (#hm, the step-up at the target)
 const SHC='#7cc8ff';   // shield blue
-const NAMES={out:'Reverse',wob:'Wobble',tick:'Tick',ghost:'Blind',salvo:'Salvo',no:"Don't tap",lock:'Lock',bnc:'Bounce',br:'Breath',cv:'Converge'};
+const NAMES={out:'Reverse',wob:'Wobble',tick:'Tick',ghost:'Blind',salvo:'Salvo',no:"Don't tap",lock:'Lock',bnc:'Bounce',br:'Breath'};
 const INK='#fff8ee';
 // Tutorial: five slow practice rings: normal, a shape (so players see there are others), then one
 // per ring type. A miss repeats the step.
@@ -534,7 +534,7 @@ const PT=[['out','Reverse','Grows from the middle','Warm-up','↗'],['tick','Tic
   ['ghost','Blind','Fades out on the way in','Warm-up','◌'],['salvo','Salvo','Several in a row, one tap each','Endless, level 2+','⋯'],
   ['sp','Scatter','Small shapes, each at its own spot','Endless, level 3+','∴'],['no','Decoy','Red and dashed: let it pass','Endless, level 2+','✕'],
   ['lock','Lock','Turns into place','Endless, level 2+','↻'],['bnc','Bounce','Overshoots; only the way back counts','Endless, level 2+','↩'],
-  ['br','Breath','The target grows to meet it','Endless, level 2+','◎'],['cv','Converge','From outside and inside at once','Endless, level 2+','⇄']];
+  ['br','Breath','The target grows to meet it','Endless, level 2+','◎']];
 const HOLD=900;   // ms the ring stays frozen after Resume, so the player can find it again
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
@@ -641,7 +641,7 @@ const SEEN=store.get('pulse_seen',null)||{b:0,v:0};
 const seenB=()=>SEEN.b|(store.get('pulse_tut',0)?7:0);
 const ptN=()=>PT.filter((q,i)=>seenB()>>i&1).length;
 // the PT keys a finished shape of a Daily or Endless run shows (a Salvo may hide a Decoy)
-function ptKeys(R){if(R.type!=='salvo')return[R.type].concat(R.gh?['ghost']:[]);return[R.sp?'sp':R.fe?'no':R.cv?'cv':'salvo'].concat(R.no>=0&&!R.fe?['no']:[],R.ms?R.ms.map(M=>M.mv).concat(R.ms.some(M=>M.gh)?['ghost']:[]):[])}
+function ptKeys(R){if(R.type!=='salvo')return[R.type].concat(R.gh?['ghost']:[]);return[R.sp?'sp':R.fe?'no':'salvo'].concat(R.no>=0&&!R.fe?['no']:[],R.ms?R.ms.map(M=>M.mv).concat(R.ms.some(M=>M.gh)?['ghost']:[]):[])}
 function see(keys,quiet){
   for(const k of keys){const i=PT.findIndex(q=>q[0]===k);if(i<0||seenB()>>i&1)continue;
     SEEN.b|=1<<i;store.set('pulse_seen',SEEN);if(!quiet)toast({t:'New in Practice',s:PT[i][1],ic:PT[i][4]})}
@@ -651,7 +651,7 @@ function see(keys,quiet){
 // 'wob' the old Wobble) ST.k[key] = [taps, Perfect, Great, Okay, Miss, timed taps, sum of signed ms
 // off, sum of ms off]; a Decoy counts as a tap (Dodged = Perfect, tapped = Miss) but never timed.
 // ST.r: Endless runs, ST.eh: last 30 Endless runs [points, shapes]. Look only: never touches spec().
-const kOf=(R,no)=>no||R.fe?'no':R.type==='salvo'?R.sp?'sp':R.cv?'cv':'salvo':R.type;
+const kOf=(R,no)=>no||R.fe?'no':R.type==='salvo'?R.sp?'sp':'salvo':R.type;
 function rec(R,no,g,tt,k,o){
   o=o||(ST.k=ST.k||{});const a=o[kOf(R,no)]=o[kOf(R,no)]||[0,0,0,0,0,0,0,0];a[0]++;a[1+g]++;
   if(!no&&g<3&&typeof tt==='number'){const f=R.type==='salvo'?u=>sr(R,k,u):u=>rad(R,u),e=(tt-idealT(f,R.rt))*1e3;a[5]++;a[6]=Math.round((a[6]+e)*10)/10;a[7]=Math.round((a[7]+Math.abs(e))*10)/10}
@@ -961,19 +961,15 @@ function spec(n,rnd,kind,m,d){
     // the way back counts. rad() runs as for a plain shape that starts 2d further out (r0), so the
     // first crossing is 2d (more than a Miss) away from the target.
     // Breath (br): the target grows once, from rt*(1-A) to rt over the shape's way in (g s), to meet
-    // the shape (owner, 12-13: the breathing was too hard); like Converge, but the target is the one
-    // from inside. rad() is rt plus the gap between shape and target, so a tap is graded against the
+    // the shape (owner, 12-13: the breathing was too hard): the target is the one that comes from
+    // inside. rad() is rt plus the gap between shape and target, so a tap is graded against the
     // target as it is at that moment, and it keeps falling.
-    // Converge (cv): one shape from outside and one growing from the middle. Together: one tap (the
-    // inner one mirrors the outer, look only). Apart: a Salvo of 2 (cv), shape up grows from inside;
-    // its sr() is that of a shrinking shape, drawn mirrored (inner()), so it is graded by time like one.
-    if(m&RV&&L>=1&&s<dc+.27){
+    // (Converge, one shape from outside and one from inside, went: owner, Lab 12-18.)
+    if(m&RV&&L>=1&&s<dc+.21){
       // With RBL the way back runs at vb (60 %, rad()), so the window to tap lasts longer, and the first
       // Bounce of a run keeps its label all the way (ex, rnd.bc on the run's RNG like rnd.dc).
       if(s<dc+.15){const d=.05+(rt-.1)*.3,B={type:'bnc',rt,d,r0:.62+2*d,v};if(m&RBL){B.vb=v*.6;if(!rnd.bc){rnd.bc=1;B.ex=1}}return B}
-      if(s<dc+.21){const br=.13+(rt-.1)*.5;return{type:'br',rt:br,A:.5,g:(.62-br)/v,r0:.62,v}}
-      if(rnd()<.5)return{type:'cv',rt,r0:.62,v};
-      const up=rnd()<.5?0:1;return{type:'salvo',cv:1,up,rt,r0:.62,v:v*.8,n:2,at:[0,.3+rnd()*.15],no:-1,k:0,sub:[]};
+      const br=.13+(rt-.1)*.5;return{type:'br',rt:br,A:.5,g:(.62-br)/v,r0:.62,v};
     }
   }
   // Tick (Endless with the rules bit RTK, Daily from #5 on; playtest: the Wobble was too hard): drawn in
@@ -989,30 +985,35 @@ function spec(n,rnd,kind,m,d){
 }
 // Daily from #DP: 10 passages, each one square of the grid (a single shape, or a Salvo-like row graded
 // by its rounded mean as ever), so max 1000 stays. Composed like a level, teach first, then test, on two
-// axes: movements (how a shape moves: out = Reverse, tick, lock, bnc = Bounce, br = Breath, cv =
-// Converge) and operators (how a passage is built: salvo = several in a row, sp = Scatter, ghost =
-// Blind, no = Decoy/Feint). The date picks one operator and two movements it works with (OK: Locks in a
-// row would lie on top of each other, a Blind Lock is as for the Blind mutator, Bounce and Breath in a
-// row on one target were too much to follow, a Converge is too wide for a Scatter spot). Acts: warm-up (plain, E), the
-// two movements alone (I, A B A B), the operator once on a plain shape, the twist (W: the operator on A,
-// on B, a third harder one on A), maybe a breather (one slow shape), the finale (F: the operator on both
-// mixed; the last one big unless the twist had its third passage, then the twist is the peak). Only the
-// order teach-then-test is fixed; the act lengths come from the date too. Entries: ['in'], ['calm'],
-// [movement], ['op', op], [op, [movements], hard]. On the Daily's RNG, before shape 0 (rnd.pl), so a
-// replay from shape 0 (resume, timing(), server) gets the same plan.
+// axes: movements (how a shape moves: out = Reverse, tick, lock, bnc = Bounce, br = Breath) and
+// operators (how a passage is built: salvo = several in a row, sp = Scatter, ghost = Blind, no =
+// Decoy/Feint). The date picks one operator and what it works with (DAYS, owner's verdicts in the Lab,
+// 12-18): one movement, or a pair the finale mixes. Acts: warm-up (plain, E), the movements alone (I;
+// never a Lock, too easy alone, so a day with Lock meets it first in the twist), the operator once on a
+// plain shape, the twist (W: the operator on A, on B, a third harder one on A), maybe a breather (one
+// slow shape), the finale (F). Finale of a pair: both mixed in one row, the last one big unless the
+// twist had its third passage, then the twist is the peak. Finale of one movement, and on a Blind day
+// (single shapes only): harder rows of it (Blind: faster single shapes, taking turns), the last one
+// hardest unless the twist was the peak. Only the order teach-then-test is fixed; the act lengths come
+// from the date too. Entries: ['in'], ['calm'], [movement], ['op', op], [op, [movements], hard 0-2]. On
+// the Daily's RNG, before shape 0 (rnd.pl), so a replay from shape 0 (resume, timing(), server) gets
+// the same plan.
 function plan(rnd){
-  // Bounce and Breath never in a row on one target (owner, 12-12: nobody could follow), only alone and
-  // in a Scatter, where every shape has its own target; Converge only alone (owner); so every row on one
-  // target (Salvo, Feint, Blind row) is Reverse and Tick
-  const pk=a=>a[Math.floor(rnd()*a.length)],OK={salvo:['out','tick'],sp:['out','tick','lock','bnc','br'],ghost:['out','tick'],no:['out','tick']};
-  const op=pk(['salvo','sp','ghost','no']),m=OK[op].slice(),a=m.splice(Math.floor(rnd()*m.length),1)[0],b=pk(m);
+  // Owner, Lab 12-18: Salvo only with Reverse (with Tick too chaotic), Decoy only with Tick (with
+  // Reverse too hard), Blind only on Bounce and Lock as single shapes (Reverse too fast, Tick no use;
+  // rows of them on one target don't work), Scatter mixes only Reverse+Lock, Reverse+Breath, Tick+Lock
+  // (Bounce in a mixed Scatter: too much), or has Bounce on its own. Bounce and Breath never in a row on
+  // one target (owner, 12-12). Converge is gone.
+  const pk=a=>a[Math.floor(rnd()*a.length)],DAYS={salvo:[['out']],sp:[['out','lock'],['out','br'],['tick','lock'],['bnc']],ghost:[['bnc','lock']],no:[['tick']]};
+  const op=pk(['salvo','sp','ghost','no']),m=pk(DAYS[op]).slice();if(m.length>1&&rnd()<.5)m.reverse();
+  const a=m[0],b=m[1]||a,al=m.filter(x=>x!=='lock'),mixF=m.length>1&&op!=='ghost';
   let E,I,W,Pa,F;do{I=2+Math.floor(rnd()*3);W=rnd()<.4?3:2;Pa=rnd()<.35?1:0;F=rnd()<.5?2:1;E=9-I-W-Pa-F}while(E<1||E>3);
   const p=[];for(let i=0;i<E;i++)p.push(['in']);
-  for(let i=0;i<I;i++)p.push([i%2?b:a]);
+  for(let i=0;i<I;i++)p.push([al[i%al.length]]);
   p.push(['op',op]);
   for(let i=0;i<W;i++)p.push([op,[i%2?b:a],i>=2?1:0]);
   if(Pa)p.push(['calm']);
-  for(let i=0;i<F;i++)p.push([op,[a,b],i===F-1&&W<3?1:0]);
+  for(let i=0;i<F;i++){const top=i===F-1&&W<3;p.push(mixF?[op,m.slice(),top?1:0]:[op,[i%2?b:a],top?2:1])}
   return p;
 }
 // one shape of a movement, as Endless deals it
@@ -1021,8 +1022,7 @@ function solo(t,rt,v,rnd){
   if(t==='tick'){const P=Math.min(.5,Math.max(.32,(.62-rt)/(4*v)));return{type:'tick',rt,r0:.62,v:(.62-rt)/(4*P),P,N:4}}
   if(t==='lock'){const sd=3+Math.floor(rnd()*2),A=2*Math.PI/sd*(.8+rnd()*.15),T=Math.max(.75,1.3-.6*v),lr=.17+(rt-.1)*.6;return{type:'lock',sd,rt:lr,r0:lr*(1+A),v:lr*A/T}}
   if(t==='bnc'){const d=.05+(rt-.1)*.3;return{type:'bnc',rt,d,r0:.62+2*d,v}}
-  if(t==='br'){const br=.13+(rt-.1)*.5;return{type:'br',rt:br,A:.5,g:(.62-br)/v,r0:.62,v}}
-  return{type:'cv',rt,r0:.62,v};
+  const br=.13+(rt-.1)*.5;return{type:'br',rt:br,A:.5,g:(.62-br)/v,r0:.62,v};
 }
 // Passage n of the Daily (see plan()). Rows of shapes (operator on movements) are Salvos whose shapes
 // each carry their own movement (ms: members; sr() then reads mr()). The row's rhythm is set by when the
@@ -1042,7 +1042,7 @@ function pas(n,rnd){
     return{type:'no',rt,r0:.62,v,f1:1}}
   if(e.length===1)return solo(k,rt,v,rnd);
   const mv=e[1],hard=e[2],mix=mv.length>1;
-  if(k==='ghost'&&!mix){const R=solo(mv[0],rt,v*(hard?1.15:1),rnd);R.gh=1;return R}
+  if(k==='ghost'&&!mix){const R=solo(mv[0],rt,v*[1,1.15,1.3][hard],rnd);R.gh=1;return R}
   const sp=k==='sp',c=k==='ghost'?2+hard:k==='no'?(mix?4+hard:2+hard):mix?3+2*hard:3+hard;
   const r0=sp?.24:.62,vv=v*(sp?.35:.8),ms=[];
   for(let i=0;i<c;i++){const t=mv[i%mv.length],q=sp?.06+rnd()*.04:rt;let M;
@@ -1050,7 +1050,7 @@ function pas(n,rnd){
     else if(t==='tick'){const P=Math.min(.5,Math.max(.32,(r0-q)/(4*vv)));M={type:'tick',rt:q,r0,v:(r0-q)/(4*P),P,N:4}}
     else if(t==='lock'){const sd=3+Math.floor(rnd()*2),A=2*Math.PI/sd*(.8+rnd()*.15),T=Math.max(.7,1.2-.5*v),lr=q*1.5;M={type:'lock',sd,rt:lr,r0:lr*(1+A),v:lr*A/T}}
     else if(t==='bnc'){const d=sp?q*.5:.05+(q-.1)*.3;M={type:'bnc',rt:q,d,r0:r0+2*d,v:vv}}
-    else M={type:t==='cv'?'cv':'in',rt:q,r0,v:vv};
+    else M={type:'in',rt:q,r0,v:vv};
     M.mv=t;if(sp)M.sp=1;if(k==='ghost')M.gh=1;ms.push(M)}
   // Breath (Scatter only): each Breath shape's own target grows once to meet it (as tgt()), so it
   // arrives as a plain shape would
@@ -1088,7 +1088,6 @@ function pspec(k,n,d){
   if(k==='lock'){const sd=3+Math.floor(r()*3),A=2*P/sd*(.8+r()*.15),T=Math.max(.75,1.2-.05*d),lr=.17+(rt-.1)*.6;return{type:'lock',sd,rt:lr,r0:lr*(1+A),v:lr*A/T}}
   if(k==='bnc'){const b=.05+(rt-.1)*.3;return{type:'bnc',rt,d:b,r0:.62+2*b,v,vb:v*.6,ex:n===0?1:0}}   // as in Endless with RBL
   if(k==='br'){const br=.13+(rt-.1)*.5;return{type:'br',rt:br,A:.5,g:(.62-br)/v,r0:.62,v}}
-  if(k==='cv')return r()<.5?{type:'cv',rt,r0:.62,v}:{type:'salvo',cv:1,up:r()<.5?0:1,rt,r0:.62,v:v*.8,n:2,at:[0,.3+r()*.15],no:-1,k:0,sub:[]};
   return{type:'in',rt,r0:.62,v};
 }
 const ptName=k=>(PT.find(q=>q[0]===k)||[,''])[1];
@@ -1153,14 +1152,13 @@ function spots(R){const m=(R.r0+.05)*S,ax=Math.max(0,W/2-m-12),ay=Math.max(0,H/2
 function rad(R,t){t=Math.max(0,t);if(R.type==='out')return R.v*t;if(R.vb){const c=(R.r0-R.rt-R.d)/R.v;return t<c?R.r0-R.v*t:R.rt+R.d-R.vb*(t-c)}if(R.type==='br')return R.r0-R.v*t+R.rt*R.A*Math.max(0,1-t/R.g);if(R.type==='wob'){const w=R.w||5;return R.r0-R.v*(t-.7*Math.sin(w*t)/w)}return R.r0-R.v*t}
 // [radius, angle] a shape is drawn at, from rad() (or sr() for shape i of a Salvo) at time t (see spec()):
 // Lock: the target's size, turned by the angle still left. Bounce: past the target and back. Breath:
-// the target's radius now plus the gap. Converge apart: the inner shape mirrored. Tick: stands still and
+// the target's radius now plus the gap. Tick: stands still and
 // jumps a step every P s (each jump eases in over 90 ms and lands on the tick). Others: as rad() says.
-function pose(R,r,t,i){
+function pose(R,r,t){
   if(R.type==='tick'){const q=Math.max(0,t)/R.P,k=Math.floor(q),j=Math.min(.3,.09/R.P),f=q-k-(1-j),e=f>0?f/j:0,u=Math.min(R.N,k+e*e*(3-2*e)),p=R.r0-(R.r0-R.rt)*u/R.N;return[p,ang(R,p)]}
   if(R.type==='lock')return[R.rt,R.sh.rot-(r-R.rt)/R.rt];
   if(R.type==='bnc'){const q=r-2*R.d,b=R.rt-R.d;return[q>=b?q:2*b-q,ang(R,r)]}
   if(R.type==='br')return[r-R.rt+tgt(R,t),ang(R,r)];
-  if(R.cv&&i===R.up)return[inner(R,r),ang(R,r)];
   return[r,ang(R,r)];
 }
 // Salvo shapes still far out (playtest: at speed or in landscape the later ones started off screen, so the
@@ -1171,18 +1169,15 @@ function farR(r){const v=.94*Math.max(W,H)/2/S,k=Math.min(.62,.75*v);return r<=k
 // Breath: the target's radius at time t (s), growing once over g s; bt: a Breath member's target
 // (Daily Scatter); others: rt
 function tgt(R,t){return R.type==='br'||R.bt?R.rt*(1-R.A*Math.max(0,1-Math.max(0,t)/R.g)):R.rt}
-// Look only: how shape i of passage R is drawn t s into it: [radius, angle, inner radius (Converge) or 0,
-// shape]. r: the graded radius, if known (single shapes and old Salvos). A Daily passage's member moves
+// Look only: how shape i of passage R is drawn t s into it: [radius, angle, shape]. r: the graded radius, if known (single shapes and old Salvos). A Daily passage's member moves
 // as its own movement (pose() on mb()); before its start a Tick comes in plain, the others as they move.
 function mpose(R,i,t,r){
-  if(!R.ms){if(r===undefined)r=R.type==='salvo'?sr(R,i,t):rad(R,t);const q=pose(R,r,t,i);return[q[0],q[1],R.type==='cv'?inner(R,r):0,R.sh]}
-  const M=R.ms[i],u=t-R.at[i],b=mb(M,u),T=tgt(M,u),q=u<0&&M.type==='tick'?[b,ang(M,b)]:pose(M,b,Math.max(0,u));
-  return[q[0],q[1],M.type==='cv'?T-(b-T)*T/(M.r0-T):0,M.sh]
+  if(!R.ms){if(r===undefined)r=R.type==='salvo'?sr(R,i,t):rad(R,t);const q=pose(R,r,t);return[q[0],q[1],R.sh]}
+  const M=R.ms[i],u=t-R.at[i],b=mb(M,u),q=u<0&&M.type==='tick'?[b,ang(M,b)]:pose(M,b,Math.max(0,u));
+  return[q[0],q[1],M.sh]
 }
 // target radius of shape i of passage R at t (Scatter members: their own target)
 function ttg(R,i,t){return R.ms&&R.sp?tgt(R.ms[i],t-R.at[i]):tgt(R,t)}
-// Converge: the shape growing from the middle, mirrored on the target from one shrinking from r0 (look only)
-function inner(R,r){return R.rt-(r-R.rt)*R.rt/(R.r0-R.rt)}
 // Endless scoring, shared with the leaderboard server (rules.js). Points per grade as in the Daily (GR)
 // times a multiplier: x1, +1 for every 5 shapes in a row graded Great or better, up to x4 (an Okay or a
 // Miss starts it over). Shield: every 10 Perfect shapes fill one (one at a time, the next fills only
@@ -1280,7 +1275,7 @@ function next(first){
   if(lv&&!CALM.matches){const now=performance.now();FL.flash=now;FL.wv.push({t:now,g:0,r:0,X:W/2,Y:H*.5},{t:now,g:0,r:S*.25,X:W/2,Y:H*.5})}
   if(G.kind==='tut')hint((G.retry?'Try again · ':'')+R.cap);
   // from level 5 in Endless the type is no longer named: it shows only in how the shape moves
-  G.label=R.f1?NAMES.no:R.ex?'Tap on the way back':G.kind==='endless'&&n>=40?'':R.ms?mlab(R):R.gh?'Blind '+NAMES[R.type]:R.st?'Strobe':R.sp?'Scatter':R.fe?NAMES.no:R.cv?NAMES.cv:NAMES[R.type]||'';G.labelT=G.lv||G.intro?G.t0:v;
+  G.label=R.f1?NAMES.no:R.ex?'Tap on the way back':G.kind==='endless'&&n>=40?'':R.ms?mlab(R):R.gh?'Blind '+NAMES[R.type]:R.st?'Strobe':R.sp?'Scatter':R.fe?NAMES.no:NAMES[R.type]||'';G.labelT=G.lv||G.intro?G.t0:v;
   // Icons instead of words (playtest 12-17: labels are hard to read in time): the kind's PT icons in the
   // target; the first meeting, the warm-up and Practice teach which is which. Words stay where they
   // explain (the first Decoy, the first Bounce, Strobe); the warm-up shows both.
@@ -1300,14 +1295,14 @@ function ghost(R,u,A,P){
     const b=R.ms?mb(M,u-R.at[i]):R.type==='salvo'?sr(R,i,u):rad(R,u),q=mpose(R,i,u,R.ms?undefined:b);
     if(M.type==='tick'){const j=Math.min(M.N,Math.floor((u-(R.ms?R.at[i]:0))/M.P));if(j>(I.tk[i]||0)){I.tk[i]=j;tone(j<M.N?1046:1568,.05,'square',.03)}}
     if(du>0){const k=du/(dc?.3:.4);if(k>=1)continue;
-      if(dc){if(q[0]>0)decoy(c[0],c[1],sz(q[0]),A*(1-k),q[3],q[1])}
-      else{const sh=q[3];ring(c[0],c[1],ttg(R,i,u)*S,Math.min(1,A*2)*(1-k),GR[0][3],0,sh,sh?sh.rot:0)}
+      if(dc){if(q[0]>0)decoy(c[0],c[1],sz(q[0]),A*(1-k),q[2],q[1])}
+      else{const sh=q[2];ring(c[0],c[1],ttg(R,i,u)*S,Math.min(1,A*2)*(1-k),GR[0][3],0,sh,sh?sh.rot:0)}
       continue}
     let a=A*blind(M,b,dc);
     if(R.pos){if(b>M.r0+.05)continue;a*=Math.min(1,(M.r0+.05-b)/.07)}
     if(q[0]<=0)continue;
     const bq=bnc(M,b,false);let lw=0;if(bq){a*=bq[0];lw=bq[1]}
-    if(dc)decoy(c[0],c[1],sz(q[0]),a,q[3],q[1]);else{ring(c[0],c[1],sz(q[0]),a,tint(M,b),lw,q[3],q[1]);if(q[2]>0)ring(c[0],c[1],sz(q[2]),a,tint(M,b),lw,q[3],q[1])}
+    if(dc)decoy(c[0],c[1],sz(q[0]),a,q[2],q[1]);else{ring(c[0],c[1],sz(q[0]),a,tint(M,b),lw,q[2],q[1])}
   }
 }
 function tap(){
@@ -1326,7 +1321,7 @@ function judge(r){
   G.hi=R.type==='salvo'?R.k:0;G.hq=mpose(R,G.hi,G.ht,R.ms?undefined:r);G.hp=R.pos?R.pos[G.hi]:[0,0];const hx=W/2+G.hp[0],hy=H*.5+G.hp[1];   // where it was hit (Scatter: its spot)
   if(no&&!dodge){G.run.nt=1;if(real()){ST.dg=0;store.set('pulse_stat',ST)}}   // Steady hand counts Decoys let pass in a row
   if(dodge&&real()){ST.dg=(ST.dg||0)+1;store.set('pulse_stat',ST);milestones()}
-  else if(R.pos)rip.push({t:now,px:rT*S,X:hx,Y:hy,sp:S*.25,sh:G.hq[3]});else rip.push({t:now,r:rT,sh:R.sh});
+  else if(R.pos)rip.push({t:now,px:rT*S,X:hx,Y:hy,sp:S*.25,sh:G.hq[2]});else rip.push({t:now,r:rT,sh:R.sh});
   if(g<3&&!dodge&&!CALM.matches)FL.wv.push({t:now,g,r:rT*S,X:hx,Y:hy});
   if(g===0&&!dodge){const k0=parts.length;burst(rT,now);if(R.pos)for(let j=k0;j<parts.length;j++){parts[j].ox=hx;parts[j].oy=hy}FL.flash=now}if(g===3){G.shakeT=now;FL.miss=now}
   buzz(g);if(real()){rec(R,no,g,tt,R.k);store.set('pulse_stat',ST);if(G.sk)rec(R,no,g,tt,R.k,G.sk)}
@@ -1340,7 +1335,7 @@ function judge(r){
     // the Salvo counts as one ring: Miss if more than half its taps missed, else their rounded mean
     // a Feint counts as its real shape, and as a Miss if its Decoy was tapped
     g=G.grade=R.fe?(R.sub[0]===3?3:R.sub[1]):R.sub.filter(q=>q===3).length*2>R.n?3:Math.round(R.sub.reduce((a,b)=>a+b,0)/R.n);
-    if(!R.fe&&!R.cv&&R.n>=3&&real()){if(!R.sub.includes(3))ach('salvo');if(R.sub.every(q=>q===0))ach('salvoP')}
+    if(!R.fe&&R.n>=3&&real()){if(!R.sub.includes(3))ach('salvo');if(R.sub.every(q=>q===0))ach('salvoP')}
   }else sfx(g);
   G.phase='hit';G.res.push(g);if(G.taps)G.taps.push(R.type==='salvo'?R.ts:tt);
   if(real()){   // per-run counts (G.run, reset in start())
@@ -1361,7 +1356,7 @@ function judge(r){
   hud();hint('');
   if(G.kind==='daily')store.set('pulse_d'+DAY,{s:G.score,r:G.res,t:G.taps});   // progress survives quit/reload
   const over=G.kind==='daily'?G.res.length>=10:st==='end';
-  if(over&&g===3&&!CALM.matches){G.shat=true;const q=G.hq;shatter(W/2+G.hp[0],H*.5+G.hp[1],q[0]*S,q[3],q[1],now)}   // the Miss that ends the run breaks the shape
+  if(over&&g===3&&!CALM.matches){G.shat=true;const q=G.hq;shatter(W/2+G.hp[0],H*.5+G.hp[1],q[0]*S,q[2],q[1],now)}   // the Miss that ends the run breaks the shape
   G.pend={at:v+(over?950:560),fn:over?finish:next};
 }
 function endTutorial(){store.set('pulse_tut',1);go(()=>G.after?start(G.after):menu())}
@@ -1876,7 +1871,7 @@ function frame(now){
     ring(LX,LY,hit?rt:r0-(r0-rt)*(calm?q:q**1.6),hit?1-(ph-tr)/.7:calm?q/.2:.08+.92*q*q,INK,Math.max(3,u*.06),sh,sh?sh.rot:0);
   }
   else if(G.mode==='over'&&G.ring){   // last disc and graded ring stay behind the blurred end screen
-    const R=G.ring,hp=G.hp||[0,0],hx=X+hp[0],hy=Y+hp[1],q=G.hq||mpose(R,G.hi,G.ht,G.hitR);disc(hx,hy,ttg(R,G.hi||0,G.ht)*S,0,q[3]);if(!G.shat){ring(hx,hy,q[0]*S,.9,GR[G.grade][3],0,q[3],q[1]);if(q[2]>0)ring(hx,hy,q[2]*S,.9,GR[G.grade][3],0,q[3],q[1])}
+    const R=G.ring,hp=G.hp||[0,0],hx=X+hp[0],hy=Y+hp[1],q=G.hq||mpose(R,G.hi,G.ht,G.hitR);disc(hx,hy,ttg(R,G.hi||0,G.ht)*S,0,q[2]);if(!G.shat){ring(hx,hy,q[0]*S,.9,GR[G.grade][3],0,q[2],q[1])}
   }
   else if(G.mode==='play'&&G.ring){
     const v=vt(now),R=G.ring,t=(v-G.t0)/1000;
@@ -1907,8 +1902,8 @@ function frame(now){
           if(R.pos){if(b>M.r0+.05)continue;a=Math.min(1,(M.r0+.05-b)/.07)*blind(M,b)}   // comes in at its own spot when its turn nears
           if(q[0]<=0)continue;   // a growing member before its start
           const bq=bnc(M,b,i===R.k),lw=bq?bq[1]:0;if(bq)a*=bq[0];   // Bounce: dim on its way in
-          const col=tint(M,b),dr=rr=>{if(!R.pos)rr=farR(rr);dc?decoy(c[0],c[1],rr*S,a,q[3],q[1]):ring(c[0],c[1],rr*S,a,col,lw,q[3],q[1])};
-          dr(q[0]);if(q[2]>0)dr(q[2])}}
+          const col=tint(M,b),dr=rr=>{if(!R.pos)rr=farR(rr);dc?decoy(c[0],c[1],rr*S,a,q[2],q[1]):ring(c[0],c[1],rr*S,a,col,lw,q[2],q[1])};
+          dr(q[0])}}
     }
     else if(G.phase==='play'&&t>=0){
       const r=rad(R,t);
@@ -1923,10 +1918,10 @@ function frame(now){
         if(R.f1){const k=R.rt*S*.32;x.save();x.globalAlpha=.85*Math.min(1,t/.15);x.strokeStyle=GR[3][3];x.lineWidth=Math.max(3,S*.012);x.lineCap='round';x.beginPath();x.moveTo(X-k,Y-k);x.lineTo(X+k,Y+k);x.moveTo(X+k,Y-k);x.lineTo(X-k,Y+k);x.stroke();x.restore()}   // first Decoy: an X in the target
         if(R.st){const j=STB.filter(c=>stU(R,r)>=c-.02).length;if(j>(R.tk||0)){R.tk=j;tone(784,.05,'triangle',.06)}if(a>0)lw=Math.max(3,S*.014)}   // Strobe: a soft click on every flash
         const bq=bnc(R,r,1);if(bq){a*=bq[0];lw=bq[1]}   // Bounce: dim on its way in, lights up at the turn
-        if(R.type==='no')decoy(X,Y,r*S,a,R.sh,ang(R,r));else{const q=pose(R,r,t);ring(X,Y,q[0]*S,a,tint(R,r),lw,fsh(R,r),q[1]);if(R.type==='cv')ring(X,Y,inner(R,r)*S,a,tint(R,r),lw,R.sh,q[1])}}
+        if(R.type==='no')decoy(X,Y,r*S,a,R.sh,ang(R,r));else{const q=pose(R,r,t);ring(X,Y,q[0]*S,a,tint(R,r),lw,fsh(R,r),q[1])}}
     }
     if(G.phase==='hit'||sub){
-      const k=(v-G.hitT)/560,q=G.hq;if(!G.shat&&!G.dodge){ring(hp[0],hp[1],q[0]*S,1-k*.6,GR[G.grade][3],0,q[3],q[1]);if(q[2]>0)ring(hp[0],hp[1],q[2]*S,1-k*.6,GR[G.grade][3],0,q[3],q[1])}
+      const k=(v-G.hitT)/560,q=G.hq;if(!G.shat&&!G.dodge){ring(hp[0],hp[1],q[0]*S,1-k*.6,GR[G.grade][3],0,q[2],q[1])}
       const word=G.dodge?'Dodged':G.grade===0&&G.combo>1?`Perfect ×${G.combo}`:GR[G.grade][1];
       const pk=Math.min(1,(v-G.hitT)/180);
       text(word,hp[0],hp[1]-R.rt*S-S*.14,Math.min(S*.085,W/(word.length*.78)),1.4-k,1+.35*(1-pk)**3);

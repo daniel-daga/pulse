@@ -392,7 +392,7 @@ async function forget(env, req) {
 }
 
 // /stat: kinds of shape (the game's kOf(): the PT keys, 'in' plain, 'wob' the old Wobble)
-const KINDS = new Set(['in', 'out', 'wob', 'tick', 'ghost', 'salvo', 'sp', 'no', 'lock', 'bnc', 'br', 'cv']);
+const KINDS = new Set(['in', 'out', 'wob', 'tick', 'ghost', 'salvo', 'sp', 'no', 'lock', 'bnc', 'br']);
 const int = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
 // a kind's sums for one run: taps = Perfect + Great + Okay + Miss, timed taps at most taps, ms off
 // (signed, then absolute) within 2 s a timed tap

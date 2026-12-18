@@ -8,13 +8,13 @@
 // Endless scores with step() (multiplier and shield, as in the game); a Decoy (type 'no', or index no
 // of a Salvo) is a Miss when tapped and a Perfect when it slipped past (null), and has no ideal time.
 // m: an Endless run's mutators (bits, see MB in index.html): they change spec() and step(); 0 = none.
-// Bit RV is no mutator but the rules version: with it spec() also deals Bounce, Breath and Converge;
+// Bit RV is no mutator but the rules version: with it spec() also deals Bounce and Breath;
 // bit RTK likewise: with it a Wobble is a Tick; bit RSR: Salvos grow one shape at a time; bit RBL: a
 // wider Perfect window (grd()), slower first Ticks, slower Bounces.
 import { GR, MB, RV, RTK, RSR, RBL, grd, mulberry, spec, sr, rad, step } from './rules.js';
 
 export const MUTS = (1 << MB.length) - 1;   // every mutator bit
-// plus the rules bits RV (Bounce, Breath, Converge in spec(); every Endless run since 2026-12-12) and
+// plus the rules bits RV (Bounce and Breath in spec(); every Endless run since 2026-12-12) and
 // RTK (Tick instead of Wobble) and RSR (Salvos grow one at a time), both since 2026-12-13, and RBL
 // (balance after the playtest of 2026-12-17)
 export const mutOk = m => Number.isInteger(m) && m >= 0 && (m & ~(MUTS | RV | RTK | RSR | RBL)) === 0;
