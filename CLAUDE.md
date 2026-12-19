@@ -39,6 +39,8 @@ the code.
 - `docs/ideas.md` — the one backlog (German): open ideas and feedback by priority (P1–P3, to decide),
   built (archive) and rejected, with reasons. New feedback and ideas go there; move an entry to
   built or rejected when that happens.
+- `docs/review.md` — code review (German): the technically separate areas (A–K) with where they sit
+  and what to check, and the findings of each review done. Fixes still go through `docs/ideas.md`.
 - `fonts/` — Unbounded and DM Sans, self-hosted (latin subset, variable weight, OFL). No request may go
   to a third party (HN/Reddit audience checks); keep it that way. Only exception (owner's call,
   2026-12-11): Cloudflare Turnstile, loaded only for a post of a player who entered a name.
@@ -428,7 +430,8 @@ CLOUDFLARE_API_TOKEN=proxy-injected WRANGLER_SEND_METRICS=false npx wrangler d1 
 --file schema.sql && ... npx wrangler deploy`. Deploy only with the owner's OK, together with the push of
 the game to `main`. In any other environment (e.g. Default) there is no token: say so, don't work around it. `server/rules.js` is generated from
 `index.html` (`node tools/gen_rules.mjs`, `--check`): re-run and redeploy after changing `GR`, `MB`, `DP`, `mbon()`,
-`spec()`, `plan()`, `solo()`, `pas()`, `mb()`, `mr()`, `sr()`, `rad()` or `mulberry()`. Storage: `pulse_lb` (`{p,n,d,e,wk,rd,re,nb}`: player id,
+`spec()`, `plan()`, `solo()`, `pas()`, `mb()`, `mr()`, `sr()`, `rad()`, `step()`, `dcG()`, `salvoG()` or `mulberry()`. Grade a Salvo
+as a whole and a Decoy only with `salvoG()`/`dcG()` (game `judge()` and `server/replay.js` share them), never by hand. Storage: `pulse_lb` (`{p,n,d,e,wk,rd,re,nb}`: player id,
 name, Daily posted, best Endless posted, `[week, best that week]`, last ranks, name refused),
 `pulse_lbr` (best Endless run not posted yet, with its token `tok` and week `w`), `pulse_ch` (ids of
 challenges played here: a later try never posts), `pulse_lbc` (challenge first tries waiting to post,
@@ -448,7 +451,8 @@ unlocked) (`start()`), no Restart, HUD sub line "Name 1580" / "Name beaten";
 its token comes from `/start {c}` (`chTok()`, `CHT`, signed `c|` so it can't post to `w`/`e`), taken
 in `lbTake()`. Only the first try here with a name posts (`G.chp`, `chKeep()`, `pulse_lbc`, `k:'chal'`
 in `lbFlush()`); the server counts the first post per player too, and the player challenged can't play
-their own (`mine`). A challenge run never touches the Endless best or `pulse_lbr`, and its ranks never
+their own (`mine`). A challenge of a hidden run (`chal.flag`) is its player's alone: to anyone else the
+worker answers 404 `gone` (`shown()`), so a link can't spread a hidden score. A challenge run never touches the Endless best or `pulse_lbr`, and its ranks never
 feed `lbAch()`. End screen: "Challenge · vs Name", sub line "You beat Name" / "Name 1580", share text
 `PULSE ⚔ …` with the link `?c=<id>` (`chLink()`), which opens the challenge view at load (the address
 is reset). Challenges go after 90 days (`KEEP_C`) and with `/forget` of their player.

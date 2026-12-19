@@ -11,7 +11,7 @@
 // Bit RV is no mutator but the rules version: with it spec() also deals Bounce and Breath;
 // bit RTK likewise: with it a Wobble is a Tick; bit RSR: Salvos grow one shape at a time; bit RBL: a
 // wider Perfect window (grd()), slower first Ticks, slower Bounces.
-import { GR, MB, RV, RTK, RSR, RBL, grd, mulberry, spec, sr, rad, step } from './rules.js';
+import { GR, MB, RV, RTK, RSR, RBL, grd, mulberry, spec, sr, rad, step, dcG, salvoG } from './rules.js';
 
 export const MUTS = (1 << MB.length) - 1;   // every mutator bit
 // plus the rules bits RV (Bounce and Breath in spec(); every Endless run since 2026-12-12) and
@@ -63,15 +63,14 @@ export function replay(kind, seed, taps, m = 0) {
     let g;
     if (R.type === 'salvo') {
       if (!Array.isArray(tp) || tp.length !== R.n || !tp.every(ok)) return 'salvo';
-      const sub = tp.map((t, i) => i === R.no ? (t === null ? 0 : 3) : t === null ? 3 : grade(R, sr(R, i, t)));
+      const sub = tp.map((t, i) => i === R.no ? dcG(t) : t === null ? 3 : grade(R, sr(R, i, t)));
       tp.forEach((t, i) => { if (i !== R.no) look(u => sr(R, i, u), R.rt, t); });
       dur += Math.max(0, ...tp.filter(t => t !== null));
-      // a Feint (fe: a Decoy, then one real shape) counts as its real shape, a Miss if the Decoy was tapped
-      g = R.fe ? (sub[0] === 3 ? 3 : sub[1]) : sub.filter(q => q === 3).length * 2 > R.n ? 3 : Math.round(sub.reduce((a, b) => a + b, 0) / R.n);
+      g = salvoG(R, sub);   // the Salvo as one shape, as the game grades it (rules.js)
     } else {
       if (!ok(tp)) return 'tap';
       dur += tp || 0;
-      if (R.type === 'no') g = tp === null ? 0 : 3;
+      if (R.type === 'no') g = dcG(tp);
       else { look(u => rad(R, u), R.rt, tp); g = tp === null ? 3 : grade(R, rad(R, tp)); }
     }
     res.push(g);

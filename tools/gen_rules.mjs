@@ -1,5 +1,5 @@
 // Copy the game rules the leaderboard server replays into server/rules.js: node tools/gen_rules.mjs
-// Single source: GR, MB, RV, RTK, RSR, RBL, DP, PW, DPF, grd(), mbon(), mulberry(), spec(), plan(), solo(), pas(), mb(), mr(), sr(), rad(), mult() and step() as they stand in index.html, so the server
+// Single source: GR, MB, RV, RTK, RSR, RBL, DP, PW, DPF, grd(), mbon(), mulberry(), spec(), plan(), solo(), pas(), mb(), mr(), sr(), rad(), mult(), step(), dcG() and salvoG() as they stand in index.html, so the server
 // grades a run exactly like the game did. Re-run after changing any of them; --check only tells
 // whether server/rules.js is up to date (exit 1 if not).
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -41,7 +41,9 @@ ${fn('sr')}
 ${fn('rad')}
 ${fn('mult')}
 ${fn('step')}
-export { GR, MB, RV, RTK, RSR, RBL, DP, PW, DPF, grd, mbon, mulberry, spec, sr, rad, mult, step };
+${fn('dcG')}
+${fn('salvoG')}
+export { GR, MB, RV, RTK, RSR, RBL, DP, PW, DPF, grd, mbon, mulberry, spec, sr, rad, mult, step, dcG, salvoG };
 `;
 const dst = join(root, 'server', 'rules.js');
 if (process.argv.includes('--check')) {

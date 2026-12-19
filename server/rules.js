@@ -154,4 +154,6 @@ function step(P,g,m){
   if(g===0&&!P.sh&&!(m&8)&&++P.q>=10){P.q=0;P.sh=1;return'shield'}
   return'';
 }
-export { GR, MB, RV, RTK, RSR, RBL, DP, PW, DPF, grd, mbon, mulberry, spec, sr, rad, mult, step };
+function dcG(t){return t===null?0:3}
+function salvoG(R,sub){return R.fe?(sub[0]===3?3:sub[1]):sub.filter(q=>q===3).length*2>R.n?3:Math.round(sub.reduce((a,b)=>a+b,0)/R.n)}
+export { GR, MB, RV, RTK, RSR, RBL, DP, PW, DPF, grd, mbon, mulberry, spec, sr, rad, mult, step, dcG, salvoG };
