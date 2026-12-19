@@ -39,7 +39,7 @@ the code.
 - `docs/ideas.md` — the one backlog (German): open ideas and feedback by priority (P1–P3, to decide),
   built (archive) and rejected, with reasons. New feedback and ideas go there; move an entry to
   built or rejected when that happens.
-- `docs/review.md` — code review (German): the technically separate areas (A–K) with where they sit
+- `docs/review.md` — code review (German): the technically separate areas (A–L) with where they sit
   and what to check, and the findings of each review done. Fixes still go through `docs/ideas.md`.
 - `fonts/` — Unbounded and DM Sans, self-hosted (latin subset, variable weight, OFL). No request may go
   to a third party (HN/Reddit audience checks); keep it that way. Only exception (owner's call,

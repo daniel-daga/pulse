@@ -21,6 +21,7 @@ Kopplungen unten müssen jeweils mitgeprüft werden.
 | I | Teilen | Share-Card ~2161–2236, Share-Text, Challenge-Links, OG-Tags, `tools/gen_images.mjs` | — |
 | J | Recht und Doku | `privacy.html`, `docs/processing.md`, `README.md` | jeder Storage-Key, Request und jedes Post-Feld beschrieben; „no tracking“ und „one file“ stimmen |
 | K | Dev-Tooling | `tools/lab.mjs`, `tools/gen_rules.mjs` | Robustheit beim Herausschneiden aus `index.html` |
+| L | PWA (seit 19.12.) | `sw.js`, Registrierung am Ende von `index.html`, `manifest.webmanifest` | Caching (alte Seite gegen deployten Worker), Umleitungen, Offline, `PRE`-Liste, `C` |
 
 Kopplungen:
 - A ↔ B: `gen_rules.mjs` kopiert den Regelcode nach `server/rules.js`; `replay.js` bildet `judge()`
