@@ -210,6 +210,14 @@ the code.
   `pulse_look` (`{t,b,m}`: chosen theme, Perfect burst, jukebox song; no `m` = shuffle), `pulse_mut`
   (mutator bits picked for Endless; only unlocked ones count, `mutOn()`), `pulse_seen` (`{b,v}`: bits of
   `PT` met in a Daily/Endless run, bits already shown in the Practice sheet), `pulse_prd` (Practice difficulty, index into `PD`), `pulse_data` (1 = share anonymous stats, the switch in the Stats tab).
+- Save file (owner 12-19; the installed app on iPhone has its own storage, apart from Safari): Stats
+  tab, section "Your progress": "Save to a file" (`saveOut()`: every `pulse_*` key as stored, in one
+  JSON file `{pulse:1, t, d}`, `pulse-save-YYYY-MM-DD.json`; share sheet on touch devices where it takes
+  the file, else a download) and "Load from a file" (`saveIn()`, `#svF`: checks the file, confirms,
+  replaces every `pulse_*` key, restores the old ones if writing fails, reloads; hidden from pause). On
+  the first visit "Load a save" (`#bSvM`, `.ldsv`) sits where the coffee link comes later. The file
+  holds the player id too, so the leaderboard identity moves with it. A new storage key needs nothing
+  here (all `pulse_*` go along). Nothing is sent.
 - Mutators (Endless only, `G.m`, bits): risks picked before a run for more points. 1 Blind (every
   shape but Decoys and Locks fades out on the way in, `blind()`, look only), 2 Fast (×1.2 speed in
   `spec()`, Locks turn faster), 4 Decoys (from shape 5, twice as often, also inside Salvos from level
