@@ -169,6 +169,8 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 /* privacy policy and imprint (privacy.html): a quiet text link under the coffee link */
 .legal{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 10px);transform:translateX(-50%);color:var(--ink);opacity:.6;font-size:12px;white-space:nowrap;text-underline-offset:3px}
 .legal:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+/* first visit only, where the coffee link sits later: a save from another browser or device (saveIn()) */
+.ldsv{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 38px);transform:translateX(-50%);min-height:0;padding:9px 16px;background:none;box-shadow:none;color:var(--ink);opacity:.75;font:600 14px/1 var(--fb);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .row{display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px}
 /* menu: Leaderboard and Achievements are two quiet tiles under the mode buttons (icon + count or
    rank on top, label below); How to play is the "?" in the top-left corner */
@@ -194,7 +196,9 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
     <div class="duo"><button class="lbo" id="bLbM"><b><svg data-ui="board"></svg><span id="lbM"></span></b>Leaderboard</button><button id="bAch"><b><svg data-ui="star"></svg><span id="aN"></span></b>Achievements</button><button id="bMutM" class="hide"><b><svg data-ui="zap"></svg><span id="mN"></span></b>Mutators</button></div>
   </div>
   <a class="bmc" href="https://buymeacoffee.com/danielfraisl" target="_blank" rel="noopener"><span aria-hidden="true">☕</span>Buy me a coffee</a>
+  <button class="ldsv hide" id="bSvM">Load a save</button>
   <a class="legal" href="privacy.html">Privacy · Imprint</a>
+  <input type="file" id="svF" hidden>
 </section>
 
 <style>
@@ -456,7 +460,7 @@ textarea{width:min(var(--col),100%);height:92px;font:15px/1.4 var(--fb);backgrou
 .mlist .pc{flex:none;font:700 15px/1 var(--fd);opacity:.6}
 .mlist [aria-checked="true"] .pc{opacity:1;text-shadow:0 0 10px var(--neon)}
 .mlist .lock{opacity:.55}
-.mlist .lock .ic svg{width:18px;height:18px;color:var(--ink)}
+.mlist .lock .ic svg,.mlist .ic .ui{width:18px;height:18px;color:var(--ink)}
 .mlist b .dot{margin-left:8px;vertical-align:2px;background:currentColor;box-shadow:none;width:8px;height:8px}
 </style>
 <section class="ov sheet hide" id="mut">
@@ -623,6 +627,8 @@ const UI={
   zap:'<path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/>',
   note:'<path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19"/><circle cx="18" cy="16" r="3"/><circle cx="6" cy="19" r="3"/>',   // music
   mus:'<path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19"/><circle cx="18" cy="16" r="3"/><circle cx="6" cy="19" r="3"/><path class="x" d="M2 2l20 20"/>',   // music, plus own slash shown when muted (#bMus)
+  save:'<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',   // download
+  load:'<path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>',   // upload
   lock:'<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   swords:'<path d="m13 19 6-6"/><path d="M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5"/><path d="m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="m5 14 4 4"/><path d="m5 21-2-2"/><path d="M7.5 16.5 4 20"/>'};
 // an icon of UI as inline SVG (cls: extra classes); static markup writes <svg data-ui="key"> and gets filled at load
@@ -1668,7 +1674,7 @@ function menu(){
   // once); Leaderboard and Achievements after the first finished round; Mutators once one is unlocked
   const t=!!tutDone(),pl=t&&!!OB.r;
   $('bGo').classList.toggle('hide',t);for(const id of ['bDaily','bEndless','bHow'])$(id).classList.toggle('hide',!t);
-  $('menu').querySelector('.duo').classList.toggle('hide',!pl);$('menu').querySelector('.bmc').classList.toggle('hide',!t);
+  $('menu').querySelector('.duo').classList.toggle('hide',!pl);$('menu').querySelector('.bmc').classList.toggle('hide',!t);$('bSvM').classList.toggle('hide',t);
   const co=t&&!OB.h;if(co){OB.h=1;store.set('pulse_ob',OB)}$('coach').classList.toggle('hide',!co);$('bHow').classList.toggle('pulse',co);
   const nw=news(seen()),n=ACH.filter(a=>A[a[0]]).length;
   $('aN').innerHTML=`${n}/${ACH.length}`+(nw.a||nw.l||nw.m?'<i class="dot" title="New"></i>':'');
@@ -1734,7 +1740,10 @@ function stats(){
   const chart=(vals,max,l0,l1)=>`<div class="sch" aria-hidden="true">${vals.map(v=>v==null?'<i class="o"></i>':`<i style="height:${Math.max(3,v/max*100)}%"></i>`).join('')}</div><div class="scl"><span>${l0}</span><span>${l1}</span></div>`;
   const K=ST.k||{},keys=['in'].concat(PT.map(q=>q[0]),['wob']).filter(k=>K[k]&&K[k][0]),tot=[0,1,2,3].map(i=>keys.reduce((s,k)=>s+K[k][1+i],0)),n=tot.reduce((a,b)=>a+b,0);
   const opt=LB_?`<h3>Help tune Pulse</h3><ul class="mlist"><li><button type="button" role="switch" id="bData" aria-checked="${dataOn()}"><span class="ic" aria-hidden="true">📊</span><span class="tx"><b>Share anonymous stats</b><small>After each run: hits and timing per shape. No name, no id.</small></span></button></li></ul><p class="dnote"><a href="privacy.html#stats">What is sent</a></p>`:'';
-  if(!days.length&&!ST.r&&!n){$('tabS').innerHTML='<p class="snone">Play a Daily or an Endless run to fill this in.</p>'+opt;return}
+  const row=(id,k,b,t)=>`<li><button type="button" id="${id}"><span class="ic">${ui(k)}</span><span class="tx"><b>${b}</b><small>${t}</small></span></button></li>`;
+  const sv='<h3>Your progress</h3><ul class="mlist">'+row('bSvO','save','Save to a file','Everything here, your leaderboard name too, for another browser or the installed app. Keep it to yourself.')+
+    (JBP?'':row('bSvI','load','Load from a file','Replaces the progress on this device.'))+'</ul>';
+  if(!days.length&&!ST.r&&!n){$('tabS').innerHTML='<p class="snone">Play a Daily or an Endless run to fill this in.</p>'+sv+opt;return}
   let h='<h3>Daily Challenge</h3><div class="sg">'+tile(days.length,'played')+tile(streak(),'streak')+tile(lg,'best streak')+tile(ds.length?Math.max(...ds):'–','best')+tile(avg(ds),'average')+tile(ds.filter(s=>s===1000).length,'1000s')+'</div>';
   if(days.length){const f=Math.max(1,DAY-13),v=[];for(let d=f;d<=DAY;d++){const q=days.find(x=>x[0]===d);v.push(q?q[1]:null)}h+=chart(v,1000,'#'+f,'#'+DAY)}
   const eh=ST.eh||[];
@@ -1750,7 +1759,7 @@ function stats(){
       return`<li class="${k===wk?'wk':'got'}"><span class="ic" aria-hidden="true">${nm[1]}</span><span class="tx"><b>${nm[0]}</b><small>${a[0]} ${a[0]===1?'shape':'shapes'}${tm}</small></span><span class="ac">${acc(a)} %<small>accuracy</small></span>`+
         (k===wk?`<button type="button" class="pg" data-pr="${k}">Practice ${nm[0]} ▶</button>`:'')+'</li>'}).join('')+'</ul>';
   }
-  $('tabS').innerHTML=h+opt;
+  $('tabS').innerHTML=h+sv+opt;
 }
 function achList(){
   $('aList').innerHTML=ACH.map(([id,name,how,goal,prog])=>{
@@ -1761,6 +1770,8 @@ function achList(){
 $('ach').addEventListener('click',e=>{
   const pg=e.target.closest('[data-pr]');if(pg){G.pt=pg.dataset.pr;go(()=>start('prac'),centre(pg));return}
   const tb=e.target.closest('[data-tab]');if(tb){if(tb.dataset.tab!==TAB)tab(tb.dataset.tab);return}
+  if(e.target.closest('#bSvO')){saveOut();return}
+  if(e.target.closest('#bSvI')){saveIn();return}
   if(e.target.closest('#bData')){const on=!dataOn();store.set('pulse_data',on?1:0);$('bData').setAttribute('aria-checked',on);tone(on?880:440,.1,'triangle',.1);$('aSub').textContent=on?'Kept on this device · shared anonymously':'Kept on this device only';return}
   const b=e.target.closest('.pk,.jk');if(!b)return;
   const k=b.dataset.k,id=b.dataset.id,c=centre(b);
@@ -1772,6 +1783,34 @@ $('ach').addEventListener('click',e=>{
   if(k==='m'){music(id||'menu');if(PL&&id)PL.cur=id}   // preview: the picked song plays right here; a paused run resumes with it
   picks();
 });
+
+/* ---------- save file ----------
+   Moves the progress to another browser or device (on iPhone the installed app keeps its own storage,
+   apart from Safari): every pulse_* key of localStorage as stored, in one JSON file {pulse:1, t, d}.
+   Save: the share sheet where it takes the file, else a download. Load (Stats tab, or "Load a save" on
+   the first visit): replaces every pulse_* key with the file's and reloads. Nothing goes over the net. */
+const SVK=/^pulse_\w+$/;
+async function saveOut(){
+  const d={};for(const k of Object.keys(localStorage))if(SVK.test(k))d[k]=localStorage.getItem(k);
+  const n=new Date(),p=v=>String(v).padStart(2,'0'),name=`pulse-save-${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}.json`;
+  const file=new File([JSON.stringify({pulse:1,t:Date.now(),d})],name,{type:'application/json'});
+  try{if(navigator.share&&matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+function saveIn(){const f=$('svF');f.value='';f.click()}
+$('svF').addEventListener('change',async()=>{
+  const f=$('svF').files[0];if(!f)return;
+  let s=null;try{if(f.size<4e6)s=JSON.parse(await f.text())}catch(e){}
+  const d=s&&s.pulse===1&&s.d&&typeof s.d==='object'?s.d:null,ks=d?Object.keys(d).filter(k=>SVK.test(k)&&typeof d[k]==='string'):[];
+  if(!ks.length){alert("That file isn't a Pulse save.");return}
+  const w=+s.t?' from '+new Date(+s.t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+  if(!confirm(`Load the save${w}? It replaces the progress on this device.`))return;
+  const old={};for(const k of Object.keys(localStorage))if(SVK.test(k))old[k]=localStorage.getItem(k);
+  try{for(const k in old)localStorage.removeItem(k);for(const k of ks)localStorage.setItem(k,d[k])}
+  catch(e){try{for(const k of Object.keys(localStorage))if(SVK.test(k))localStorage.removeItem(k);for(const k in old)localStorage.setItem(k,old[k])}catch(x){}alert("Couldn't load it on this device. Nothing changed.");return}
+  location.replace(location.pathname);   // start over with the loaded save
+});
+$('bSvM').onclick=saveIn;
 
 /* ---------- mutators screen ----------
    One switch per mutator (MUT); locked ones say which achievement unlocks them. The choice is kept

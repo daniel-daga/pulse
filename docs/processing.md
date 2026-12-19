@@ -14,4 +14,6 @@ officer (not required). Keep in step with `privacy.html`.
 | Security | HTTPS | HTTPS, no IP stored, pid is a 128-bit random secret, rate limits | HTTPS | HTTPS, no identifier, rate limits, write budget |
 
 Local storage on the player's device (`pulse_*` keys, see `CLAUDE.md`; the service worker's cache of
-the game's own files, `sw.js`) is not processing by the controller: it never leaves the device, except the leaderboard data and the anonymous stats above.
+the game's own files, `sw.js`) is not processing by the controller: it never leaves the device, except the leaderboard data and the anonymous stats above. The
+save file ("Save to a file", the same keys in one JSON file) is written on the player's device for the
+player, who decides where it goes; nothing of it reaches the controller.
