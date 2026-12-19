@@ -15,7 +15,8 @@ Ein Handy-Game, das sich über Teilen von selbst verbreitet. Vorbild Wordle.
 - Budget praktisch null: eine `index.html`, kein Build. Einziger Server: das optionale Leaderboard
   (Cloudflare Worker + D1). Jeder weitere Server nur mit Zustimmung des Owners.
 - Web-Game per Link zuerst (https://daniel-daga.github.io/pulse/); App Store / Google Play erst,
-  wenn es sich verbreitet.
+  wenn es sich verbreitet. Bis dahin als PWA installierbar („Zum Home-Bildschirm“) und offline
+  spielbar, sobald einmal geladen (Leaderboard braucht Netz).
 - Englische Oberfläche, so wenig Text wie möglich.
 - Prüfstein für jede Idee: in einer Sekunde verstanden? Will man es teilen?
 

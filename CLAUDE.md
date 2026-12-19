@@ -42,10 +42,15 @@ the code.
 - `fonts/` — Unbounded and DM Sans, self-hosted (latin subset, variable weight, OFL). No request may go
   to a third party (HN/Reddit audience checks); keep it that way. Only exception (owner's call,
   2026-12-11): Cloudflare Turnstile, loaded only for a post of a player who entered a name.
-- Link preview and icons: `og.png` (1200x630), `apple-touch-icon.png`, `icon-512.png`, written by
-  `node tools/gen_images.mjs`; `icon.svg` and `manifest.webmanifest` by hand. The `og:`/`twitter:`
+- Link preview and icons: `og.png` (1200x630), `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`,
+  `icon-mask.png` (maskable, motif in the inner 80 %), written by `node tools/gen_images.mjs`; `icon.svg` and `manifest.webmanifest` by hand. The `og:`/`twitter:`
   tags in `index.html` use absolute URLs on `URL_`'s host: change them with the domain, and with it
   `TS_HOSTS` in `server/wrangler.toml` and the Turnstile widget's hostname (else every post is refused).
+- `sw.js` — service worker (installable PWA, offline; owner 12-19), registered at the end of
+  `index.html` (https or localhost only). Same-origin GETs only; other origins (`LB_`, Turnstile) pass
+  untouched. Pages network-first (`cache:'no-cache'`, 3 s, then cache; one entry per path, query
+  ignored, so `?c=` works offline), everything else cache-first with a background refresh. A new file
+  the game loads goes into `PRE`; bump `C` only when its caching changes. No install button (owner).
 - `README.md` — public face of the repo; keep its claims (no tracking, one file) true.
 - `privacy.html` — privacy policy (GDPR Art. 13) and imprint, linked from the menu (`.legal`) and the
   leaderboard name form. Describes every data flow; change it with the code (new storage key, new
