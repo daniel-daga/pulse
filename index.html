@@ -572,7 +572,12 @@ const PT=[['out','Reverse','Grows from the middle','Warm-up'],['tick','Tick','Ju
   ['lock','Lock','Turns into place','Endless, level 2+'],['bnc','Bounce','Overshoots; only the way back counts','Endless, level 2+'],
   ['br','Breath','The target grows to meet it','Endless, level 2+']];
 const HOLD=900;   // ms the ring stays frozen after Resume, so the player can find it again
-const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+// get: a value that can't be what the code expects (null, an array for an object, a Daily without its grades;
+// from a hand-edited save file, Review E2) reads as the default, so a broken save never stops the game at load
+const store={get(k,d){try{const v=localStorage.getItem(k);if(v==null)return d;const x=JSON.parse(v);
+  if(x===null||Array.isArray(d)!==Array.isArray(x)||(d===null||typeof d==='object')&&typeof x!=='object')return d;
+  if(/^pulse_d\d/.test(k)&&!(Array.isArray(x.r)&&typeof x.s==='number'))return d;
+  return x}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 const now0=new Date(),t1=new Date(now0.getFullYear(),now0.getMonth(),now0.getDate());
 const DAY=Math.max(1,Math.round((t1-new Date(2026,11,9))/864e5)+1);
@@ -1325,12 +1330,13 @@ function start(kind){
   // player with a name the server's (lbTake(), before the first shape), else a local one
   G.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;G.taps=kind==='tut'?null:[];G.prs=[];G.tt=null;G.tok=null;G.lbp=false;G.chr=null;G.sk={};
   // a challenge (G.ch, from chPlay()): the run's seed; only the first try here posts, and only with a name
-  G.chp=false;if(kind==='endless'&&G.ch){const P=store.get('pulse_ch',{});G.seed=G.ch.seed;G.chp=!!(LBON&&lbs().n&&!(G.ch.id in P)&&!G.ch.mine);P[G.ch.id]=1;store.set('pulse_ch',P)}
+  G.part=null;G.chp=false;if(kind==='endless'&&G.ch){const P=store.get('pulse_ch',{});G.seed=G.ch.seed;G.chp=!!(LBON&&lbs().n&&!(G.ch.id in P)&&!G.ch.mine);P[G.ch.id]=1;store.set('pulse_ch',P)}
   G.rng=kind==='daily'?mulberry(SEED):kind==='endless'?mulberry(G.seed):Math.random;
   if(kind==='daily'){
     // continue a daily left halfway: replay spec() for the rings already played to restore the RNG
     const d=store.get('pulse_d'+DAY,null);
-    if(d&&d.r.length<10){G.sk=null;G.res=d.r.slice();G.score=d.s;G.taps=d.t&&d.t.length===d.r.length?d.t.slice():null;for(let i=0;i<G.res.length;i++)spec(i,G.rng,'daily',0,DAY)}
+    if(d&&d.r.length<10){G.sk=null;G.res=d.r.slice();G.score=d.s;G.taps=d.t&&d.t.length===d.r.length?d.t.slice():null;for(let i=0;i<G.res.length;i++)spec(i,G.rng,'daily',0,DAY);
+      G.part=d.p&&Array.isArray(d.p.sub)&&Array.isArray(d.p.ts)&&d.p.sub.length===d.p.ts.length?d.p:null}   // a Salvo left halfway: its graded shapes stay (next())
   }
   show(null);$('hud').classList.remove('hide');$('ban').classList.toggle('hide',kind!=='tut');
   hint(kind==='tut'?TUT[0].cap:kind==='prac'?ptName(G.pt)+': '+PT.find(q=>q[0]===G.pt)[2].toLowerCase():G.res.length?'':'Tap anywhere when the shapes line up');
@@ -1346,7 +1352,9 @@ function tutorial(after){
   start('tut');
 }
 function next(first){
-  const R=G.kind==='tut'?{...TUT[G.step]}:G.kind==='prac'?pspec(G.pt,G.res.length,(([,o,c])=>Math.max(o,o+c*G.res.length-2*G.res.filter(g=>g===3).length))(PD[pdOf()])):spec(G.res.length,G.rng,G.kind,G.m,DAY);if(G.kind==='prac')G.prs.push(R);R.sh=G.kind==='tut'?R.sh||null:shape(G.res.length,G.kind,R);if(R.sp)R.pos=spots(R);
+  const R=G.kind==='tut'?{...TUT[G.step]}:G.kind==='prac'?pspec(G.pt,G.res.length,(([,o,c])=>Math.max(o,o+c*G.res.length-2*G.res.filter(g=>g===3).length))(PD[pdOf()])):spec(G.res.length,G.rng,G.kind,G.m,DAY);if(G.kind==='prac')G.prs.push(R);
+  if(G.part){if(R.type==='salvo'&&G.part.sub.length<R.n){R.sub=G.part.sub.slice();R.ts=G.part.ts.slice();R.k=R.sub.length}G.part=null}   // a Daily Salvo left halfway goes on where it was
+  R.sh=G.kind==='tut'?R.sh||null:shape(G.res.length,G.kind,R);if(R.sp)R.pos=spots(R);
   const lk=(sh,sd)=>({...sh,n:sd,rot:-Math.PI/2+(sd%2?0:Math.PI/sd),spin:0});   // a Lock's sides come from spec()
   if(R.type==='ghost'&&(G.kind==='endless'&&G.res.length>=20||G.kind==='prac'&&G.res.length>=4)&&Math.random()<.5)R.st=1;   // Strobe: look only
   // Shapeshift (mu, Endless from level 2, a quarter of the plain shapes that don't spin): starts as
@@ -1450,7 +1458,8 @@ function judge(r){
   }
   if(R.type==='salvo'){
     sfx(g,R.k);R.sub.push(g);(R.ts=R.ts||[]).push(tt);R.k++;G.labelT=-1e9;
-    if(R.k<R.n)return;   // more rings to come in this Salvo
+    // more shapes to come in this Salvo; a Daily keeps the ones graded (p), so leaving can't replay them (Review D1)
+    if(R.k<R.n){if(G.kind==='daily')store.set('pulse_d'+DAY,{s:G.score,r:G.res,t:G.taps,p:{sub:R.sub,ts:R.ts}});return}
     // the Salvo counts as one shape (salvoG(), as the server replays it)
     g=G.grade=salvoG(R,R.sub);
     if(!R.fe&&R.n>=3&&real()){if(!R.sub.includes(3))ach('salvo');if(R.sub.every(q=>q===0))ach('salvoP')}
@@ -1499,6 +1508,9 @@ function go(fn,o){
 /* ---------- pause ---------- */
 function pause(){
   if(G.mode!=='play'||G.paused)return;
+  // the run is over and only waits for its end screen (or the warm-up for the menu): go there now, so
+  // Pause can't skip finish() (Review D4)
+  if(G.pend&&(G.pend.fn===finish||G.pend.fn===endTutorial)){const f=G.pend.fn;G.pend=null;f();return}
   const n=performance.now();G.vfrz=vt(n);G.pauseReal=n;G.paused=true;music(null);
   const k=G.kind;
   $('pLab').textContent=k==='daily'?'Daily Challenge #'+DAY:k==='tut'?'Warm-up':k==='prac'?'Practice · '+prT():G.ch?'Challenge · vs '+G.ch.n:'Endless';
@@ -2190,6 +2202,7 @@ addEventListener('keydown',e=>{
   if(G.mode==='pr'&&e.code==='Escape'){go(menu,centre($('bPrX')));return}
   if(JBP)return;   // jukebox over a paused run: no pause keys
   if(G.mode!=='play')return;
+  if(e.repeat){if(e.code==='Space'||e.code==='Enter')e.preventDefault();return}   // a held key taps once (Review D2)
   if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();G.paused?resume():pause();return}   // both from the pause button
   if(!G.paused&&G.intro&&!G.intro.go&&e.code==='Enter'){e.preventDefault();audio();inGo();return}   // preview: Enter = "Got it", Space only nudges it
   if(!G.paused&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();audio();tap()}});
@@ -2214,7 +2227,7 @@ act('bBack',achBack);
 act('bAchBack',achBack);
 $('bPause').onclick=pause;
 act('bResume',()=>resume());
-act('bRestart',()=>G.kind==='tut'?endTutorial():start(G.kind));
+act('bRestart',()=>{if(G.kind==='tut')return endTutorial();if(G.kind==='endless')saveBest();start(G.kind)});   // the best (and its post) is kept, as by Menu (quit())
 act('bQuit',quit);
 $('bMus').onclick=musToggle;
 act('bAgain',()=>{G.ch=null;start(G.kind==='prac'?'prac':'endless')});

@@ -27,6 +27,7 @@ kein Rules-Bit; nur `server/rules.js` neu erzeugen und den Worker mit deployen.
 | **Drehung entschärfen (Reverse, Blind)** (Playtest offen) | Umgesetzt: keine Drehung auf Reverse, Blind und mit dem Blind-Mutator (nur Optik). Offen: bestätigen, dass „blind spiral“ das meinte und es so passt | Playtest 12-17 |
 | **Soft-Launch im Freundeskreis** | Wird geteilt? Ohne Tracking nur durch Nachfragen messbar. Schwierigkeit (Fenster, Tempo) dabei justieren, v. a. die Änderungen vom 17.12. (Perfect, Tick, Bounce) | Roadmap |
 | **Salvo-Note bestätigen** | Salvo-Note = gerundeter Durchschnitt, Miss bei mehr als der Hälfte Fehltipps: im Soft-Launch fragen, ob das verstanden wird. Am Handy prüfen, ob die gestauchten hinteren Formen (17.12.) den Rhythmus zeigen | Briefing 12-10 |
+| **Code-Review: P2-Befunde beheben** | 16 Befunde mit P2 aus der Review der Bereiche A–L (19.12.), nach Dringlichkeit: Daily-Reroll über eine angefangene Salvo (D1), Restart verwirft Endless-Bestwert (D3), Pause vor dem Rundenende (D4), gehaltene Taste (D2), dann Leaderboard-Daten (C1–C3, K1, L2), Layout (H3, H4, I1) und L1 vor jedem Domainwechsel. Dazu ~40 P3 und drei Owner-Fragen (G3 Mute, L4 Querformat, A4 Daily-Abfolge). Alles mit Fix-Vorschlag in `docs/review.md` | Review 19.12. |
 
 ### P2
 

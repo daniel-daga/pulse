@@ -202,9 +202,11 @@ the code.
   (`mutTag()` masks it, display checks use `G.m&MALL`). `RTK` (Tick) and `RSR` (Salvo ramp) work the same way. Without it `spec()` is as before, so older
   seeds, tokens, pending posts and challenges keep their shapes. `mutOk()` in `server/replay.js`
   accepts it (and `RTK`, `RSR`, `RBL`); they come into `rules.js` via `gen_rules.mjs`.
-- Storage: `localStorage` keys `pulse_hi` (Endless best points), `pulse_best` (Endless best shapes), `pulse_d<N>` (`{s,r}`; written after every shape, so
+- Storage: `localStorage` keys `pulse_hi` (Endless best points), `pulse_best` (Endless best shapes), `pulse_d<N>` (`{s,r,t,p}`; written after every shape, so
   fewer than 10 entries in `r` = a Daily left halfway, which the menu offers to continue — the RNG
-  is restored by replaying `spec()` for the shapes already played), `pulse_tut` (tutorial done), `pulse_ob` (`{r,h,s}`: onboarding, see there; `s` the stats question),
+  is restored by replaying `spec()` for the shapes already played; `p` = `{sub,ts}` of a Salvo left
+  halfway, written after each of its taps and restored by `next()` (`G.part`), so leaving can't replay
+  graded shapes), `pulse_tut` (tutorial done), `pulse_ob` (`{r,h,s}`: onboarding, see there; `s` the stats question),
   `pulse_ach` (achievement id -> unlock time), `pulse_achv` (`{a,l,m}`: when each tab of the Achievements screen was
   last opened; newer unlocks get a dot there, on the tab and on the menu link; old saves: one number), `pulse_stat` (`{p,c,sh,v,k,r,eh,dg}`: Perfects in total, longest Perfect run, shapes with a Perfect, `dg` Decoys let pass in a row, `k` per kind of shape (`kOf()`: PT keys plus `in` plain and `wob`) `[taps, Perfect, Great, Okay, Miss, timed taps, sum ms off signed, sum ms off]` written by `rec()` in `judge()` for real runs, `r` Endless runs, `eh` last 30 Endless runs `[points, shapes]`; `v` = `k` was rebuilt once from the Dailies' tap times in `retro()`),
   `pulse_look` (`{t,b,m}`: chosen theme, Perfect burst, jukebox song; no `m` = shuffle), `pulse_mut`
@@ -270,7 +272,11 @@ the code.
   `setTimeout` (it keeps running during pause). `G.pend` runs at the top of `frame()`, before the
   shape is drawn or auto-missed.
 - Pause: button top-left, Esc/P, and automatically when the page is hidden. Daily has no Restart
-  (that would allow rerolling the shared score), only Resume and Menu (progress kept).
+  (that would allow rerolling the shared score), only Resume and Menu (progress kept). A run that is
+  over and only waits for its end screen (`G.pend.fn` = `finish`/`endTutorial`) goes there instead of
+  pausing. Restart in Endless keeps the best like Menu (`saveBest()`). Held keys don't repeat taps
+  (`e.repeat`). `store.get()` reads a value of the wrong outer type (null, array for object, a Daily
+  without `r`) as the default, so a hand-edited save file never stops the game at load.
 - Tutorial (`TUT`): five slow shapes (normal, triangle, Reverse, Tick, Blind); a miss repeats the step. Runs
   from the first-visit "Play" (`#bGo`) and ends in the menu, or from "How to play" in Practice; skippable
   in the pause menu. Only a challenge (Play on a `?c=` link) goes on into its run after it (`G.after`).
