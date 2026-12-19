@@ -70,6 +70,10 @@ Button wippen.
   das startet das Warm-up; danach Menü mit Daily, Endless und einmal ein Hinweis auf das `?`
   (Warm-up & Practice). Leaderboard und Achievements erscheinen nach der ersten fertigen Runde,
   Mutators sobald einer freigeschaltet ist.
+- **Spielstand umziehen:** im Stats-Tab „Save to a file“ (alles als eine Datei, Teilen-Menü oder
+  Download) und „Load from a file“ (ersetzt den Stand hier); beim ersten Besuch steht „Load a save“
+  unter „Play“. Für einen anderen Browser, ein neues Handy oder die installierte App auf dem iPhone,
+  die ihren eigenen Speicher hat. Ohne Server.
 - **Practice:** eine Formart, 10 Formen, nicht gewertet; eine Art öffnet sich, sobald man ihr im
   Spiel begegnet ist. Schwierigkeit wählbar: Easy, Normal, Hard (Starttempo, Salvengröße usw.).
 - **Leaderboard** (opt-in mit Namen): Daily, Endless pro Woche und gesamt, Welt oder Land. Der
