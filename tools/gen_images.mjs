@@ -1,4 +1,5 @@
-// Writes og.png (1200x630 link preview), apple-touch-icon.png (180) and icon-512.png from the
+// Writes og.png (1200x630 link preview), apple-touch-icon.png (180), icon-192.png, icon-512.png and
+// icon-mask.png (512, maskable: motif inside the central 80 % safe zone, field to the edges) from the
 // drawings below, with the game's own fonts and colors. Run: node tools/gen_images.mjs
 // (needs Playwright + Chromium; playwright-core with chromium.launch({channel:'msedge'}) works too). icon.svg is hand-written and not generated.
 import { createRequire } from 'module';
@@ -43,9 +44,9 @@ window.draw=async(kind)=>{
     sq.forEach((col,i)=>{x.save();x.beginPath();x.roundRect(84+i*62,452,50,50,10);x.fillStyle=x.shadowColor=col;x.shadowBlur=22;x.fill();x.shadowBlur=0;
       x.strokeStyle='rgba(255,255,255,.45)';x.lineWidth=2;x.stroke();x.restore()});
   } else {
-    const s=kind==='touch'?180:512;c.width=s;c.height=s;field(x,s,s,s/2,s/2,s*.6);
-    echo(x,s/2,s/2,s*.44,s*.008,.25);
-    tube(x,s/2,s/2,s*.22,s*.03,.55);tube(x,s/2,s/2,s*.32,s*.05,1);
+    const s={touch:180,'192':192}[kind]||512,k=kind==='mask'?.78:1;c.width=s;c.height=s;field(x,s,s,s/2,s/2,s*.6);
+    echo(x,s/2,s/2,s*.44*k,s*.008,.25);
+    tube(x,s/2,s/2,s*.22*k,s*.03*k,.55);tube(x,s/2,s/2,s*.32*k,s*.05*k,1);
   }
   return c.toDataURL('image/png');
 };
@@ -58,7 +59,7 @@ const b = await chromium.launch();
 try {
   const p = await b.newPage();
   await p.goto('file://' + tmp);
-  for (const [kind, file] of [['og', 'og.png'], ['touch', 'apple-touch-icon.png'], ['512', 'icon-512.png']]) {
+  for (const [kind, file] of [['og', 'og.png'], ['touch', 'apple-touch-icon.png'], ['192', 'icon-192.png'], ['512', 'icon-512.png'], ['mask', 'icon-mask.png']]) {
     const url = await p.evaluate(k => window.draw(k), kind);
     fs.writeFileSync(path.join(root, file), Buffer.from(url.split(',')[1], 'base64'));
     console.log('wrote', file);

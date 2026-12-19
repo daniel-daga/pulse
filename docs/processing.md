@@ -13,5 +13,5 @@ officer (not required). Keep in step with `privacy.html`.
 | Retention | GitHub's own | Daily boards 90 days, weekly boards 13 weeks, challenges with their boards 90 days (cron `sweep()`); all-time best until the player deletes it (`/forget`) or the leaderboard shuts down; IP not stored (rate limits count it in Cloudflare only); error logs (where and message, no personal data) 3 days in Cloudflare Workers Logs | Cloudflare's own; token single use | totals 400 days (cron `sweep()`); IP not stored |
 | Security | HTTPS | HTTPS, no IP stored, pid is a 128-bit random secret, rate limits | HTTPS | HTTPS, no identifier, rate limits, write budget |
 
-Local storage on the player's device (`pulse_*` keys, see `CLAUDE.md`) is not processing by the
-controller: it never leaves the device, except the leaderboard data and the anonymous stats above.
+Local storage on the player's device (`pulse_*` keys, see `CLAUDE.md`; the service worker's cache of
+the game's own files, `sw.js`) is not processing by the controller: it never leaves the device, except the leaderboard data and the anonymous stats above.

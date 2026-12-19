@@ -2598,6 +2598,8 @@ lbRetry();addEventListener('online',lbRetry);document.addEventListener('visibili
 // every gesture kind; also try once at load, which plays at once where the browser allows autoplay.
 for(const ev of ['pointerup','touchend','click','keydown'])addEventListener(ev,audio,{capture:true,passive:true});
 audio();
+// Offline and installable (sw.js): only over https or on localhost, never from file://
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
 </body>
