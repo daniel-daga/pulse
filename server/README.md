@@ -21,7 +21,9 @@ challenged can't try their own, and `tried`/`beat` count the shown challengers (
 `schema.sql`). A challenge run never counts for `w<N>` or `e`: its seed is public, so it can be
 practised (in a modified game, even before the first try), which no seed-based challenge can avoid;
 first try only keeps it fair among people who play straight. A hidden row can only be challenged by
-its own player. Nothing is sent until a player enters a name. Rate
+its own player, and that challenge stays theirs alone (`chal.flag`, copied from the row): to anyone
+else `/chal`, `/start {c}`, `/post` and its board in `/top` answer 404 `gone`, so its link can't
+spread the hidden score. Nothing is sent until a player enters a name. Rate
 limits count requests per IP (Cloudflare's counter, nothing stored here).
 
 Deleting: `POST /forget {p}` deletes every row of a player (the game's "Delete my scores"; the
@@ -171,14 +173,17 @@ running `schema.sql` again rebuilds it from `scores`.
 
 A banned player's posts are taken but hidden (flag 8), like the runs the server flags itself. Look
 at the top and at what was hidden, ban (hide all their rows), or show a run wrongly taken for a
-script; after any change to `flag`, rebuild the counts:
+script; after any change to `flag`, rebuild the counts. A ban hides the player's challenges too
+(`chal.flag`); a run shown again shows its challenge again:
 
 ```sh
 npx wrangler d1 execute pulse-lb --remote --command "SELECT board,pid,name,score,spread,flag FROM scores WHERE flag=0 ORDER BY score DESC LIMIT 30"
 npx wrangler d1 execute pulse-lb --remote --command "SELECT board,pid,name,score,spread,flag FROM scores WHERE flag<>0 ORDER BY at DESC LIMIT 50"
 npx wrangler d1 execute pulse-lb --remote --command "INSERT OR IGNORE INTO ban (pid) SELECT pid FROM scores WHERE name='...'"
 npx wrangler d1 execute pulse-lb --remote --command "UPDATE scores SET flag=flag|8 WHERE pid IN (SELECT pid FROM ban)"
+npx wrangler d1 execute pulse-lb --remote --command "UPDATE chal SET flag=flag|8 WHERE pid IN (SELECT pid FROM ban)"
 npx wrangler d1 execute pulse-lb --remote --command "UPDATE scores SET flag=0 WHERE board='...' AND pid='...'"   # wrongly hidden
+npx wrangler d1 execute pulse-lb --remote --command "UPDATE chal SET flag=0 WHERE pid='...' AND seed=..."   # and its challenge, if it has one
 npx wrangler d1 execute pulse-lb --remote --file schema.sql   # afterwards: rebuild the counts
 ```
 

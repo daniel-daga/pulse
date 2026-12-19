@@ -52,7 +52,9 @@ Ohne Befund:
 - `lbTake()` erzeugt `G.rng` nach dem Wechsel auf den Server-Seed neu.
 
 Befunde:
-- **A1 (P2) Bewertung einer Salvo doppelt implementiert.** Die Zusammenfassung zu einer Note (Miss
+- **A1 (P2) Bewertung einer Salvo doppelt implementiert.** *Behoben 19.12.: `salvoG()` und `dcG()`
+  in `index.html`, genutzt von `judge()`, über `gen_rules.mjs` in `rules.js`, importiert von
+  `replay.js`. `idealT()`/`ideal()` bleiben doppelt.* Die Zusammenfassung zu einer Note (Miss
   bei mehr als der Hälfte Misses, sonst gerundeter Mittelwert; Feint = Note der echten Form, Miss bei
   getipptem Decoy; Decoy getippt = Miss, durchgelassen = Perfect) steht einmal in `judge()` und
   einmal von Hand in `server/replay.js`. `gen_rules.mjs` deckt das nicht ab, und die Servertests
@@ -93,7 +95,9 @@ Ohne Befund:
 - `TS_HOSTS` ist gesetzt; die pid wird von `/top` per GET ignoriert und steht nie in einer Antwort.
 
 Befunde:
-- **B1 (P2) Shadow-Ban über Challenges umgehbar.** Eine versteckte Zeile darf ihr eigener Spieler zur
+- **B1 (P2) Shadow-Ban über Challenges umgehbar.** *Behoben 19.12.: `shown()` in `worker.js`;
+  `/chal`, `/start {c}`, `/post` (chal) und `/top` (Board `c<id>`) antworten für andere 404 `gone`,
+  die Moderation setzt auch `chal.flag`; Tests in `server/test.mjs`. Braucht einen Worker-Deploy.* Eine versteckte Zeile darf ihr eigener Spieler zur
   Challenge machen (`chal()`, bewusst, damit er nichts merkt). `/chal {id}` gibt Name und Score dann
   aber jedem mit dem Link aus (`chalOut()` prüft `x.flag` nicht). Ein markierter Spieler kann seinen
   versteckten Score also per Challenge-Link verbreiten. Außerdem setzt die Moderation in
@@ -124,5 +128,5 @@ Befunde:
 
 ## Nächste Schritte
 
-- A1 und B1 beheben; beide sind klein, B1 braucht einen Worker-Deploy (nur mit OK des Owners).
+- A1 und B1 sind behoben (Branch); Merge nach `main` und Worker-Deploy gehören zusammen (OK des Owners).
 - Review C und D (C hängt an B1: Challenge-Ansicht bei `gone`).

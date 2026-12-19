@@ -1258,6 +1258,12 @@ function ttg(R,i,t){return R.ms&&R.sp?tgt(R.ms[i],t-R.at[i]):tgt(R,t)}
 // P = {s: score, c: shapes in a row, q: shield charge, sh: shield held}. Returns 'end' (run over),
 // 'save' (the shield took the Miss), 'shield' (a new shield) or ''.
 function mult(c){return Math.min(4,1+Math.floor(c/5))}
+// A Decoy's grade from its tap time (null = let pass: Perfect, tapped: Miss) and the grade of a whole Salvo
+// from the grades of its taps (sub): a Feint counts as its real shape, a Miss if its Decoy was tapped; any
+// other Salvo is a Miss if more than half its taps missed, else their rounded mean. Shared with the server
+// (rules.js), so the game and the replay grade a run alike.
+function dcG(t){return t===null?0:3}
+function salvoG(R,sub){return R.fe?(sub[0]===3?3:sub[1]):sub.filter(q=>q===3).length*2>R.n?3:Math.round(sub.reduce((a,b)=>a+b,0)/R.n)}
 function step(P,g,m){
   P.s+=GR[g][2]*mult(P.c)*mbon(m)/100;P.c=g<2?P.c+1:0;
   if(g===3){if(!P.sh)return'end';P.sh=0;return'save'}
@@ -1398,7 +1404,7 @@ function judge(r){
   G.ht=(v-G.t0)/1000;const rT=ttg(R,R.type==='salvo'?R.k:0,G.ht);   // time of the hit (s) and the target's radius then (Breath)   // tt: tap time for the leaderboard replay, null = slipped past
   // Decoy (a whole one or one inside a Salvo): a tap is a Miss, letting it slip past a Perfect ("Dodged")
   const no=R.type==='no'||R.type==='salvo'&&R.k===R.no,dodge=no&&tt===null;
-  let g=no?(dodge?0:3):grd(e,G.kind,G.m,DAY);
+  let g=no?dcG(tt):grd(e,G.kind,G.m,DAY);
   G.hitR=r;G.hitT=v;G.grade=g;G.dodge=dodge;G.combo=dodge?G.combo:g===0?G.combo+1:0;
   G.hi=R.type==='salvo'?R.k:0;G.hq=mpose(R,G.hi,G.ht,R.ms?undefined:r);G.hp=R.pos?R.pos[G.hi]:[0,0];const hx=W/2+G.hp[0],hy=H*.5+G.hp[1];   // where it was hit (Scatter: its spot)
   if(no&&!dodge){G.run.nt=1;if(real()){ST.dg=0;store.set('pulse_stat',ST)}}   // Steady hand counts Decoys let pass in a row
@@ -1414,9 +1420,8 @@ function judge(r){
   if(R.type==='salvo'){
     sfx(g,R.k);R.sub.push(g);(R.ts=R.ts||[]).push(tt);R.k++;G.labelT=-1e9;
     if(R.k<R.n)return;   // more rings to come in this Salvo
-    // the Salvo counts as one ring: Miss if more than half its taps missed, else their rounded mean
-    // a Feint counts as its real shape, and as a Miss if its Decoy was tapped
-    g=G.grade=R.fe?(R.sub[0]===3?3:R.sub[1]):R.sub.filter(q=>q===3).length*2>R.n?3:Math.round(R.sub.reduce((a,b)=>a+b,0)/R.n);
+    // the Salvo counts as one shape (salvoG(), as the server replays it)
+    g=G.grade=salvoG(R,R.sub);
     if(!R.fe&&R.n>=3&&real()){if(!R.sub.includes(3))ach('salvo');if(R.sub.every(q=>q===0))ach('salvoP')}
   }else sfx(g);
   G.phase='hit';G.res.push(g);if(G.taps)G.taps.push(R.type==='salvo'?R.ts:tt);

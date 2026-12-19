@@ -681,7 +681,13 @@ await t('challenge: a hidden row only by its own player; old challenges go', asy
   assert.equal((await call('POST', '/chal', { b: 'e', r: k })).st, 404, 'others: as if not there');
   const c = await call('POST', '/chal', { b: 'e', r: k, p: q });
   assert.equal(c.st, 200); assert.equal(c.j.mine, true);
-  assert.equal((await call('GET', '/top?b=c' + c.j.id)).j.total, 0, 'the hidden run stays hidden on its board');
+  assert.equal((await call('POST', '/top', { b: 'c' + c.j.id, p: q })).j.total, 1, 'its player sees the hidden run on its board');
+  // its challenge is its player's alone: to anyone else it is not there, so the link can't spread the hidden score
+  assert.equal((await call('POST', '/chal', { id: c.j.id })).st, 404, 'by link: gone');
+  assert.equal((await call('POST', '/chal', { id: c.j.id, p: pid(811) })).st, 404, 'by link, another player: gone');
+  assert.equal((await call('POST', '/chal', { id: c.j.id, p: q })).st, 200, 'its player still sees it');
+  assert.equal((await call('GET', '/top?b=c' + c.j.id)).st, 404, 'its board: gone');
+  assert.equal((await call('POST', '/start', { c: c.j.id })).st, 404, 'nobody gets a token for it');
   histOk();
   // a week challenge from the weekly board is the same challenge
   const wk = 'w' + (Math.floor((now - Date.UTC(2026, 11, 7)) / 6048e5) + 1), kw = (await call('POST', '/top', { b: wk, p: q })).j.me.k;
@@ -718,6 +724,15 @@ await t('challenge with mutators: challengers play the run challenged with its m
   const p = await call('POST', '/post', { p: b, n: 'Ben', k: 'chal', c: c.j.id, tok: st.tok, m: 0, taps: o.taps, s: o.s });
   assert.equal(p.st, 200, JSON.stringify(p.j)); assert.equal(p.j.s, o.s); assert.equal(p.j.tried, 1);
   histOk();
+  // moderation hides the player's challenges too (server/README.md): gone for everyone else, a token
+  // taken before can't post any more
+  const st2 = (await call('POST', '/start', { c: c.j.id })).j;
+  db.prepare('UPDATE chal SET flag=flag|8 WHERE pid=?').run(a);
+  assert.equal((await call('POST', '/chal', { id: c.j.id, p: b })).st, 404);
+  assert.equal((await call('POST', '/chal', { id: c.j.id, p: a })).st, 200, 'its player still sees it');
+  assert.equal((await call('POST', '/start', { c: c.j.id })).st, 404);
+  const p2 = await call('POST', '/post', { p: pid(852), n: 'Cid', k: 'chal', c: c.j.id, tok: st2.tok, taps: o.taps, s: o.s });
+  assert.equal(p2.j.error, 'gone');
   for (const x of [a, b]) await call('POST', '/forget', { p: x });
 });
 

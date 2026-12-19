@@ -14,8 +14,10 @@
 //        that row holds, with p and seed that of the player's own posted run with that seed,
 //        made on first use (a copy of the run as it is now, its board 'c<id>' starts with that row);
 //        with id the challenge itself (the link ?c=<id>). mine: p is the player challenged. A row
-//        hidden from others (flag) can only be challenged by its own player. 404 'gone' if the row or
-//        the challenge is not there (any more).
+//        hidden from others (flag) can only be challenged by its own player, and its challenge is theirs
+//        alone: to anyone else /chal, /start {c}, /post and its board in /top answer 404 'gone', as if
+//        it were not there (so a hidden score can't be spread by its link). 404 'gone' too if the row
+//        or the challenge is not there (any more).
 //   Challenges: everyone plays the same shapes (the run's seed and mutators m), the first post per
 //        player counts (like the Daily), the run challenged can't be beaten by its own player. Challenge
 //        runs never count for the Endless boards: the seed is known, so they can be practised.
@@ -170,12 +172,13 @@ async function top(env, req, q) {
   if (!hit || now - hit.t > TTL) {
     const f = c ? ' AND cc=?' : '', args = c ? [b, c, TOP] : [b, TOP];
     const { results } = await env.DB.prepare(`SELECT ${ROW} FROM scores s LEFT JOIN chal x ON x.pid=s.pid AND x.seed=s.seed WHERE s.board=?${f.replace('cc', 's.cc')} AND s.flag=0 ORDER BY s.score DESC, s.at LIMIT ?`).bind(...args).all();
-    const own = ch ? (await env.DB.prepare('SELECT pid FROM chal WHERE id=?').bind(b.slice(1)).first())?.pid : null;
-    hit = { t: now, rows: results, own, total: await total(env.DB, b, c) };
+    const x = ch ? await env.DB.prepare('SELECT pid, flag FROM chal WHERE id=?').bind(b.slice(1)).first() : null;
+    hit = { t: now, rows: results, own: x ? x.pid : null, hid: !!(x && x.flag), total: await total(env.DB, b, c) };
     if (CACHE.size >= MAXC) for (const [k, v] of CACHE) if (now - v.t > TTL) CACHE.delete(k);
     if (CACHE.size >= MAXC) CACHE.clear();
     CACHE.set(key, hit);
   }
+  if (hit.hid && p !== hit.own) return err('gone', 404);   // a hidden run's challenge: its player's alone (shown())
   let me = null, tot = Math.max(hit.total, hit.rows.length), rows = hit.rows;
   if (PID.test(p)) {
     const i = rows.findIndex(r => r.pid === p);   // in the top list: the rank is its place there
@@ -215,8 +218,8 @@ async function start(env, req) {
   try { const t = await req.text(); if (t.length <= 1000) q = JSON.parse(t); } catch (e) { q = null; }
   if (q && typeof q === 'object' && typeof q.c === 'string') {   // a challenge: its seed, a token for it alone
     if (!CID.test(q.c)) return err('gone', 404);
-    const x = await env.DB.prepare('SELECT seed FROM chal WHERE id=?').bind(q.c).first();
-    if (!x) return err('gone', 404);
+    const x = await env.DB.prepare('SELECT seed, flag FROM chal WHERE id=?').bind(q.c).first();
+    if (!x || x.flag) return err('gone', 404);   // hidden: its own player can't play it, nobody else sees it
     return json({ seed: x.seed, tok: await sign(env, x.seed, Math.floor(Date.now()), 0, q.c) });
   }
   const m = q && mutOk(q.m) ? q.m : 0;
@@ -226,6 +229,8 @@ async function start(env, req) {
 
 // a challenge as the game shows it
 const chalOut = (x, p) => ({ id: x.id, n: x.name, c: x.cc || undefined, s: x.score, h: x.shapes, seed: x.seed, m: x.mut || undefined, tried: x.tried, beat: x.beat, mine: (PID.test(p) && p === x.pid) || undefined });
+// a challenge of a hidden run (flag, copied from the row; moderation sets it too) exists for its player only
+const shown = (x, p) => !x.flag || x.pid === p;
 async function chal(env, req) {
   if (await slow(env.RLI, ipOf(req))) return err('slow down', 429);
   let q;
@@ -234,7 +239,7 @@ async function chal(env, req) {
   const p = typeof q.p === 'string' ? q.p : '', db = env.DB, get = id => db.prepare('SELECT * FROM chal WHERE id=?').bind(id).first();
   if (q.id !== undefined) {
     const x = typeof q.id === 'string' && CID.test(q.id) ? await get(q.id) : null;
-    return x ? json(chalOut(x, p)) : err('gone', 404);
+    return x && shown(x, p) ? json(chalOut(x, p)) : err('gone', 404);
   }
   let row;
   if (q.seed !== undefined) {
@@ -266,7 +271,7 @@ async function chal(env, req) {
       ...histRow(db, cb, row.pid, 1)]);
     x = await db.prepare('SELECT * FROM chal WHERE pid=? AND seed=?').bind(row.pid, row.seed).first();
   }
-  return json(chalOut(x, p));
+  return shown(x, p) ? json(chalOut(x, p)) : err('gone', 404);
 }
 
 // Endless: keep the better of the stored and the new score, with its flag and spread; name and
@@ -303,7 +308,7 @@ async function post(env, req) {
   let seed, x = null;
   if (q.k === 'chal') {
     x = typeof q.c === 'string' && CID.test(q.c) ? await env.DB.prepare('SELECT * FROM chal WHERE id=?').bind(q.c).first() : null;
-    if (!x) return err('gone');
+    if (!x || x.flag) return err('gone');   // hidden: as if not there (shown())
     seed = x.seed;
   } else if (q.k === 'daily') {
     const d = q.d, now = dayNow();
